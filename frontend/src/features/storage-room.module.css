@@ -44,9 +44,12 @@
   --post-width: clamp(8px, 2.3vw, 31px);
   --beam-height: clamp(8px, 2.4vw, 28px);
   --ceiling-depth: clamp(8px, 2.7vw, 32px);
+  --box-fold: 13%;
+  --box-face: calc(100% - var(--box-fold));
   --post: linear-gradient(90deg, #77390f, #a95011 21%, #99430d 82%, #78360b);
   --recess: linear-gradient(105deg, #af7245, #754522 10%, #65401f 56%, #815332);
-  --ceiling: linear-gradient(180deg, #65350f, #482511);
+  --ceiling-edge: #482511;
+  --ceiling: linear-gradient(180deg, #65350f, var(--ceiling-edge));
   --front-board: linear-gradient(180deg, #63340f 0 8%, #a94e0c 11%, #9a4309 94%, #763309 100%);
   --frame-edge: #71380e;
   display: grid;
@@ -65,7 +68,8 @@
 .stage[data-zone="Chilled"] {
   --post: linear-gradient(90deg, #8e9fa7, #dae4e8 25%, #b8c7cc 78%, #8b9fa7);
   --recess: linear-gradient(105deg, #bacbd0, #e6ecee 11%, #d6e2e6 87%, #9bafb7);
-  --ceiling: linear-gradient(180deg, #8d9fa5, #a7b9bf);
+  --ceiling-edge: #a7b9bf;
+  --ceiling: linear-gradient(180deg, #8d9fa5, var(--ceiling-edge));
   --front-board: linear-gradient(180deg, #7b919a 0 7%, #f3f9fa 10%, #b5c6ce 70%, #8a9da5);
   --frame-edge: #9dafb7;
 }
@@ -73,7 +77,8 @@
 .stage[data-zone="Frozen"] {
   --post: linear-gradient(90deg, #8baebd, #eafbff 26%, #a9d9e9 60%, #7299af);
   --recess: radial-gradient(ellipse at 55% 35%, #e8faff, #d5edf9 58%, #96bfd2);
-  --ceiling: linear-gradient(180deg, #6f9fb6, #add7e8 78%);
+  --ceiling-edge: #add7e8;
+  --ceiling: linear-gradient(180deg, #6f9fb6, var(--ceiling-edge) 78%);
   --front-board: linear-gradient(180deg, #739db1 0 7%, #effaff 10%, #a2d2e6 66%, #7da6ba);
   --frame-edge: #8bb3c8;
 }
@@ -160,7 +165,7 @@
   inset: 0 0 auto;
   height: calc(var(--ceiling-depth) + 1px);
   background: var(--ceiling);
-  clip-path: polygon(0 0, 100% 0, 98% 100%, 8% 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 8% 100%);
   content: "";
 }
 
@@ -173,9 +178,19 @@
 }
 
 .slot {
+  position: relative;
   min-width: 0;
   aspect-ratio: 1.14;
   container-type: inline-size;
+}
+
+.slot:last-child::before {
+  position: absolute;
+  inset: 0;
+  background: var(--ceiling-edge);
+  clip-path: polygon(var(--box-face) 0, 100% 0, 100% var(--box-fold));
+  pointer-events: none;
+  content: "";
 }
 
 .box {
@@ -185,15 +200,15 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: linear-gradient(90deg, #ad7959 0 1px, #cb9874 1px 87%, transparent 87%);
+  background: linear-gradient(90deg, #ad7959 0 1px, #cb9874 1px var(--box-face), transparent var(--box-face));
   filter: drop-shadow(1px 0 1px #3d210d66);
   transition: filter .16s ease;
 }
 
 .box::before {
   position: absolute;
-  inset: 0 0 0 87%;
-  clip-path: polygon(0 0, 100% 13%, 100% 100%, 0 100%);
+  inset: 0 0 0 var(--box-face);
+  clip-path: polygon(0 0, 100% var(--box-fold), 100% 100%, 0 100%);
   background: linear-gradient(90deg, #b7815d 0 1px, #e4b894 13%, #e9c29e);
   content: "";
 }
