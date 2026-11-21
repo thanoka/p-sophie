@@ -73,7 +73,7 @@ export function WasteReport() {
       <Metric label="Waste entries" value={number(state.waste.length)} icon={ClipboardList}><span>Across all storage zones</span></Metric>
       <Metric label="Largest loss by reason" value={series[0]?.name ?? "—"} icon={Timer}><span>{series[0] ? money(series[0].value) : "No waste recorded"}</span></Metric>
     </div>
-    <Panel title="Waste by ingredient and day" description="Menu links use the current recipes. The waste log filters also apply here."
+    <Panel className="flow-added" title="Waste by ingredient and day" description="Menu links use the current recipes. The waste log filters also apply here."
       actions={<button type="button" className="button" onClick={exportWasteFeatures} disabled={!rows.length}><Download size={16} aria-hidden="true" />Export waste features</button>}>
       {daily.size ? <TableScroll label="Daily waste by ingredient"><table>
         <thead><tr><th>Date</th><th>Ingredient</th><th className="numeric">Entries</th><th className="numeric">Quantity</th><th className="numeric">Cost</th><th>Menu items using ingredient</th></tr></thead>
@@ -111,10 +111,10 @@ export function WasteReport() {
         </Select>
       </div>
       {rows.length ? <TableScroll label="Waste log table"><table>
-        <thead><tr><th>Waste date</th><th>Ingredient / batch</th><th>Batch dates</th><th>Reason</th><th className="numeric">Quantity</th><th className="numeric">Cost</th><th>Note</th></tr></thead>
+        <thead><tr><th>Waste date</th><th>Ingredient / batch</th><th className="flow-added">Batch dates</th><th>Reason</th><th className="numeric">Quantity</th><th className="numeric">Cost</th><th>Note</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>
           <td>{dateLabel(row.date, true)}</td><td><span className="stacked-data"><strong>{row.ingredient.name}</strong><small>{row.batchId}</small></span></td>
-          <td><span className="stacked-data"><small>Received {row.receivedOn ? dateLabel(row.receivedOn, true) : "—"}</small><small>Use by {row.expiry ? dateLabel(row.expiry, true) : "—"}</small></span></td>
+          <td><span className="stacked-data"><small className="flow-added">Received {row.receivedOn ? dateLabel(row.receivedOn, true) : "—"}</small><small className="flow-added">Use by {row.expiry ? dateLabel(row.expiry, true) : "—"}</small></span></td>
           <td><Badge tone={row.reason === "Expired" ? "info" : "neutral"}>{row.reason}</Badge></td>
           <td className="numeric">{number(row.quantity, 2)} {row.ingredient.unit}</td><td className="numeric">{money(row.cost)}</td><td>{row.note || "—"}</td>
         </tr>)}</tbody>

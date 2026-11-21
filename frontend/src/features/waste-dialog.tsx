@@ -38,7 +38,7 @@ export function WasteDialog({ batchId, onClose, onSaved }: { batchId?: string; o
       <Field label="Ingredient batch"><Select value={id} onChange={event => { setId(event.target.value); setQuantity(""); }}>
         {batches.map(record => <option key={record.id} value={record.id}>{state.ingredients.find(item => item.id === record.ingredientId)?.name} · {record.id}</option>)}
       </Select></Field>
-      <Field label="Waste date"><input type="date" min={batch.receivedOn} max={today} value={date} onChange={event => setDate(event.target.value)} required /></Field>
+      <Field className="flow-added" label="Waste date"><input type="date" min={batch.receivedOn} max={today} value={date} onChange={event => setDate(event.target.value)} required /></Field>
       <div className="field-grid">
         <Field label={`Quantity (${ingredient.unit})`} hint={`${number(batch.quantity, 2)} ${ingredient.unit} available`}><input type="number" min={step} max={batch.quantity} step={step} value={quantity} onChange={event => setQuantity(event.target.value)} required /></Field>
         <Field label="Reason"><Select value={reason} onChange={event => setReason(event.target.value)}>{["Expired", "Spoiled", "Damaged", "Overcooked", "Other"].map(value => <option key={value}>{value}</option>)}</Select></Field>

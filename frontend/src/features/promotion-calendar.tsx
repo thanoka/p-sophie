@@ -62,7 +62,7 @@ export function PromotionCalendar() {
       <section className="calendar-agenda" aria-labelledby="calendar-agenda-heading">
         <h3 id="calendar-agenda-heading" aria-live="polite">{dateLabel(selected, true)}</h3>
         {dayCampaigns.length ? <ul>{dayCampaigns.map(item => <li key={item.id}>
-          <Link href={`/promotions/#campaign-${item.id}`}><span className="stacked-data"><strong>{item.name}</strong><small>{campaignSchedule(item)}</small></span><Badge>{campaignStatus(item)}</Badge></Link>
+          <Link href={`/promotions/#campaign-${item.id}`}><span className="stacked-data"><strong>{item.name}</strong><small className="flow-added">{campaignSchedule(item)}</small></span><Badge>{campaignStatus(item)}</Badge></Link>
         </li>)}</ul> : <Empty message="No promotions scheduled for this date." />}
       </section>
     </Panel>

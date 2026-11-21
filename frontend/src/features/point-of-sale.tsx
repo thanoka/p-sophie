@@ -54,12 +54,12 @@ export function PointOfSale() {
   }
 
   return <div className={styles.page}>
-    <PageHeading title="POS sales" description="Record or import sale lines and review net sales by day, menu item, and channel."
+    <PageHeading className="flow-added" title="POS sales" description="Record or import sale lines and review net sales by day, menu item, and channel."
       actions={<>
         <Link className="button" href="/"><ArrowLeft size={17} aria-hidden="true" />Back to Home</Link>
         <button type="button" className="button primary" disabled={loading || !menu.size} onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />Add sale line</button>
       </>} />
-    <Panel title="Import POS CSV" actions={<button type="button" className="button" onClick={downloadTemplate}>
+    <Panel className="flow-added" title="Import POS CSV" actions={<button type="button" className="button" onClick={downloadTemplate}>
       <Download size={16} aria-hidden="true" />Download sample CSV</button>}>
       <div className="panel-form form-stack">
         <Field label="Upload POS CSV" hint="Use a unique ID for each sale or refund line. Enter timestamps in store time and amounts in USD.">
@@ -77,7 +77,7 @@ export function PointOfSale() {
         </details>
       </div>
     </Panel>
-    <Panel title="Daily sales" description={`${number(total(daily.map(row => row.units)))} net units · ${money(total(daily.map(row => row.net)))} net sales`}
+    <Panel className="flow-added" title="Daily sales" description={`${number(total(daily.map(row => row.units)))} net units · ${money(total(daily.map(row => row.net)))} net sales`}
       actions={<button type="button" className="button" disabled={!daily.length} onClick={exportFeatures}><Download size={16} aria-hidden="true" />Export POS features</button>}>
       {daily.length ? <TableScroll label="Daily POS sales"><table>
         <thead><tr><th>Date</th><th>Menu item</th><th>Channel</th><th className="numeric">Net units</th><th className="numeric">Net sales</th></tr></thead>
@@ -88,7 +88,7 @@ export function PointOfSale() {
       </table></TableScroll> : <Empty message="Add or import paid or refunded lines to see daily sales." />}
       {daily.length > dailyLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setDailyLimit(dailyLimit + pageSize)}>Show more daily totals</button></div>}
     </Panel>
-    <Panel title="Sale lines" description="Refunds reduce net sales. Voided and cancelled lines stay in the log.">
+    <Panel className="flow-added" title="Sale lines" description="Refunds reduce net sales. Voided and cancelled lines stay in the log.">
       {log.length ? <TableScroll label="Recorded sale lines"><table>
         <thead><tr><th>ID</th><th>Store time</th><th>Menu item</th><th>Channel</th><th className="numeric">Qty</th><th className="numeric">Unit price</th><th className="numeric">Discount</th><th>Promotion</th><th>Status</th></tr></thead>
         <tbody>{log.slice(0, logLimit).map(line => <tr key={line.id}>
@@ -108,7 +108,7 @@ function SaleDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState("");
   const [lineId] = useState(() => `POS-${crypto.randomUUID().slice(0, 8)}`);
 
-  return <Modal title="Add sale line" description="Use a separate line ID for each sale or refund." onClose={onClose}>
+  return <Modal className="flow-added" title="Add sale line" description="Use a separate line ID for each sale or refund." onClose={onClose}>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       try {

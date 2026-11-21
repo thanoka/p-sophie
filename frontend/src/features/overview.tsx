@@ -67,10 +67,10 @@ export function Overview() {
             <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
           </Select>
           <span className={styles.interval}>{rangeLabel(report.start, report.end)}</span>
-          <Link className="button primary compact" href="/pos/"><Receipt size={16} aria-hidden="true" />POS sales</Link>
+          <Link className="button primary compact flow-added" href="/pos/"><Receipt size={16} aria-hidden="true" />POS sales</Link>
         </div>
       </div>
-      <div className={styles.heroFigure} key={days}>
+      <div className={posHistory ? `${styles.heroFigure} flow-added` : styles.heroFigure} key={days}>
         <div className={styles.figureHeading}>
           <div><span className={styles.figureLabel}>Net sales</span><strong className={styles.figureValue}>{money(report.sales, 0)}</strong></div>
           <span className={styles.figureIcon}><CircleDollarSign size={19} aria-hidden="true" /></span>
@@ -130,6 +130,6 @@ export function Overview() {
         </tr>)}</tbody>
       </table></TableScroll>
     </Panel>
-    <footer className="page-footer">{posHistory ? "POS sales · Days without records count as zero · USD" : "Sample operational data · USD"}</footer>
+    <footer className={posHistory ? "page-footer flow-added" : "page-footer"}>{posHistory ? "POS sales · Days without records count as zero · USD" : "Sample operational data · USD"}</footer>
   </div>;
 }

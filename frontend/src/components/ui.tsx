@@ -3,8 +3,8 @@
 import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type SelectHTMLAttributes } from "react";
 import { ChevronDown, X, type LucideIcon } from "lucide-react";
 
-export function PageHeading({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
-  return <div className="page-heading">
+export function PageHeading({ title, description, actions, className = "" }: { title: string; description: string; actions?: ReactNode; className?: string }) {
+  return <div className={`page-heading ${className}`}>
     <div><h1>{title}</h1><p>{description}</p></div>
     {actions && <div className="page-actions">{actions}</div>}
   </div>;
@@ -48,8 +48,8 @@ export function Select({ children, icon: Icon, ...props }: SelectHTMLAttributes<
   </span>;
 }
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
-  return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+export function Field({ label, children, hint, className = "" }: { label: string; children: ReactNode; hint?: string; className?: string }) {
+  return <label className={`field ${className}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
 export function Empty({ message }: { message: string }) {
@@ -76,8 +76,8 @@ export function useRevealRow(prefix: string, reveal: () => void) {
   }, [prefix]);
 }
 
-export function Modal({ title, description, children, onClose }: {
-  title: string; description?: string; children: ReactNode; onClose: () => void;
+export function Modal({ title, description, children, onClose, className = "" }: {
+  title: string; description?: string; children: ReactNode; onClose: () => void; className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -88,7 +88,7 @@ export function Modal({ title, description, children, onClose }: {
     dialog?.querySelector<HTMLElement>("[data-modal-autofocus]")?.focus();
     return () => dialog?.close();
   }, []);
-  return <dialog ref={ref} className="dialog" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
+  return <dialog ref={ref} className={`dialog ${className}`} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
     onCancel={(event) => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="dialog-content">

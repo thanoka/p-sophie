@@ -61,7 +61,7 @@ export function Forecast() {
           <button className="button compact" type="button" onClick={exportForecast}><Download size={16} aria-hidden="true" />Export forecast</button>
         </div>
       </div>
-      <div className={styles.heroFigure} key={selection}>
+      <div className={posForecast ? `${styles.heroFigure} flow-added` : styles.heroFigure} key={selection}>
         <div className={styles.figureHeading}>
           <div><span className={styles.figureLabel}>Forecast units</span><strong className={styles.figureValue}>{number(projected)}</strong></div>
           <span className={styles.figureIcon}><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
@@ -129,7 +129,7 @@ export function Forecast() {
         })}</tbody>
       </table></TableScroll> : <Empty message="There are no forecasts for this selection." />}
     </Panel>
-    <footer className="page-footer">{posForecast
+    <footer className={posForecast ? "page-footer flow-added" : "page-footer"}>{posForecast
       ? `POS forecast uses average daily net units from ${rangeLabel(posForecast.start, posForecast.end)} (${posForecast.days} calendar days). Days without records count as zero.`
       : "Forecast values are illustrative. Historical fixture weeks end June 30, 2026."}</footer>
   </div>;
