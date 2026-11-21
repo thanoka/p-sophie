@@ -99,7 +99,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     </Modal>}
     {modal === "help" && <Modal title="Workspace guide" onClose={() => setModal(null)}>
       <ul className="guide-list">
-        <li><strong>POS sales</strong><span>Import sale lines from Home and export daily sales features.</span></li>
+        <li><strong>POS sales</strong><span>Open POS from Home to record or import sale lines and export daily sales features.</span></li>
         <li><strong>Demand Forecast</strong><span>Review weekly projections and download the selected horizon.</span></li>
         <li><strong>Storage room</strong><span>Switch between shelves and the stock table. Select a box to check its batch or log waste.</span></li>
         <li><strong>Waste report</strong><span>Review loss by reason and export the filtered waste log.</span></li>

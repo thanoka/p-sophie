@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Activity, CalendarDays, CircleDollarSign, Download, Package, Percent, ShoppingBag, Tag, Timer, Trash2, TrendingDown, TrendingUp, Utensils } from "lucide-react";
+import { Activity, CalendarDays, CircleDollarSign, Download, Package, Percent, Receipt, ShoppingBag, Tag, Timer, Trash2, TrendingDown, TrendingUp, Utensils } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { BreakdownChart } from "@/components/breakdown-chart";
 import { ChartLegend, TrendChart } from "@/components/trend-chart";
@@ -67,7 +67,7 @@ export function Overview() {
             <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
           </Select>
           <span className={styles.interval}>{rangeLabel(report.start, report.end)}</span>
-          <Link className="button compact" href="/pos/">POS sales</Link>
+          <Link className="button primary compact" href="/pos/"><Receipt size={16} aria-hidden="true" />POS sales</Link>
         </div>
       </div>
       <div className={styles.heroFigure} key={days}>
@@ -130,6 +130,6 @@ export function Overview() {
         </tr>)}</tbody>
       </table></TableScroll>
     </Panel>
-    <footer className="page-footer">{posHistory ? "Imported POS sales · Days without records count as zero · USD" : "Sample operational data · USD"}</footer>
+    <footer className="page-footer">{posHistory ? "POS sales · Days without records count as zero · USD" : "Sample operational data · USD"}</footer>
   </div>;
 }

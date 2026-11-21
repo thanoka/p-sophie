@@ -96,7 +96,7 @@ export function Forecast() {
       </label>
     </div>
     <div className="metrics three">
-      <Metric label="Menu items covered" value={number(rows.length)} icon={ChartNoAxesCombined}><span>{posForecast ? "With imported POS history" : "With sample projections"}</span></Metric>
+      <Metric label="Menu items covered" value={number(rows.length)} icon={ChartNoAxesCombined}><span>{posForecast ? "With POS history" : "With sample projections"}</span></Metric>
       <Metric label="Previous period units" value={number(observed)} icon={Package}><span>{horizon}-day historical comparison</span></Metric>
       <Metric label="Projected change" value={swing === null ? "—" : `${swing > 0 ? "+" : ""}${percent(swing)}`} icon={TrendingUp}><span>Versus the previous {horizon} days</span></Metric>
     </div>

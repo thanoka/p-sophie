@@ -23,7 +23,7 @@ const initial: DemoState = {
   campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [], sales: [],
 };
 const originalStorageKey = "stocksophie-demo-v1";
-const storageKey = "stocksophie-flowchart-v1";
+const storageKey = "stocksophie-workflows-v1";
 const promotionExampleIds = new Set(["CP-103", "CP-104", "CP-105", "CP-106"]);
 
 const DemoContext = createContext<{

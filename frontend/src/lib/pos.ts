@@ -1,7 +1,8 @@
 import { addDays, daysBetween, isDate, round, total, type Campaign } from "./demo";
 
-const statuses = ["paid", "refunded", "void", "cancelled"] as const;
-export const posColumns = ["line_id", "sold_at", "menu_id", "channel", "quantity", "unit_price", "discount", "promotion_id", "status"];
+export const saleStatuses = ["paid", "refunded", "void", "cancelled"] as const;
+export const posColumns = ["line_id", "sold_at", "menu_id", "channel", "quantity", "unit_price", "discount", "promotion_id", "status"] as const;
+type SaleInput = Record<typeof posColumns[number], string>;
 
 export type SaleLine = {
   id: string;
@@ -12,7 +13,7 @@ export type SaleLine = {
   unitPrice: number;
   discount: number;
   promotionId: string;
-  status: typeof statuses[number];
+  status: typeof saleStatuses[number];
 };
 
 function csvRows(input: string) {
@@ -70,32 +71,43 @@ export function parsePosCsv(input: string, menuIds: string[], promotionIds: stri
 
   const menu = new Set(menuIds);
   const promotions = new Set(promotionIds);
-  return rows.map((row, index): SaleLine => {
-    function fail(message: string): never {
-      throw new Error(`Record ${index + 2}: ${message}`);
+  const indices = posColumns.map(key => columns.indexOf(key));
+  return rows.map((row, index) => {
+    if (row.length !== columns.length) throw new Error(`Record ${index + 2}: The column count does not match the header.`);
+    const input = Object.fromEntries(posColumns.map((key, position) => [key, row[indices[position]]])) as SaleInput;
+    try {
+      return parseSale(input, menu, promotions);
+    } catch (error) {
+      throw new Error(`Record ${index + 2}: ${error instanceof Error ? error.message : "Invalid sale line."}`);
     }
-    if (row.length !== columns.length) fail("The column count does not match the header.");
-    const [id, timestamp, menuId, channel, units, price, reduction, promotionId, rawStatus] =
-      posColumns.map(key => row[columns.indexOf(key)].trim());
-    const date = timestamp.slice(0, 10);
-    const time = timestamp.slice(11);
-    const quantity = Number(units);
-    const unitPrice = Number(price);
-    const discount = Number(reduction);
-    const status = rawStatus.toLowerCase();
-    if (!id || id.length > 100 || !channel || channel.length > 80) fail("A line ID and channel are required.");
-    if (!isDate(date) || !/[T ]/.test(timestamp[10] ?? "") || !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(time)) {
-      fail("Use YYYY-MM-DD HH:MM[:SS] in the store's local time.");
-    }
-    if (!menu.has(menuId)) fail(`Unknown menu ID '${menuId}'.`);
-    if (promotionId && !promotions.has(promotionId)) fail(`Unknown promotion ID '${promotionId}'.`);
-    if (!/^\d{1,6}$/.test(units) || quantity < 1) fail("Quantity must be a positive whole number.");
-    if (!/^\d{1,7}(\.\d{1,2})?$/.test(price) || !/^\d{1,7}(\.\d{1,2})?$/.test(reduction) || discount > round(unitPrice * quantity)) {
-      fail("Use nonnegative prices and a line discount no larger than the line total.");
-    }
-    if (!statuses.includes(status as SaleLine["status"])) fail("Invalid status. Use paid, refunded, void, or cancelled.");
-    return { id, soldAt: `${date}T${time.length === 5 ? `${time}:00` : time}`, menuId, channel, quantity, unitPrice, discount, promotionId, status: status as SaleLine["status"] };
   });
+}
+
+export function readSaleForm(form: FormData, menu: ReadonlySet<string>, promotions: ReadonlySet<string>) {
+  const input = Object.fromEntries(posColumns.map(key => [key, String(form.get(key) ?? "")])) as SaleInput;
+  return parseSale(input, menu, promotions);
+}
+
+function parseSale(input: SaleInput, menu: ReadonlySet<string>, promotions: ReadonlySet<string>): SaleLine {
+  const [id, timestamp, menuId, channel, units, price, reduction, promotionId, rawStatus] = posColumns.map(key => input[key].trim());
+  const date = timestamp.slice(0, 10);
+  const time = timestamp.slice(11);
+  const quantity = Number(units);
+  const unitPrice = Number(price);
+  const discount = Number(reduction);
+  const status = saleStatuses.find(value => value === rawStatus.toLowerCase());
+  if (!id || id.length > 100 || !channel || channel.length > 80) throw new Error("A line ID and channel are required.");
+  if (!isDate(date) || !/[T ]/.test(timestamp[10] ?? "") || !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(time)) {
+    throw new Error("Use YYYY-MM-DD HH:MM[:SS] in the store's local time.");
+  }
+  if (!menu.has(menuId)) throw new Error(`Unknown menu ID '${menuId}'.`);
+  if (promotionId && !promotions.has(promotionId)) throw new Error(`Unknown promotion ID '${promotionId}'.`);
+  if (!/^\d{1,6}$/.test(units) || quantity < 1) throw new Error("Quantity must be a positive whole number.");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(price) || !/^\d{1,7}(\.\d{1,2})?$/.test(reduction) || discount > round(unitPrice * quantity)) {
+    throw new Error("Use nonnegative prices and a line discount no larger than the line total.");
+  }
+  if (!status) throw new Error("Invalid status. Use paid, refunded, void, or cancelled.");
+  return { id, soldAt: `${date}T${time.length === 5 ? `${time}:00` : time}`, menuId, channel, quantity, unitPrice, discount, promotionId, status };
 }
 
 export function newSaleLines(existing: SaleLine[], imported: SaleLine[]) {
