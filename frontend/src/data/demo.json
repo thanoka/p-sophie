@@ -1,0 +1,93 @@
+{
+  "asOf": "2026-06-30",
+  "profile": { "name": "Sophie Morgan", "role": "Restaurant Manager", "store": "The Sophie Steakhouse" },
+  "assumptions": { "overhead": 1.35, "foodCostLimit": 35, "minimumPromoMargin": 55, "capacities": { "Chilled": 3.9, "Dry": 4.2, "Frozen": 1.6 } },
+  "ingredients": [
+    { "id": "ribeye", "name": "Rib Eye", "unit": "kg", "cost": 29.6, "zone": "Chilled", "leadDays": 2, "minimumOrder": 5, "dailyUse": 2.4, "area": 0.043, "supplier": "Heritage Meats" },
+    { "id": "salmon", "name": "Salmon Fillet", "unit": "kg", "cost": 23.5, "zone": "Chilled", "leadDays": 1, "minimumOrder": 4, "dailyUse": 2.1, "area": 0.04, "supplier": "North Coast Seafood" },
+    { "id": "lamb", "name": "Lamb Rack", "unit": "kg", "cost": 26.5, "zone": "Chilled", "leadDays": 2, "minimumOrder": 4, "dailyUse": 1.5, "area": 0.05, "supplier": "Heritage Meats" },
+    { "id": "beef", "name": "Ground Beef", "unit": "kg", "cost": 14.8, "zone": "Chilled", "leadDays": 2, "minimumOrder": 5, "dailyUse": 3.6, "area": 0.047, "supplier": "Heritage Meats" },
+    { "id": "romaine", "name": "Romaine Lettuce", "unit": "kg", "cost": 6.8, "zone": "Chilled", "leadDays": 1, "minimumOrder": 3, "dailyUse": 1.3, "area": 0.067, "supplier": "Greenfield Produce" },
+    { "id": "potato", "name": "Russet Potatoes", "unit": "kg", "cost": 2.6, "zone": "Dry", "leadDays": 2, "minimumOrder": 10, "dailyUse": 3.4, "area": 0.055, "supplier": "Greenfield Produce" },
+    { "id": "bun", "name": "Brioche Buns", "unit": "each", "cost": 0.92, "zone": "Dry", "leadDays": 1, "minimumOrder": 12, "dailyUse": 8, "area": 0.009, "supplier": "Morning Bakehouse" },
+    { "id": "butter", "name": "Herb Butter", "unit": "kg", "cost": 12.4, "zone": "Chilled", "leadDays": 2, "minimumOrder": 2, "dailyUse": 0.55, "area": 0.04, "supplier": "Meadow Dairy" },
+    { "id": "sauce", "name": "House Sauce", "unit": "L", "cost": 9.25, "zone": "Chilled", "leadDays": 1, "minimumOrder": 2, "dailyUse": 0.8, "area": 0.055, "supplier": "Sophie Prep Kitchen" },
+    { "id": "pasta", "name": "Pappardelle", "unit": "kg", "cost": 8.4, "zone": "Dry", "leadDays": 3, "minimumOrder": 5, "dailyUse": 1.4, "area": 0.065, "supplier": "Pasta Mercato" },
+    { "id": "cheese", "name": "Parmesan", "unit": "kg", "cost": 18.9, "zone": "Chilled", "leadDays": 2, "minimumOrder": 2, "dailyUse": 0.45, "area": 0.055, "supplier": "Meadow Dairy" },
+    { "id": "veg", "name": "Seasonal Vegetables", "unit": "kg", "cost": 4.8, "zone": "Frozen", "leadDays": 3, "minimumOrder": 5, "dailyUse": 1.5, "area": 0.038, "supplier": "Greenfield Produce" },
+    { "id": "tea", "name": "House Black Tea", "unit": "L", "cost": 3.2, "zone": "Dry", "leadDays": 2, "minimumOrder": 5, "dailyUse": 1.6, "area": 0.026, "supplier": "Merchant Coffee & Tea" },
+    { "id": "rice", "name": "Jasmine Rice", "unit": "kg", "cost": 3.1, "zone": "Dry", "leadDays": 2, "minimumOrder": 4, "dailyUse": 1, "area": 0.035, "supplier": "Market Pantry" },
+    { "id": "flour", "name": "Bread Flour", "unit": "kg", "cost": 2.25, "zone": "Dry", "leadDays": 2, "minimumOrder": 4, "dailyUse": 0.7, "area": 0.035, "supplier": "Market Pantry" },
+    { "id": "salt", "name": "Sea Salt", "unit": "kg", "cost": 3.8, "zone": "Dry", "leadDays": 2, "minimumOrder": 2, "dailyUse": 0.2, "area": 0.032, "supplier": "Market Pantry" },
+    { "id": "olive-oil", "name": "Olive Oil", "unit": "L", "cost": 10.8, "zone": "Dry", "leadDays": 2, "minimumOrder": 3, "dailyUse": 0.4, "area": 0.035, "supplier": "Market Pantry" },
+    { "id": "frozen-shrimp", "name": "Frozen Shrimp", "unit": "kg", "cost": 16.2, "zone": "Frozen", "leadDays": 2, "minimumOrder": 3, "dailyUse": 0.6, "area": 0.03, "supplier": "North Coast Seafood" },
+    { "id": "frozen-fries", "name": "Frozen Fries", "unit": "kg", "cost": 3.6, "zone": "Frozen", "leadDays": 2, "minimumOrder": 3, "dailyUse": 0.8, "area": 0.03, "supplier": "Greenfield Produce" },
+    { "id": "ice-cream", "name": "Vanilla Ice Cream", "unit": "L", "cost": 7.8, "zone": "Frozen", "leadDays": 2, "minimumOrder": 2, "dailyUse": 0.4, "area": 0.028, "supplier": "Meadow Dairy" }
+  ],
+  "batches": [
+    { "id": "RE-0624", "ingredientId": "ribeye", "quantity": 8.4, "expiry": "2026-07-02" },
+    { "id": "RE-0628", "ingredientId": "ribeye", "quantity": 13.2, "expiry": "2026-07-06" },
+    { "id": "SF-0627", "ingredientId": "salmon", "quantity": 6.5, "expiry": "2026-07-01" },
+    { "id": "SF-0629", "ingredientId": "salmon", "quantity": 8.2, "expiry": "2026-07-05" },
+    { "id": "LR-0625", "ingredientId": "lamb", "quantity": 9.8, "expiry": "2026-07-04" },
+    { "id": "GB-0627", "ingredientId": "beef", "quantity": 5.2, "expiry": "2026-07-04" },
+    { "id": "RL-0628", "ingredientId": "romaine", "quantity": 2.1, "expiry": "2026-07-03" },
+    { "id": "RP-0626", "ingredientId": "potato", "quantity": 23.5, "expiry": "2026-07-18" },
+    { "id": "BB-0629", "ingredientId": "bun", "quantity": 42, "expiry": "2026-07-05" },
+    { "id": "HB-0628", "ingredientId": "butter", "quantity": 4.1, "expiry": "2026-07-12" },
+    { "id": "HS-0626", "ingredientId": "sauce", "quantity": 6.1, "expiry": "2026-07-08" },
+    { "id": "PA-0622", "ingredientId": "pasta", "quantity": 10.6, "expiry": "2026-09-28" },
+    { "id": "PM-0626", "ingredientId": "cheese", "quantity": 5.8, "expiry": "2026-07-16" },
+    { "id": "SV-0620", "ingredientId": "veg", "quantity": 24.6, "expiry": "2026-09-21" },
+    { "id": "BT-0628", "ingredientId": "tea", "quantity": 11.5, "expiry": "2026-08-17" },
+    { "id": "JR-0624", "ingredientId": "rice", "quantity": 8, "expiry": "2026-10-24" },
+    { "id": "BF-0624", "ingredientId": "flour", "quantity": 8, "expiry": "2026-09-30" },
+    { "id": "SS-0620", "ingredientId": "salt", "quantity": 5, "expiry": "2027-06-20" },
+    { "id": "OO-0626", "ingredientId": "olive-oil", "quantity": 5, "expiry": "2026-12-26" },
+    { "id": "FS-0628", "ingredientId": "frozen-shrimp", "quantity": 6, "expiry": "2026-08-28" },
+    { "id": "FF-0626", "ingredientId": "frozen-fries", "quantity": 5, "expiry": "2026-09-26" },
+    { "id": "IC-0627", "ingredientId": "ice-cream", "quantity": 4, "expiry": "2026-10-27" }
+  ],
+  "menu": [
+    { "id": "rib-eye", "name": "Rib Eye Steak", "category": "Steak", "markup": 150, "fixedPrice": null, "weeklyUnits": 49, "recipe": [{ "ingredientId": "ribeye", "quantity": 0.32 }, { "ingredientId": "potato", "quantity": 0.18 }, { "ingredientId": "butter", "quantity": 0.03 }] },
+    { "id": "beef-burger", "name": "Classic Beef Burger", "category": "Burger", "markup": 250, "fixedPrice": null, "weeklyUnits": 69, "recipe": [{ "ingredientId": "beef", "quantity": 0.17 }, { "ingredientId": "bun", "quantity": 1 }, { "ingredientId": "romaine", "quantity": 0.03 }, { "ingredientId": "sauce", "quantity": 0.065 }] },
+    { "id": "salmon-plate", "name": "Pan-Seared Salmon", "category": "Seafood", "markup": 175, "fixedPrice": null, "weeklyUnits": 44, "recipe": [{ "ingredientId": "salmon", "quantity": 0.24 }, { "ingredientId": "veg", "quantity": 0.18 }, { "ingredientId": "butter", "quantity": 0.025 }] },
+    { "id": "caesar", "name": "Caesar Salad", "category": "Salad", "markup": 150, "fixedPrice": null, "weeklyUnits": 59, "recipe": [{ "ingredientId": "romaine", "quantity": 0.22 }, { "ingredientId": "cheese", "quantity": 0.06 }, { "ingredientId": "sauce", "quantity": 0.05 }] },
+    { "id": "lamb-rack", "name": "Herb-Crusted Lamb Rack", "category": "Steak", "markup": 150, "fixedPrice": null, "weeklyUnits": 28, "recipe": [{ "ingredientId": "lamb", "quantity": 0.31 }, { "ingredientId": "potato", "quantity": 0.20 }, { "ingredientId": "butter", "quantity": 0.04 }] },
+    { "id": "ragu", "name": "Beef Ragu Pappardelle", "category": "Pasta", "markup": 250, "fixedPrice": null, "weeklyUnits": 35, "recipe": [{ "ingredientId": "pasta", "quantity": 0.23 }, { "ingredientId": "beef", "quantity": 0.21 }, { "ingredientId": "sauce", "quantity": 0.08 }, { "ingredientId": "cheese", "quantity": 0.03 }] },
+    { "id": "fries", "name": "Parmesan Fries", "category": "Side", "markup": 500, "fixedPrice": null, "weeklyUnits": 50, "recipe": [{ "ingredientId": "potato", "quantity": 0.26 }, { "ingredientId": "cheese", "quantity": 0.035 }] },
+    { "id": "vegetables", "name": "Grilled Vegetables", "category": "Side", "markup": 500, "fixedPrice": null, "weeklyUnits": 32, "recipe": [{ "ingredientId": "veg", "quantity": 0.18 }, { "ingredientId": "butter", "quantity": 0.017 }] },
+    { "id": "tea", "name": "House Iced Tea", "category": "Beverage", "markup": 300, "fixedPrice": null, "weeklyUnits": 61, "recipe": [{ "ingredientId": "tea", "quantity": 0.28 }] },
+    { "id": "extra-butter", "name": "Extra Herb Butter", "category": "Add-on", "markup": null, "fixedPrice": 1.99, "weeklyUnits": 21, "recipe": [{ "ingredientId": "butter", "quantity": 0.03 }] }
+  ],
+  "waste": [
+    { "id": "WT-1006", "ingredientId": "salmon", "batchId": "SF-0626", "quantity": 2.6, "cost": 61.10, "reason": "Expired", "date": "2026-06-29", "note": "End-of-service stock check" },
+    { "id": "WT-1005", "ingredientId": "lamb", "batchId": "LR-0621", "quantity": 1.4, "cost": 37.10, "reason": "Expired", "date": "2026-06-27", "note": "Batch reached use-by date" },
+    { "id": "WT-1004", "ingredientId": "romaine", "batchId": "RL-0623", "quantity": 0.8, "cost": 5.44, "reason": "Spoiled", "date": "2026-06-25", "note": "Wilted leaves" },
+    { "id": "WT-1003", "ingredientId": "ribeye", "batchId": "RE-0617", "quantity": 1.9, "cost": 56.24, "reason": "Expired", "date": "2026-06-22", "note": "Batch reached use-by date" }
+  ],
+  "campaigns": [
+    { "id": "CP-102", "name": "Burger Lover Deal", "menuIds": ["beef-burger"], "discount": 10, "start": "2026-06-26", "end": "2026-07-05", "status": "Approved", "note": "Weekend classic with a 10% discount." },
+    { "id": "CP-101", "name": "Steakhouse Duo", "menuIds": ["rib-eye", "fries"], "discount": 8, "start": "2026-07-02", "end": "2026-07-05", "status": "Pending", "note": "Pair Rib Eye Steak with Parmesan Fries to help use the older rib eye batch." },
+    { "id": "CP-100", "name": "Summer Lunch Combo", "menuIds": ["caesar", "tea"], "discount": 12, "start": "2026-06-12", "end": "2026-06-21", "status": "Approved", "note": "Lunch bundle for an earlier demo period." },
+    { "id": "CP-103", "name": "Salmon & Sides", "menuIds": ["salmon-plate", "fries"], "discount": 8, "start": "2026-06-29", "end": "2026-07-06", "status": "Approved", "note": "Pan-seared salmon and Parmesan fries.", "image": "/meals/salmon-plate.webp" },
+    { "id": "CP-104", "name": "Steak Night", "menuIds": ["rib-eye", "fries"], "discount": 8, "start": "2026-07-07", "end": "2026-07-12", "status": "Approved", "note": "A steakhouse special for next week.", "image": "/meals/rib-eye.webp" },
+    { "id": "CP-105", "name": "Salad & Iced Tea", "menuIds": ["caesar", "tea"], "discount": 10, "start": "2026-06-28", "end": "2026-07-08", "status": "Inactive", "note": "A lunch special currently paused.", "image": "/meals/caesar.webp" },
+    { "id": "CP-106", "name": "Fries for the Table", "menuIds": ["fries"], "discount": 10, "start": "2026-06-20", "end": "2026-06-30", "status": "Deleted", "note": "An earlier side dish special.", "image": "/meals/fries.webp" }
+  ],
+  "forecast": {
+    "dates": ["2026-05-26", "2026-06-02", "2026-06-09", "2026-06-16", "2026-06-23", "2026-06-30", "2026-07-07", "2026-07-14"],
+    "items": [
+      { "menuId": "rib-eye", "observed": [41, 44, 39, 48, 43, 49], "projected": [54, 57] },
+      { "menuId": "beef-burger", "observed": [61, 63, 58, 66, 65, 69], "projected": [78, 81] },
+      { "menuId": "salmon-plate", "observed": [42, 39, 37, 46, 42, 44], "projected": [47, 50] },
+      { "menuId": "caesar", "observed": [49, 52, 54, 51, 55, 59], "projected": [65, 63] },
+      { "menuId": "lamb-rack", "observed": [22, 25, 27, 25, 31, 28], "projected": [30, 34] },
+      { "menuId": "ragu", "observed": [27, 30, 34, 29, 36, 35], "projected": [37, 38] },
+      { "menuId": "fries", "observed": [39, 45, 40, 44, 48, 50], "projected": [53, 55] },
+      { "menuId": "vegetables", "observed": [29, 27, 33, 36, 35, 32], "projected": [34, 37] },
+      { "menuId": "tea", "observed": [50, 49, 53, 56, 56, 61], "projected": [66, 72] },
+      { "menuId": "extra-butter", "observed": [16, 18, 19, 17, 20, 21], "projected": [23, 24] }
+    ]
+  }
+}

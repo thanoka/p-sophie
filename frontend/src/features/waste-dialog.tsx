@@ -1,0 +1,43 @@
+"use client";
+
+import { useState } from "react";
+import { useDemo } from "@/components/demo-provider";
+import { Field, Modal, Select } from "@/components/ui";
+import { demo, money, number, round } from "@/lib/demo";
+
+export function WasteDialog({ batchId, onClose, onSaved }: { batchId?: string; onClose: () => void; onSaved?: () => void }) {
+  const { state, update, notify } = useDemo();
+  const batches = state.batches.filter(batch => batch.quantity > 0).sort((a, b) => a.expiry.localeCompare(b.expiry));
+  const [id, setId] = useState(batchId ?? batches[0].id);
+  const [quantity, setQuantity] = useState("");
+  const [reason, setReason] = useState("Expired");
+  const [note, setNote] = useState("");
+  const batch = batches.find(record => record.id === id)!;
+  const ingredient = state.ingredients.find(item => item.id === batch.ingredientId)!;
+  const weight = Number(quantity);
+  const step = ingredient.unit === "each" ? 1 : 0.01;
+  const valid = Number.isFinite(weight) && weight >= step && weight <= batch.quantity && (step !== 1 || Number.isInteger(weight));
+  const cost = round(weight * ingredient.cost);
+  return <Modal title="Log waste" description="Record a loss and remove the quantity from its inventory batch." onClose={onClose}>
+    <form className="form-stack" onSubmit={event => {
+      event.preventDefault();
+      if (!valid) return;
+      const record = { id: `WT-${crypto.randomUUID().slice(0, 8)}`, batchId: id, ingredientId: ingredient.id, quantity: weight, cost, reason, note: note.trim(), date: demo.asOf };
+      update(previous => ({ ...previous, waste: [record, ...previous.waste], batches: previous.batches.map(row => row.id === id ? { ...row, quantity: round(row.quantity - weight) } : row) }));
+      notify("Waste logged and stock updated.");
+      onSaved?.();
+      onClose();
+    }}>
+      <Field label="Ingredient batch"><Select value={id} onChange={event => { setId(event.target.value); setQuantity(""); }}>
+        {batches.map(record => <option key={record.id} value={record.id}>{state.ingredients.find(item => item.id === record.ingredientId)?.name} · {record.id}</option>)}
+      </Select></Field>
+      <div className="field-grid">
+        <Field label={`Quantity (${ingredient.unit})`} hint={`${number(batch.quantity, 2)} ${ingredient.unit} available`}><input type="number" min={step} max={batch.quantity} step={step} value={quantity} onChange={event => setQuantity(event.target.value)} required /></Field>
+        <Field label="Reason"><Select value={reason} onChange={event => setReason(event.target.value)}>{["Expired", "Spoiled", "Damaged", "Overcooked", "Other"].map(value => <option key={value}>{value}</option>)}</Select></Field>
+      </div>
+      <Field label="Note (optional)"><textarea maxLength={240} value={note} onChange={event => setNote(event.target.value)} /></Field>
+      <p className="notice">Estimated loss at current ingredient cost: <strong>{money(valid ? cost : 0)}</strong></p>
+      <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>Cancel</button><button type="submit" className="button primary" disabled={!valid}>Save waste log</button></div>
+    </form>
+  </Modal>;
+}

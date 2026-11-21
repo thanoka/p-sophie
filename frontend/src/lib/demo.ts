@@ -1,0 +1,161 @@
+import data from "@/data/demo.json";
+import salesHistory from "@/data/sales.json";
+
+export const demo = data;
+export const zones = ["Chilled", "Dry", "Frozen"] as const;
+export type Zone = (typeof zones)[number];
+export type Ingredient = (typeof data.ingredients)[number];
+export type Batch = (typeof data.batches)[number];
+export type MenuItem = (typeof data.menu)[number];
+export type Waste = (typeof data.waste)[number];
+export type Assumptions = typeof data.assumptions;
+export type DiscountType = "percent" | "amount";
+export type Campaign = Omit<(typeof data.campaigns)[number], "status" | "image"> & {
+  status: "Pending" | "Approved" | "Rejected" | "Ended" | "Inactive" | "Deleted";
+  discountType?: DiscountType;
+  image?: string;
+};
+
+export type Adjustment = {
+  id: string;
+  name: string;
+  before: number;
+  after: number;
+  reason: string;
+  date: string;
+};
+
+export type Order = { id: string; ingredientId: string; quantity: number; status: "Approved" | "Received" | "Cancelled" };
+
+export const money = (value: number, digits = 2) => new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits,
+}).format(value);
+export const number = (value: number, digits = 0) => new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+export const percent = (value: number) => `${value.toFixed(1)}%`;
+export const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+export const total = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
+export const change = (current: number, previous: number) => previous === 0 ? null : (current - previous) / previous * 100;
+export const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(demo.asOf)) / 86_400_000);
+export const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+export const dateLabel = (date: string, year = false) => new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}), timeZone: "UTC",
+}).format(new Date(date));
+
+export function rangeLabel(from: string, to: string) {
+  if (from === to) return dateLabel(to, true);
+  const start = from.slice(0, 7) === to.slice(0, 7) ? dateLabel(from) : dateLabel(from, from.slice(0, 4) !== to.slice(0, 4));
+  return `${start} – ${dateLabel(to, true)}`;
+}
+
+export function priceMenu(item: MenuItem, ingredients: Ingredient[], assumptions: Assumptions, markup = item.markup) {
+  const ingredientCost = total(item.recipe.map(line => line.quantity * (ingredients.find(ingredient => ingredient.id === line.ingredientId)?.cost ?? 0)));
+  const cost = ingredientCost * assumptions.overhead;
+  const calculatedPrice = Math.max(0.99, Math.ceil(cost * (1 + (markup ?? 0) / 100) - 1e-9) - 0.01);
+  const price = item.fixedPrice ?? round(calculatedPrice);
+  const profit = price - cost;
+  return { ingredientCost, cost, price, profit, margin: profit / price * 100, foodCost: ingredientCost / price * 100 };
+}
+
+export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], assumptions: Assumptions, discount: number, discountType: DiscountType = "percent") {
+  const lines = items.map(item => priceMenu(item, ingredients, assumptions));
+  const regularCents = total(lines.map(line => Math.round(line.price * 100)));
+  const regularPrice = regularCents / 100;
+  const ingredientCost = total(lines.map(line => line.ingredientCost));
+  const cost = total(lines.map(line => line.cost));
+  const offerCents = discountType === "amount"
+    ? Math.max(0, regularCents - Math.round(discount * 100))
+    : Math.max(0, Math.round(regularCents * (1 - discount / 100) + 1e-9));
+  const price = offerCents / 100;
+  const profit = price - cost;
+  const margin = price > 0 ? profit / price * 100 : 0;
+  const foodCost = price > 0 ? ingredientCost / price * 100 : 0;
+  const regularMargin = regularPrice > 0 ? (regularPrice - cost) / regularPrice * 100 : 0;
+  let runningRegular = 0;
+  let allocated = 0;
+  const itemPrices = lines.map(line => {
+    runningRegular += Math.round(line.price * 100);
+    // Allocate each cumulative share in cents so the displayed item prices match the offer total.
+    const share = regularCents > 0 ? Math.round(runningRegular * offerCents / regularCents) : 0;
+    const itemPrice = (share - allocated) / 100;
+    allocated = share;
+    return { regularPrice: line.price, price: itemPrice };
+  });
+  return {
+    regularPrice, price, profit, margin, foodCost, regularMargin, itemPrices,
+    eligible: price > 0 && margin >= assumptions.minimumPromoMargin && foodCost <= assumptions.foodCostLimit,
+    extraVolume: profit > 0 ? Math.max(0, (regularPrice - cost) / profit - 1) * 100 : null,
+  };
+}
+
+export function campaignStatus(campaign: Campaign) {
+  if (campaign.status === "Deleted" || campaign.status === "Pending") return campaign.status;
+  if (campaign.status !== "Approved" || campaign.end < demo.asOf) return "Inactive";
+  return campaign.start > demo.asOf ? "Coming soon" : "Active";
+}
+
+export function onHand(ingredientId: string, batches: Batch[]) {
+  return round(total(batches.filter(batch => batch.ingredientId === ingredientId && daysUntil(batch.expiry) >= 0).map(batch => batch.quantity)));
+}
+
+export function storageUsed(zone: string, ingredients: Ingredient[], batches: Batch[]) {
+  return total(batches.map(batch => {
+    const ingredient = ingredients.find(record => record.id === batch.ingredientId && record.zone === zone);
+    return ingredient ? batch.quantity * ingredient.area : 0;
+  }));
+}
+
+export function incomingSpace(zone: string, ingredients: Ingredient[], orders: Order[]) {
+  return total(orders.filter(order => order.status === "Approved").map(order => {
+    const ingredient = ingredients.find(record => record.id === order.ingredientId && record.zone === zone);
+    return ingredient ? order.quantity * ingredient.area : 0;
+  }));
+}
+
+export function restockQuantity(ingredient: Ingredient, batches: Batch[]) {
+  const quantity = onHand(ingredient.id, batches);
+  if (quantity > ingredient.dailyUse * ingredient.leadDays) return 0;
+  return Math.ceil(Math.max(ingredient.minimumOrder, ingredient.dailyUse * (ingredient.leadDays + 2) - quantity));
+}
+
+export function salesFor(days: number, newWaste: Waste[]) {
+  const current = salesHistory.slice(-days);
+  const prior = salesHistory.slice(-days * 2, -days);
+  const start = current[0].date;
+  const end = current[current.length - 1].date;
+  const chunk = days === 90 ? 7 : 1;
+  const wasteByDate = new Map<string, number>();
+  for (const record of newWaste) {
+    wasteByDate.set(record.date, (wasteByDate.get(record.date) ?? 0) + record.cost);
+  }
+  const points = [];
+  for (let i = 0; i < current.length; i += chunk) {
+    const records = current.slice(i, i + chunk);
+    points.push({
+      date: records[0].date,
+      sales: total(records.map(point => point.sales)),
+      comparison: total(prior.slice(i, i + chunk).map(point => point.sales)),
+      waste: round(total(records.map(point => point.waste + (wasteByDate.get(point.date) ?? 0)))),
+    });
+  }
+  return {
+    start, end, points,
+    sales: total(current.map(point => point.sales)),
+    priorSales: total(prior.map(point => point.sales)),
+    units: total(current.map(point => point.units)),
+    priorUnits: total(prior.map(point => point.units)),
+    waste: round(total(points.map(point => point.waste))),
+    priorWaste: total(prior.map(point => point.waste)),
+  };
+}
+
+export function downloadCsv(filename: string, rows: (string | number)[][]) {
+  const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -1,0 +1,365 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, Pause, Play, Plus, Search, X } from "lucide-react";
+import { useDemo } from "@/components/demo-provider";
+import { Badge, Empty, Field, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
+import { addDays, campaignEconomics, campaignStatus, dateLabel, demo, money, number, percent, rangeLabel, round, type Campaign, type DiscountType } from "@/lib/demo";
+import { preparePromotionImage, promotionImage } from "@/lib/promotion-image";
+import styles from "./promotions.module.css";
+
+const campaignPrefix = "#campaign-";
+const statusOptions = ["Active", "Coming soon", "Pending", "Inactive", "Deleted"] as const;
+
+export function Promotions() {
+  const { state } = useDemo();
+  const [hash, setHash] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const creating = hash === "#new-promotion";
+  const campaign = hash.startsWith(campaignPrefix) ? state.campaigns.find(item => hash === campaignPrefix + item.id) : undefined;
+  const active = state.campaigns.filter(item => campaignStatus(item) === "Active");
+  const matching = state.campaigns.filter(item => (statusFilter === "all" || campaignStatus(item) === statusFilter) &&
+    item.name.toLowerCase().includes(query.trim().toLowerCase()));
+
+  useEffect(() => {
+    function reveal() {
+      setHash(window.location.hash);
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, []);
+
+  if (creating || campaign) return <PromotionEditor key={campaign?.id ?? "new"} campaign={campaign} />;
+  return <div id="promotions" className={styles.workspace}>
+    <PageHeading title="Promotions" description="Manage active offers and plan upcoming campaigns." actions={<>
+        <Link href="/promotions/calendar/" className="button"><CalendarDays size={17} aria-hidden="true" />Calendar</Link>
+        <a className="button primary" href="#new-promotion"><Plus size={17} aria-hidden="true" />Create promotion</a>
+    </>} />
+    <PromotionCarousel campaigns={active} />
+    <Panel title="Promotion list">
+      <div className="filter-bar panel-filters">
+        <div className="search-field"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search promotions" placeholder="Search promotions" value={query} onChange={event => setQuery(event.target.value)} /></div>
+        <Select aria-label="Promotion status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+          <option value="all">All statuses</option>{statusOptions.map(status => <option key={status}>{status}</option>)}
+        </Select>
+      </div>
+      {matching.length ? <TableScroll label="Promotion list table"><table className={styles.promotionTable}>
+        <thead><tr><th scope="col">Promotion</th><th scope="col">Status</th><th scope="col">Dates</th><th scope="col" className="numeric">Discount</th><th scope="col" className="numeric">Menu items</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+        <tbody>{matching.map(item => <tr key={item.id} className={styles.tableRow}>
+          <td><a className={styles.promotionLink} href={campaignPrefix + item.id}><img src={promotionImage(item)} alt="" width={44} height={34} />
+            <span>{item.name}<small className={styles.promotionMeta}>{rangeLabel(item.start, item.end)}</small></span>
+          </a></td>
+          <td><PromotionBadge campaign={item} /></td><td>{rangeLabel(item.start, item.end)}</td>
+          <td className="numeric">{discountLabel(item)}</td><td className="numeric">{item.menuIds.length}</td>
+          <td className={styles.openCell}>Open</td>
+        </tr>)}</tbody>
+      </table></TableScroll> : <Empty message="No promotions match your filters." />}
+    </Panel>
+  </div>;
+}
+
+function PromotionBadge({ campaign }: { campaign: Campaign }) {
+  const status = campaignStatus(campaign);
+  const tone = status === "Active" ? "green" : status === "Coming soon" || status === "Pending" ? "info" : status === "Deleted" ? "red" : "neutral";
+  return <Badge tone={tone}>{status === "Pending" ? "Pending approval" : status}</Badge>;
+}
+
+function discountLabel({ discount, discountType }: Pick<Campaign, "discount" | "discountType">) {
+  const value = discountType === "amount" ? money(discount, Number.isInteger(discount) ? 0 : 2) : `${number(discount, 1)}%`;
+  return `${value} off`;
+}
+
+function PromotionCarousel({ campaigns }: { campaigns: Campaign[] }) {
+  const [position, setPosition] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [motion, setMotion] = useState(false);
+  const count = campaigns.length;
+  const index = count ? position % count : 0;
+  const rotating = count > 1 && motion && !paused && !hovered;
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function syncMotion() { setMotion(!preference.matches); }
+    syncMotion();
+    preference.addEventListener("change", syncMotion);
+    return () => preference.removeEventListener("change", syncMotion);
+  }, []);
+
+  useEffect(() => {
+    if (!rotating) return;
+    const timer = window.setInterval(() => setPosition(previous => (previous + 1) % count), 5500);
+    return () => window.clearInterval(timer);
+  }, [count, rotating]);
+
+  if (!count) return <Panel title="Active promotions"><Empty message="There are no active promotions for the demo date." /></Panel>;
+
+  function move(step: number) {
+    setPosition(previous => (previous % count + step + count) % count);
+  }
+
+  return <section className={styles.carousel} aria-label="Active promotions" aria-roledescription="carousel"
+    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <div className={styles.slides} aria-live={rotating ? "off" : "polite"}>
+      <div className={styles.track} style={{ transform: `translateX(-${index * 100}%)` }}>
+        {campaigns.map((campaign, i) => <div className={styles.hero} key={campaign.id} aria-hidden={i !== index} inert={i !== index}>
+          <img src={promotionImage(campaign)} alt="" width={680} height={452} />
+          <div className={styles.heroCopy}>
+            <PromotionBadge campaign={campaign} />
+            <h2>{campaign.name}</h2>
+            <p><strong>{discountLabel(campaign)}</strong> · {campaign.menuIds.length} {campaign.menuIds.length === 1 ? "menu item" : "menu items"}</p>
+            <span className={styles.heroDate}><CalendarDays size={15} aria-hidden="true" />{rangeLabel(campaign.start, campaign.end)}</span>
+            <a className="button compact" href={campaignPrefix + campaign.id} onFocus={() => setPaused(true)}>View promotion</a>
+          </div>
+        </div>)}
+      </div>
+    </div>
+    {count > 1 && <div className={styles.carouselControls}>
+      <button type="button" className="icon-button" aria-label="Previous promotion" onClick={() => { setPaused(true); move(-1); }}><ChevronLeft size={20} aria-hidden="true" /></button>
+      <span aria-label={`Promotion ${index + 1} of ${count}`}>{index + 1} / {count}</span>
+      <button type="button" className="icon-button" aria-label="Next promotion" onClick={() => { setPaused(true); move(1); }}><ChevronRight size={20} aria-hidden="true" /></button>
+      {motion && <button type="button" className="icon-button" aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(value => !value)}>
+        {paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
+      </button>}
+    </div>}
+  </section>;
+}
+
+function ScenarioResults({ result }: { result: ReturnType<typeof campaignEconomics> }) {
+  const { state } = useDemo();
+  return <>
+    <div className="detail-box">
+      <div><span>Regular price</span><strong>{money(result.regularPrice)}</strong></div>
+      <div><span>Offer price</span><strong>{money(result.price)}</strong></div>
+      <div><span>Profit per offer</span><strong>{money(result.profit)}</strong></div>
+      <div><span>Regular margin</span><strong>{percent(result.regularMargin)}</strong></div>
+      <div><span>Offer margin</span><strong className={result.margin < state.assumptions.minimumPromoMargin ? "negative" : "positive"}>{percent(result.margin)}</strong></div>
+      <div><span>Offer food cost</span><strong className={result.foodCost > state.assumptions.foodCostLimit ? "negative" : "positive"}>{percent(result.foodCost)}</strong></div>
+    </div>
+    <p className={result.eligible ? "notice" : "notice warning"}>{result.eligible ?
+      `Meets the ${percent(state.assumptions.minimumPromoMargin)} minimum margin and ${percent(state.assumptions.foodCostLimit)} food cost ceiling.` :
+      `Outside pricing limits. Required margin is at least ${percent(state.assumptions.minimumPromoMargin)} and food cost at most ${percent(state.assumptions.foodCostLimit)}.`}
+      {result.extraVolume !== null && ` To match regular profit, sales volume would need to rise by ${percent(result.extraVolume)}.`}</p>
+  </>;
+}
+
+function PromotionEditor({ campaign }: { campaign?: Campaign }) {
+  const { state, update, notify } = useDemo();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [name, setName] = useState(campaign?.name ?? "");
+  const [note, setNote] = useState(campaign?.note ?? "");
+  const [menuIds, setMenuIds] = useState(campaign?.menuIds ?? []);
+  const [scope, setScope] = useState<"selected" | "all">("selected");
+  const [candidate, setCandidate] = useState("");
+  const [discountType, setDiscountType] = useState<DiscountType>(campaign?.discountType ?? "percent");
+  const [discountPercent, setDiscountPercent] = useState(String(campaign?.discountType === "amount" ? 10 : campaign?.discount ?? 10));
+  const [discountAmount, setDiscountAmount] = useState(campaign?.discountType === "amount" ? String(campaign.discount) : "");
+  const [start, setStart] = useState(campaign?.start ?? demo.asOf);
+  const [end, setEnd] = useState(campaign?.end ?? addDays(demo.asOf, 7));
+  const [image, setImage] = useState(campaign?.image);
+  const [imageError, setImageError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const deleted = campaign?.status === "Deleted";
+  const minDate = campaign && campaign.start < demo.asOf ? campaign.start : demo.asOf;
+  const amountOff = discountType === "amount";
+  const discount = amountOff ? discountAmount : discountPercent;
+  const value = Number(discount);
+  const validValue = discount !== "" && Number.isFinite(value) && value >= 0 && (amountOff || value <= 95);
+  const selected = state.menu.filter(item => scope === "all" || menuIds.includes(item.id));
+  const available = state.menu.filter(item => !menuIds.includes(item.id));
+  const economics = campaignEconomics(selected, state.ingredients, state.assumptions, validValue ? value : 0, discountType);
+  const exceedsTotal = amountOff && validValue && selected.length > 0 && economics.price === 0;
+  const changesOffer = campaign && (value !== campaign.discount || discountType !== (campaign.discountType ?? "percent") || selected.length !== campaign.menuIds.length ||
+    selected.some(item => !campaign.menuIds.includes(item.id)));
+  const outsideLimits = campaign?.status === "Approved" && changesOffer && !economics.eligible;
+  const unsaved = Boolean(campaign && (changesOffer || name.trim() !== campaign.name || note.trim() !== campaign.note ||
+    start !== campaign.start || end !== campaign.end || image !== campaign.image));
+  const valid = Boolean(!deleted && !uploading && name.trim() && validValue && !exceedsTotal && selected.length && (scope === "all" || !candidate) &&
+    start >= minDate && end >= start && !outsideLimits);
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  async function uploadPhoto(file: File) {
+    setImageError("");
+    setUploading(true);
+    try {
+      const photo = await preparePromotionImage(file);
+      const stored = state.campaigns
+        .filter(item => item.id !== campaign?.id && item.image?.startsWith("data:image/"))
+        .reduce((size, item) => size + (item.image?.length ?? 0), 0);
+      if (stored + photo.length > 2_500_000) {
+        setImageError("Promotion photos are using all the image storage in this browser. Remove a saved photo to add another.");
+        return;
+      }
+      setImage(photo);
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : "This image could not be opened.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid) return;
+    const record: Campaign = {
+      id: campaign?.id ?? `CP-${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(), menuIds: selected.map(item => item.id), discount: amountOff ? round(value) : value, discountType, start, end,
+      status: campaign?.status ?? "Pending", note: note.trim(), image,
+    };
+    update(previous => ({
+      ...previous,
+      campaigns: campaign ? previous.campaigns.map(item => item.id === campaign.id ? record : item) : [record, ...previous.campaigns],
+    }));
+    notify(campaign ? "Promotion updated." : "Promotion created and ready for review.");
+    if (!campaign) window.location.hash = campaignPrefix + record.id;
+  }
+
+  return <div className={styles.workspace}>
+    <a className={`button compact ${styles.backLink}`} href="#promotions">Back to promotions</a>
+    <div className={styles.heading}>
+      <h1 ref={heading} tabIndex={-1}>{campaign?.name ?? "Create promotion"}</h1>
+      {campaign && <PromotionBadge campaign={campaign} />}
+    </div>
+    <form className={styles.editor} onSubmit={save}>
+      <Panel title="Promotion details" description="Choose the dishes, discount, and promotion dates.">
+        <fieldset className={`form-stack ${styles.editorFields}`} disabled={deleted}>
+          <Field label="Promotion name"><input value={name} maxLength={60} onChange={event => setName(event.target.value)} required /></Field>
+          <Field label="Description (optional)"><textarea maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></Field>
+          <Field label="Applies to"><Select value={scope} onChange={event => setScope(event.target.value === "all" ? "all" : "selected")}>
+            <option value="selected">Selected menu items</option><option value="all">All menu items</option>
+          </Select></Field>
+          {scope === "selected" && <fieldset className={styles.itemPicker}>
+            <legend>Menu items</legend>
+            <div className={styles.itemPickerControls}>
+              <Select aria-label="Choose a dish for the promotion" value={candidate} disabled={!available.length} onChange={event => setCandidate(event.target.value)}>
+                <option value="">{available.length ? "Choose a dish" : "All dishes added"}</option>
+                {available.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </Select>
+              <button type="button" className="button" disabled={!candidate} onClick={() => {
+                setMenuIds(previous => [...previous, candidate]);
+                setCandidate("");
+              }}><Plus size={15} aria-hidden="true" />Add dish</button>
+            </div>
+            {selected.length > 0 && <ul className={styles.selectedDishes}>
+              {selected.map(item => <li key={item.id}>{item.name}
+                <button type="button" className="icon-button" aria-label={`Remove ${item.name}`} onClick={() => setMenuIds(previous => previous.filter(id => id !== item.id))}><X size={14} aria-hidden="true" /></button>
+              </li>)}
+            </ul>}
+          </fieldset>}
+          <div className="field-grid">
+            <Field label="Discount type"><Select value={discountType} onChange={event => setDiscountType(event.target.value === "amount" ? "amount" : "percent")}>
+              <option value="percent">Percentage off</option><option value="amount">Amount off</option>
+            </Select></Field>
+            <Field label={amountOff ? "Amount off (USD)" : "Discount (%)"} hint={amountOff ? "Subtracted once from the offer total." : undefined}>
+              <input type="number" min="0" max={amountOff ? undefined : 95} step={amountOff ? ".01" : ".1"} required value={discount}
+                onChange={event => (amountOff ? setDiscountAmount : setDiscountPercent)(event.target.value)} />
+            </Field>
+          </div>
+          {exceedsTotal && <p className="notice warning">The discount must be less than the {money(economics.regularPrice)} offer total.</p>}
+          <div className="field-grid">
+            <Field label="Start date"><input type="date" min={minDate} required value={start} onChange={event => {
+              setStart(event.target.value);
+              if (event.target.value > end) setEnd(event.target.value);
+            }} /></Field>
+            <Field label="End date"><input type="date" min={start || minDate} required value={end} onChange={event => setEnd(event.target.value)} /></Field>
+          </div>
+          {selected.length > 0 && validValue && !exceedsTotal && <details className={styles.preview}>
+            <summary>Offer preview <span>{money(economics.price)} · {percent(economics.margin)} margin</span></summary>
+            <ScenarioResults result={economics} />
+          </details>}
+          {outsideLimits && !exceedsTotal && <p className="notice warning">Adjust the offer to meet your margin and food cost limits before saving.</p>}
+          {selected.length > 0 && validValue && !exceedsTotal && <ul className={styles.offerItems} aria-label="Prices for promotion items">{selected.map((item, index) => {
+            const line = economics.itemPrices[index];
+            return <li key={item.id}><Link className="table-link" href={`/menu/#menu-${item.id}`}>{item.name}</Link>
+              <span><s>{money(line.regularPrice)}</s> <strong>{money(line.price)}</strong></span></li>;
+          })}</ul>}
+        </fieldset>
+      </Panel>
+      <aside className={styles.editorSide}>
+        <Panel title="Promotion image">
+          <div className={styles.editorFields}>
+            <img className={styles.imagePreview} src={promotionImage({ image, menuIds: selected.map(item => item.id) })} alt="Promotion banner preview" width={680} height={452} />
+            {!deleted && <>
+              <Field label="Upload promotion image" hint="JPG, PNG, or WebP. The image stays in this browser.">
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void uploadPhoto(file);
+                }} />
+              </Field>
+              {uploading && <p role="status" className="form-hint">Preparing image…</p>}
+              {imageError && <p role="alert" className="notice warning">{imageError}</p>}
+              {image && <button type="button" className="button compact" disabled={uploading} onClick={() => { setImage(undefined); setImageError(""); }}>
+                Use menu photo
+              </button>}
+            </>}
+          </div>
+        </Panel>
+        {campaign && <PromotionActions campaign={campaign} unsaved={unsaved}
+          onDecision={entry => setNote(previous => [previous, entry].filter(Boolean).join("\n"))} />}
+      </aside>
+      {!deleted && <div className={`form-end ${styles.editorFooter}`}>
+        <button type="submit" className="button primary" disabled={!valid}>{campaign ? "Save changes" : "Create promotion"}</button>
+      </div>}
+    </form>
+  </div>;
+}
+
+function PromotionActions({ campaign, unsaved, onDecision }: { campaign: Campaign; unsaved: boolean; onDecision: (entry: string) => void }) {
+  const { state, update, notify } = useDemo();
+  const [reason, setReason] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const status = campaignStatus(campaign);
+  const pending = status === "Pending";
+  const live = status === "Active" || status === "Coming soon";
+  const selected = state.menu.filter(item => campaign.menuIds.includes(item.id));
+  const report = campaignEconomics(selected, state.ingredients, state.assumptions, campaign.discount, campaign.discountType);
+  const canActivate = !unsaved && report.eligible && campaign.end >= demo.asOf;
+  const activationHint = unsaved ? "Save changes before activating." : campaign.end < demo.asOf ? "Save a new date range before activating." :
+    !report.eligible ? "The saved offer must meet your margin and food cost limits." : "";
+
+  function changeStatus(nextStatus: Campaign["status"], message: string) {
+    const entry = pending && nextStatus !== "Deleted" ? `${nextStatus} · ${dateLabel(demo.asOf, true)}: ${reason.trim()}` : "";
+    update(previous => ({ ...previous, campaigns: previous.campaigns.map(item => item.id === campaign.id ? {
+      ...item, status: nextStatus,
+      note: entry ? [item.note, entry].filter(Boolean).join("\n") : item.note,
+    } : item) }));
+    if (entry) onDecision(entry);
+    setConfirmDelete(false);
+    setReason("");
+    notify(message);
+  }
+
+  return <Panel title="Status" actions={<PromotionBadge campaign={campaign} />}>
+    <div className={`form-stack ${styles.editorFields}`}>
+      {pending && <Field label="Manager decision reason"><textarea value={reason} maxLength={240} onChange={event => setReason(event.target.value)} /></Field>}
+      {status === "Deleted" ? <button type="button" className="button" onClick={() => changeStatus("Inactive", "Promotion restored as inactive.")}>Restore as inactive</button> :
+        <div className={styles.statusActions}>
+          {pending && <>
+            <button type="button" className="button primary" disabled={!reason.trim() || !canActivate}
+              onClick={() => changeStatus("Approved", "Promotion approved.")}>Approve promotion</button>
+            <button type="button" className="button" disabled={!reason.trim()} onClick={() => changeStatus("Rejected", "Promotion rejected.")}>Reject</button>
+          </>}
+          {live && <button type="button" className="button" onClick={() => changeStatus("Inactive", "Promotion set to inactive.")}>Set inactive</button>}
+          {status === "Inactive" && <button type="button" className="button primary" disabled={!canActivate}
+            onClick={() => changeStatus("Approved", "Promotion activated.")}>Activate promotion</button>}
+          {!confirmDelete && <button type="button" className={`button ${styles.deleteAction}`} onClick={() => setConfirmDelete(true)}>Delete promotion</button>}
+        </div>}
+      {(pending || status === "Inactive") && activationHint && <p className="form-hint">{activationHint}</p>}
+      {confirmDelete && <div className={styles.deleteConfirm} role="group" aria-label="Confirm deletion">
+        <p><strong>Delete this promotion?</strong> It will move to Deleted in the promotion list.</p>
+        <div className={styles.statusActions}>
+          <button type="button" className="button" onClick={() => setConfirmDelete(false)}>Cancel</button>
+          <button type="button" className={`button ${styles.deleteButton}`} onClick={() => changeStatus("Deleted", "Promotion moved to Deleted.")}>Confirm deletion</button>
+        </div>
+      </div>}
+    </div>
+  </Panel>;
+}

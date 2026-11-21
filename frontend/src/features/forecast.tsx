@@ -1,0 +1,131 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { CalendarDays, ChartNoAxesCombined, Download, Package, TrendingUp } from "lucide-react";
+import { useDemo } from "@/components/demo-provider";
+import { ChartLegend, TrendChart } from "@/components/trend-chart";
+import { Badge, Empty, Metric, Panel, Select, TableScroll } from "@/components/ui";
+import { addDays, change, demo, downloadCsv, number, percent, rangeLabel, total } from "@/lib/demo";
+import styles from "./insights.module.css";
+
+export function Forecast() {
+  const { state, notify } = useDemo();
+  const [horizon, setHorizon] = useState(7);
+  const [category, setCategory] = useState("all");
+  const [menuId, setMenuId] = useState("all");
+  const forecastMenu = state.menu.filter(item => demo.forecast.items.some(record => record.menuId === item.id));
+  const categories = Array.from(new Set(forecastMenu.map(item => item.category))).sort();
+  const categoryItems = forecastMenu.filter(item => category === "all" || item.category === category);
+  const records = demo.forecast.items.filter(item => categoryItems.some(menu => menu.id === item.menuId) && (menuId === "all" || item.menuId === menuId));
+  const weeks = horizon / 7;
+  const boundary = demo.forecast.dates[5];
+  const projectionWindow = rangeLabel(addDays(boundary, 1), demo.forecast.dates[5 + weeks]);
+  const observed = total(records.map(record => total(record.observed.slice(-weeks))));
+  const projected = total(records.map(record => total(record.projected.slice(0, weeks))));
+  const swing = change(projected, observed);
+  const comparison = [{ label: "Previous period", units: observed }, { label: "Projected", units: projected }];
+  const largestTotal = Math.max(1, observed, projected);
+  const selection = `${horizon}-${category}-${menuId}`;
+  const chart = demo.forecast.dates.slice(0, 6 + weeks).map((date, index) => {
+    const actual = index < 6 ? total(records.map(record => record.observed[index])) : undefined;
+    return {
+      date, main: actual,
+      secondary: index < 5 ? undefined : index === 5 ? actual : total(records.map(record => record.projected[index - 6])),
+    };
+  });
+  const rows = records.map(record => ({
+    item: state.menu.find(item => item.id === record.menuId)!,
+    actual: total(record.observed.slice(-weeks)),
+    forecast: total(record.projected.slice(0, weeks)),
+  })).sort((a, b) => b.forecast - a.forecast);
+
+  function exportForecast() {
+    downloadCsv(`stocksophie-forecast-${horizon}-days.csv`, [
+      ["Menu item", "Category", "Previous period units", "Projected units"],
+      ...rows.map(({ item, actual, forecast }) => [item.name, item.category, actual, forecast]),
+    ]);
+    notify("Forecast downloaded.");
+  }
+
+  return <div className={styles.page}>
+    <section className={styles.hero} aria-label="Forecast summary">
+      <div className={styles.heroIntro}>
+        <h1>Demand forecast</h1>
+        <p>Plan prep and purchasing around expected demand.</p>
+        <div className={styles.heroActions}>
+          <span className={styles.interval}><CalendarDays size={16} aria-hidden="true" />{projectionWindow}</span>
+          <button className="button compact" type="button" onClick={exportForecast}><Download size={16} aria-hidden="true" />Export forecast</button>
+        </div>
+      </div>
+      <div className={styles.heroFigure} key={selection}>
+        <div className={styles.figureHeading}>
+          <div><span className={styles.figureLabel}>Forecast units</span><strong className={styles.figureValue}>{number(projected)}</strong></div>
+          <span className={styles.figureIcon}><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
+        </div>
+        <div className={styles.compareRows}>
+          {comparison.map(({ label, units }) => <div className={styles.compareRow} key={label}>
+            <span>{label}</span>
+            <div className={styles.barTrack} aria-hidden="true"><span style={{ width: `${units / largestTotal * 100}%` }} /></div>
+            <strong>{number(units)}</strong>
+          </div>)}
+        </div>
+      </div>
+    </section>
+    <div className={styles.filterRail}>
+      <div className={styles.control}>
+        <span>Forecast horizon</span>
+        <div className="segmented" role="group" aria-label="Forecast horizon">
+          {[7, 14].map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{days} days</button>)}
+        </div>
+      </div>
+      <label className={styles.control}>
+        <span>Category</span>
+        <Select aria-label="Forecast category" value={category} onChange={event => { setCategory(event.target.value); setMenuId("all"); }}>
+          <option value="all">All categories</option>{categories.map(value => <option key={value}>{value}</option>)}
+        </Select>
+      </label>
+      <label className={styles.control}>
+        <span>Menu item</span>
+        <Select aria-label="Forecast item" value={menuId} onChange={event => setMenuId(event.target.value)}>
+          <option value="all">All menu items</option>{categoryItems.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </Select>
+      </label>
+    </div>
+    <div className="metrics three">
+      <Metric label="Menu items covered" value={number(rows.length)} icon={ChartNoAxesCombined}><span>With sample projections</span></Metric>
+      <Metric label="Previous period units" value={number(observed)} icon={Package}><span>{horizon}-day historical comparison</span></Metric>
+      <Metric label="Projected change" value={swing === null ? "—" : `${swing > 0 ? "+" : ""}${percent(swing)}`} icon={TrendingUp}><span>Versus the previous {horizon} days</span></Metric>
+    </div>
+    <div className={styles.mainGrid}>
+      <Panel title="Weekly demand" description="Observed and projected units by week ending">
+        <div className={styles.chartReveal} key={selection}>
+          <TrendChart points={chart} label="Observed and projected weekly demand" primary="Observed" secondary="Projected" forecastFrom={boundary} />
+        </div>
+        <ChartLegend primary="Observed" secondary="Projected" forecast />
+      </Panel>
+      <Panel title="Highest projected demand" description={`Top menu items over the next ${horizon} days`}>
+        {rows.length ? <ol className={styles.ranking} key={selection}>
+          {rows.slice(0, 3).map(({ item, forecast }) => <li key={item.id}>
+            <Link href={`/menu/#menu-${item.id}`} className={styles.rankedItem}>
+              <span className={styles.rankedHeading}><span className={styles.rankedName}>{item.name}</span><span className={styles.rankedUnits}>{number(forecast)} units</span></span>
+              <span className={styles.barTrack} aria-hidden="true"><span style={{ width: `${forecast / Math.max(1, rows[0].forecast) * 100}%` }} /></span>
+            </Link>
+          </li>)}
+        </ol> : <Empty message="There are no forecasts for this selection." />}
+      </Panel>
+    </div>
+    <Panel title="Demand by menu item" description={`Projected volume over the next ${horizon} days`}>
+      {rows.length ? <TableScroll label="Forecast by menu item table"><table>
+        <thead><tr><th>Menu item</th><th>Category</th><th className="numeric">Previous units</th><th className="numeric">Forecast units</th><th className="numeric">Change</th></tr></thead>
+        <tbody>{rows.map(({ item, actual, forecast }) => {
+          const delta = change(forecast, actual) ?? 0;
+          return <tr key={item.id}><td><Link className="table-link" href={`/menu/#menu-${item.id}`}>{item.name}</Link></td>
+            <td>{item.category}</td><td className="numeric">{number(actual)}</td><td className="numeric">{number(forecast)}</td>
+            <td className="numeric"><Badge tone={delta >= 0 ? "green" : "info"}>{delta > 0 ? "+" : ""}{percent(delta)}</Badge></td></tr>;
+        })}</tbody>
+      </table></TableScroll> : <Empty message="There are no forecasts for this selection." />}
+    </Panel>
+    <footer className="page-footer">Forecast values are illustrative. Historical fixture weeks end June 30, 2026.</footer>
+  </div>;
+}
