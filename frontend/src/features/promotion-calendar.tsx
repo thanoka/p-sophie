@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, PageHeading, Panel } from "@/components/ui";
-import { addDays, campaignStatus, dateLabel, demo } from "@/lib/demo";
+import { addDays, campaignSchedule, campaignStatus, dateLabel, demo } from "@/lib/demo";
 import styles from "./promotions.module.css";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -51,7 +51,7 @@ export function PromotionCalendar() {
                   onClick={() => setPicked(date)}><time dateTime={date}>{day}</time></button>
                 <div className="calendar-events">{onDate.map(item => {
                   const status = campaignStatus(item);
-                  return <Link key={item.id} title={item.name} href={`/promotions/#campaign-${item.id}`}
+                  return <Link key={item.id} title={`${item.name} · ${campaignSchedule(item)}`} href={`/promotions/#campaign-${item.id}`}
                     className={`calendar-campaign ${status === "Coming soon" ? "scheduled" : status.toLowerCase()}`}>{item.name}</Link>;
                 })}</div>
               </td>;
@@ -62,7 +62,7 @@ export function PromotionCalendar() {
       <section className="calendar-agenda" aria-labelledby="calendar-agenda-heading">
         <h3 id="calendar-agenda-heading" aria-live="polite">{dateLabel(selected, true)}</h3>
         {dayCampaigns.length ? <ul>{dayCampaigns.map(item => <li key={item.id}>
-          <Link href={`/promotions/#campaign-${item.id}`}><strong>{item.name}</strong><Badge>{campaignStatus(item)}</Badge></Link>
+          <Link href={`/promotions/#campaign-${item.id}`}><span className="stacked-data"><strong>{item.name}</strong><small>{campaignSchedule(item)}</small></span><Badge>{campaignStatus(item)}</Badge></Link>
         </li>)}</ul> : <Empty message="No promotions scheduled for this date." />}
       </section>
     </Panel>

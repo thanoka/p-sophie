@@ -9,6 +9,7 @@ import { ChartLegend, TrendChart } from "@/components/trend-chart";
 import { Badge, Empty, Metric, Panel, Select, TableScroll } from "@/components/ui";
 import { makeAlerts } from "@/components/workspace";
 import { change, demo, downloadCsv, money, number, percent, priceMenu, rangeLabel, salesFor, total } from "@/lib/demo";
+import { salesByDay, salesHistoryFromPos } from "@/lib/pos";
 import styles from "./insights.module.css";
 
 function MetricChange({ current, previous, lowerIsBetter = false }: { current: number; previous: number; lowerIsBetter?: boolean }) {
@@ -23,18 +24,28 @@ export function Overview() {
   const { state, notify } = useDemo();
   const [days, setDays] = useState(30);
   const [compare, setCompare] = useState(true);
-  const report = salesFor(days, state.waste.filter(record => !demo.waste.some(sample => sample.id === record.id)));
-  const menu = state.menu.map(item => ({ ...item, ...priceMenu(item, state.ingredients, state.assumptions) }));
+  const dailySales = salesByDay(state.sales);
+  const posHistory = salesHistoryFromPos(dailySales, days * 2);
+  const waste = posHistory ? state.waste : state.waste.filter(record => !demo.waste.some(sample => sample.id === record.id));
+  const report = salesFor(days, waste, posHistory);
+  const unitsByMenu = new Map<string, number>();
+  for (const row of dailySales) {
+    if (row.date < report.start) break;
+    unitsByMenu.set(row.menuId, (unitsByMenu.get(row.menuId) ?? 0) + row.units);
+  }
+  const menu = state.menu.map(item => ({ ...item, ...priceMenu(item, state.ingredients, state.assumptions),
+    soldUnits: posHistory ? unitsByMenu.get(item.id) ?? 0 : item.weeklyUnits,
+  }));
   const average = total(menu.map(item => item.margin)) / menu.length;
   const alerts = makeAlerts(state);
   const review = alerts.find(alert => alert.category === "Review");
   const visibleAlerts = [...alerts.filter(alert => alert.category !== "Review").slice(0, review ? 2 : 3), ...(review ? [review] : [])];
-  const rows = [...menu].sort((a, b) => b.weeklyUnits - a.weeklyUnits).slice(0, 5);
+  const rows = (posHistory ? menu.filter(item => unitsByMenu.has(item.id)) : [...menu]).sort((a, b) => b.soldUnits - a.soldUnits).slice(0, 5);
   const byCategory = new Map<string, number>();
   for (const item of menu) {
-    if (item.weeklyUnits > 0) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.weeklyUnits);
+    if (item.soldUnits !== 0) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.soldUnits);
   }
-  const categorySeries = [...byCategory].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  const categorySeries = [...byCategory].filter(([, value]) => value > 0).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   const comparison = compare ? "Previous period" : undefined;
   const largestSale = Math.max(1, ...report.points.map(point => point.sales));
 
@@ -56,6 +67,7 @@ export function Overview() {
             <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
           </Select>
           <span className={styles.interval}>{rangeLabel(report.start, report.end)}</span>
+          <Link className="button compact" href="/pos/">POS sales</Link>
         </div>
       </div>
       <div className={styles.heroFigure} key={days}>
@@ -64,7 +76,7 @@ export function Overview() {
           <span className={styles.figureIcon}><CircleDollarSign size={19} aria-hidden="true" /></span>
         </div>
         <div className={styles.miniBars} aria-hidden="true">{report.points.map(point => (
-          <span key={point.date} style={{ height: `${point.sales / largestSale * 100}%` }} />
+          <span key={point.date} style={{ height: `${Math.max(0, point.sales) / largestSale * 100}%` }} />
         ))}</div>
         <div className={styles.figureNote}><MetricChange current={report.sales} previous={report.priorSales} /></div>
       </div>
@@ -98,8 +110,8 @@ export function Overview() {
       </Panel>
     </div>
     <div className={styles.secondaryGrid}>
-      <Panel title="Sales by category" description="Units sold in the latest recorded week">
-        <BreakdownChart data={categorySeries} label="Units sold by menu category" series="Units sold" />
+      <Panel title="Sales by category" description={posHistory ? "Categories with positive net units in the selected period" : "Units sold in the latest recorded week"}>
+        {categorySeries.length ? <BreakdownChart data={categorySeries} label="Units sold by menu category" series="Units sold" /> : <Empty message="No categories with positive net units." />}
       </Panel>
       <Panel title="Waste cost trend" description={days === 90 ? "Weekly cost in the selected period" : "Daily cost in the selected period"}
         actions={<Link className="button compact" href="/waste/">Waste report</Link>}>
@@ -108,16 +120,16 @@ export function Overview() {
         </div>
       </Panel>
     </div>
-    <Panel title="Menu performance" description="Top-selling items in the latest recorded week"
+    <Panel title="Menu performance" description={posHistory ? "Top menu items by net units in the selected period" : "Top-selling items in the latest recorded week"}
       actions={<Link className="button" href="/menu/">View menu</Link>}>
       <TableScroll label="Menu performance table"><table>
         <thead><tr><th>Menu item</th><th>Category</th><th className="numeric">Units sold</th><th className="numeric">Menu price</th><th className="numeric">Margin</th></tr></thead>
         <tbody>{rows.map(item => <tr key={item.id}>
           <td><Link className="table-link" href={`/menu/#menu-${item.id}`}><span className="table-icon"><Utensils size={15} /></span>{item.name}</Link></td>
-          <td>{item.category}</td><td className="numeric">{number(item.weeklyUnits)}</td><td className="numeric">{money(item.price)}</td><td className="numeric"><Badge tone={item.margin >= state.assumptions.minimumPromoMargin ? "green" : "info"}>{percent(item.margin)}</Badge></td>
+          <td>{item.category}</td><td className="numeric">{number(item.soldUnits)}</td><td className="numeric">{money(item.price)}</td><td className="numeric"><Badge tone={item.margin >= state.assumptions.minimumPromoMargin ? "green" : "info"}>{percent(item.margin)}</Badge></td>
         </tr>)}</tbody>
       </table></TableScroll>
     </Panel>
-    <footer className="page-footer">Sample operational data · USD</footer>
+    <footer className="page-footer">{posHistory ? "Imported POS sales · Days without records count as zero · USD" : "Sample operational data · USD"}</footer>
   </div>;
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CalendarDays, ChartNoAxesCombined, Download, Package, TrendingUp } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { ChartLegend, TrendChart } from "@/components/trend-chart";
 import { Badge, Empty, Metric, Panel, Select, TableScroll } from "@/components/ui";
 import { addDays, change, demo, downloadCsv, number, percent, rangeLabel, total } from "@/lib/demo";
+import { forecastFromSales } from "@/lib/pos";
 import styles from "./insights.module.css";
 
 export function Forecast() {
@@ -14,26 +15,28 @@ export function Forecast() {
   const [horizon, setHorizon] = useState(7);
   const [category, setCategory] = useState("all");
   const [menuId, setMenuId] = useState("all");
-  const forecastMenu = state.menu.filter(item => demo.forecast.items.some(record => record.menuId === item.id));
+  const posForecast = useMemo(() => forecastFromSales(state.sales), [state.sales]);
+  const source = posForecast ?? demo.forecast;
+  const forecastMenu = state.menu.filter(item => source.items.some(record => record.menuId === item.id));
   const categories = Array.from(new Set(forecastMenu.map(item => item.category))).sort();
   const categoryItems = forecastMenu.filter(item => category === "all" || item.category === category);
-  const records = demo.forecast.items.filter(item => categoryItems.some(menu => menu.id === item.menuId) && (menuId === "all" || item.menuId === menuId));
+  const records = source.items.filter(item => categoryItems.some(menu => menu.id === item.menuId) && (menuId === "all" || item.menuId === menuId));
   const weeks = horizon / 7;
-  const boundary = demo.forecast.dates[5];
-  const projectionWindow = rangeLabel(addDays(boundary, 1), demo.forecast.dates[5 + weeks]);
+  const boundary = source.dates[5];
+  const projectionWindow = rangeLabel(addDays(boundary, 1), source.dates[5 + weeks]);
   const observed = total(records.map(record => total(record.observed.slice(-weeks))));
   const projected = total(records.map(record => total(record.projected.slice(0, weeks))));
   const swing = change(projected, observed);
   const comparison = [{ label: "Previous period", units: observed }, { label: "Projected", units: projected }];
   const largestTotal = Math.max(1, observed, projected);
   const selection = `${horizon}-${category}-${menuId}`;
-  const chart = demo.forecast.dates.slice(0, 6 + weeks).map((date, index) => {
+  const chart = source.dates.slice(0, 6 + weeks).map((date, index) => {
     const actual = index < 6 ? total(records.map(record => record.observed[index])) : undefined;
     return {
       date, main: actual,
       secondary: index < 5 ? undefined : index === 5 ? actual : total(records.map(record => record.projected[index - 6])),
     };
-  });
+  }).filter(point => !posForecast || point.date >= posForecast.firstObserved);
   const rows = records.map(record => ({
     item: state.menu.find(item => item.id === record.menuId)!,
     actual: total(record.observed.slice(-weeks)),
@@ -93,7 +96,7 @@ export function Forecast() {
       </label>
     </div>
     <div className="metrics three">
-      <Metric label="Menu items covered" value={number(rows.length)} icon={ChartNoAxesCombined}><span>With sample projections</span></Metric>
+      <Metric label="Menu items covered" value={number(rows.length)} icon={ChartNoAxesCombined}><span>{posForecast ? "With imported POS history" : "With sample projections"}</span></Metric>
       <Metric label="Previous period units" value={number(observed)} icon={Package}><span>{horizon}-day historical comparison</span></Metric>
       <Metric label="Projected change" value={swing === null ? "—" : `${swing > 0 ? "+" : ""}${percent(swing)}`} icon={TrendingUp}><span>Versus the previous {horizon} days</span></Metric>
     </div>
@@ -126,6 +129,8 @@ export function Forecast() {
         })}</tbody>
       </table></TableScroll> : <Empty message="There are no forecasts for this selection." />}
     </Panel>
-    <footer className="page-footer">Forecast values are illustrative. Historical fixture weeks end June 30, 2026.</footer>
+    <footer className="page-footer">{posForecast
+      ? `POS forecast uses average daily net units from ${rangeLabel(posForecast.start, posForecast.end)} (${posForecast.days} calendar days). Days without records count as zero.`
+      : "Forecast values are illustrative. Historical fixture weeks end June 30, 2026."}</footer>
   </div>;
 }

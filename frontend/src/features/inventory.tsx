@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download, Package, Search, Table2, Warehouse } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll, useRevealRow } from "@/components/ui";
-import { addDays, dateLabel, daysUntil, demo, downloadCsv, incomingSpace, money, number, onHand, restockQuantity, storageUsed, zones, type Ingredient, type Order, type Zone } from "@/lib/demo";
+import { addDays, dateLabel, daysUntil, downloadCsv, incomingSpace, isDate, localDate, money, number, onHand, restockQuantity, storageUsed, zones, type Ingredient, type Order, type Zone } from "@/lib/demo";
 import { StorageRoom } from "./storage-room";
 import { WasteDialog } from "./waste-dialog";
 
@@ -93,7 +93,7 @@ export function Inventory() {
     </Panel></div>}
     {dialog?.type === "stock" && <Modal title={dialog.ingredient.name} description={`${dialog.ingredient.supplier} · ${dialog.ingredient.zone} storage`} onClose={close}>
       <ul className="dialog-list audit-list">{state.batches.filter(batch => batch.ingredientId === dialog.ingredient.id && (!dialog.batchId || batch.id === dialog.batchId)).sort((a, b) => a.expiry.localeCompare(b.expiry)).map(batch => <li key={batch.id}>
-        <strong>{batch.id}</strong><span>{number(batch.quantity, 2)} {dialog.ingredient.unit} · Expires {dateLabel(batch.expiry, true)}</span>
+        <strong>{batch.id}</strong><span>{number(batch.quantity, 2)} {dialog.ingredient.unit} · Expires {dateLabel(batch.expiry, true)}{batch.receivedOn && ` · Received ${dateLabel(batch.receivedOn, true)}`}</span>
         {batch.quantity > 0 && <button type="button" className="button compact" onClick={() => setDialog({ type: "waste", batchId: batch.id })}>Log waste from batch</button>}
       </li>)}</ul>
       <div className="dialog-actions"><button type="button" className="button" onClick={close}>Done</button></div>
@@ -109,22 +109,27 @@ function OrderDialog({ ingredient, order, onClose, onSaved }: { ingredient: Ingr
   const zone = zones.find(value => value === ingredient.zone)!;
   const suggested = restockQuantity(ingredient, state.batches);
   const [quantity, setQuantity] = useState(String(order?.quantity ?? suggested));
-  const [expiry, setExpiry] = useState(addDays(demo.asOf, ingredient.leadDays + 5));
+  const today = localDate();
+  const [receivedOn, setReceivedOn] = useState(today);
+  const [expiry, setExpiry] = useState(() => addDays(today, ingredient.leadDays + 5));
   const capacity = state.assumptions.capacities[zone];
   const used = storageUsed(zone, state.ingredients, state.batches);
   const reserved = incomingSpace(zone, state.ingredients, state.orders);
   const units = Number(quantity);
   const space = (order ? used : used + reserved) + units * ingredient.area;
   const fits = space <= capacity + 1e-8;
-  const valid = quantity !== "" && Number.isFinite(units) && units >= ingredient.minimumOrder && fits && (!order || expiry >= demo.asOf);
+  const validReceipt = isDate(receivedOn) && receivedOn <= today && isDate(expiry) && expiry >= receivedOn;
+  const valid = quantity !== "" && Number.isFinite(units) && units >= ingredient.minimumOrder && fits && (!order || validReceipt);
   return <Modal title={order ? `Receive ${ingredient.name}` : `Replenish ${ingredient.name}`} description={`${ingredient.supplier} · ${ingredient.leadDays}-day lead time`} onClose={onClose}>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       if (!valid) return;
       const id = crypto.randomUUID().slice(0, 8).toUpperCase();
       if (order) {
-        update(previous => ({ ...previous, batches: [...previous.batches, { id: `RC-${id}`, expiry, ingredientId: ingredient.id, quantity: units }],
-          orders: previous.orders.map(row => row.id === order.id ? { ...row, status: "Received" } : row) }));
+        update(previous => previous.orders.some(row => row.id === order.id && row.status === "Approved") ? ({
+          ...previous, batches: [...previous.batches, { id: `RC-${id}`, expiry, receivedOn, ingredientId: ingredient.id, quantity: units }],
+          orders: previous.orders.map(row => row.id === order.id ? { ...row, status: "Received" } : row),
+        }) : previous);
         notify("Order received and stock updated.");
       } else {
         update(previous => ({ ...previous, orders: [{ id: `PO-${id}`, ingredientId: ingredient.id, quantity: units, status: "Approved" }, ...previous.orders] }));
@@ -136,7 +141,13 @@ function OrderDialog({ ingredient, order, onClose, onSaved }: { ingredient: Ingr
       <Field label={`Order quantity (${ingredient.unit})`} hint={`Supplier minimum: ${ingredient.minimumOrder} ${ingredient.unit}`}>
         <input type="number" min={ingredient.minimumOrder} step={ingredient.unit === "each" ? 1 : 0.01} value={quantity} readOnly={Boolean(order)} onChange={event => setQuantity(event.target.value)} required />
       </Field>
-      {order && <Field label="Batch use-by date"><input type="date" min={demo.asOf} value={expiry} onChange={event => setExpiry(event.target.value)} required /></Field>}
+      {order && <div className="field-grid">
+        <Field label="Received on"><input type="date" max={today} value={receivedOn} onChange={event => {
+          setReceivedOn(event.target.value);
+          if (event.target.value > expiry) setExpiry(event.target.value);
+        }} required /></Field>
+        <Field label="Batch use-by date"><input type="date" min={receivedOn} value={expiry} onChange={event => setExpiry(event.target.value)} required /></Field>
+      </div>}
       <p className={fits ? "notice" : "notice warning"}>{zone} storage after this action: <strong>{number(space, 2)} / {number(capacity, 2)} m²</strong>. {fits ? `Estimated supplier cost: ${money(units * ingredient.cost)}.` : "This quantity exceeds the zone capacity."}</p>
       <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>Cancel</button><button type="submit" className="button primary" disabled={!valid}>{order ? "Receive batch" : "Approve replenishment"}</button></div>
     </form>

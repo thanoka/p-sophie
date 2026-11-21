@@ -66,6 +66,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
   const alerts = makeAlerts(state);
   const searchable = [
     ...navigation.map(link => ({ title: link.label, category: "Page", href: link.href })),
+    { title: "POS sales", category: "Page", href: "/pos/" },
     { title: "Ingredients", category: "Menu", href: "/menu/#ingredients" },
     { title: "Promotion calendar", category: "Page", href: "/promotions/calendar/" },
     ...state.menu.map(item => ({ title: item.name, category: "Menu item", href: `/menu/#menu-${item.id}` })),
@@ -98,7 +99,8 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     </Modal>}
     {modal === "help" && <Modal title="Workspace guide" onClose={() => setModal(null)}>
       <ul className="guide-list">
-        <li><strong>Demand Forecast</strong><span>Review sample weekly projections and download the selected horizon.</span></li>
+        <li><strong>POS sales</strong><span>Import sale lines from Home and export daily sales features.</span></li>
+        <li><strong>Demand Forecast</strong><span>Review weekly projections and download the selected horizon.</span></li>
         <li><strong>Storage room</strong><span>Switch between shelves and the stock table. Select a box to check its batch or log waste.</span></li>
         <li><strong>Waste report</strong><span>Review loss by reason and export the filtered waste log.</span></li>
         <li><strong>Menu &amp; Margins</strong><span>Review recipe costs and save a markup scenario with a reason.</span></li>

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Pause, Play, Plus, Search, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Pause, Play, Plus, Search, X } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
-import { addDays, campaignEconomics, campaignStatus, dateLabel, demo, money, number, percent, rangeLabel, round, type Campaign, type DiscountType } from "@/lib/demo";
+import { addDays, campaignEconomics, campaignSchedule, campaignStatus, dateLabel, demo, downloadFeatures, money, number, percent, rangeLabel, round, total, type Campaign, type DiscountType } from "@/lib/demo";
+import { postedSales, withinCampaign } from "@/lib/pos";
 import { preparePromotionImage, promotionImage } from "@/lib/promotion-image";
 import styles from "./promotions.module.css";
 
@@ -52,7 +53,7 @@ export function Promotions() {
           <td><a className={styles.promotionLink} href={campaignPrefix + item.id}><img src={promotionImage(item)} alt="" width={44} height={34} />
             <span>{item.name}<small className={styles.promotionMeta}>{rangeLabel(item.start, item.end)}</small></span>
           </a></td>
-          <td><PromotionBadge campaign={item} /></td><td>{rangeLabel(item.start, item.end)}</td>
+          <td><PromotionBadge campaign={item} /></td><td><span className="stacked-data">{rangeLabel(item.start, item.end)}<small>{campaignSchedule(item)}</small></span></td>
           <td className="numeric">{discountLabel(item)}</td><td className="numeric">{item.menuIds.length}</td>
           <td className={styles.openCell}>Open</td>
         </tr>)}</tbody>
@@ -159,6 +160,9 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
   const [discountAmount, setDiscountAmount] = useState(campaign?.discountType === "amount" ? String(campaign.discount) : "");
   const [start, setStart] = useState(campaign?.start ?? demo.asOf);
   const [end, setEnd] = useState(campaign?.end ?? addDays(demo.asOf, 7));
+  const [startTime, setStartTime] = useState(campaign?.startTime ?? "");
+  const [endTime, setEndTime] = useState(campaign?.endTime ?? "");
+  const [occasion, setOccasion] = useState(campaign?.occasion ?? "");
   const [image, setImage] = useState(campaign?.image);
   const [imageError, setImageError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -175,10 +179,12 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
   const changesOffer = campaign && (value !== campaign.discount || discountType !== (campaign.discountType ?? "percent") || selected.length !== campaign.menuIds.length ||
     selected.some(item => !campaign.menuIds.includes(item.id)));
   const outsideLimits = campaign?.status === "Approved" && changesOffer && !economics.eligible;
+  const validHours = (!startTime && !endTime) || Boolean(startTime && endTime && startTime < endTime);
   const unsaved = Boolean(campaign && (changesOffer || name.trim() !== campaign.name || note.trim() !== campaign.note ||
-    start !== campaign.start || end !== campaign.end || image !== campaign.image));
+    start !== campaign.start || end !== campaign.end || image !== campaign.image || startTime !== (campaign.startTime ?? "") ||
+    endTime !== (campaign.endTime ?? "") || occasion.trim() !== (campaign.occasion ?? "")));
   const valid = Boolean(!deleted && !uploading && name.trim() && validValue && !exceedsTotal && selected.length && (scope === "all" || !candidate) &&
-    start >= minDate && end >= start && !outsideLimits);
+    start >= minDate && end >= start && validHours && !outsideLimits);
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -211,6 +217,7 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
     const record: Campaign = {
       id: campaign?.id ?? `CP-${crypto.randomUUID().slice(0, 8)}`,
       name: name.trim(), menuIds: selected.map(item => item.id), discount: amountOff ? round(value) : value, discountType, start, end,
+      startTime: startTime || undefined, endTime: endTime || undefined, occasion: occasion.trim() || undefined,
       status: campaign?.status ?? "Pending", note: note.trim(), image,
     };
     update(previous => ({
@@ -270,6 +277,12 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
             }} /></Field>
             <Field label="End date"><input type="date" min={start || minDate} required value={end} onChange={event => setEnd(event.target.value)} /></Field>
           </div>
+          <div className="field-grid">
+            <Field label="Daily start time" hint="Leave both times blank for an all-day offer."><input type="time" value={startTime} onChange={event => setStartTime(event.target.value)} /></Field>
+            <Field label="Daily end time"><input type="time" value={endTime} onChange={event => setEndTime(event.target.value)} /></Field>
+          </div>
+          {!validHours && <p className="notice warning">Enter both times with the end later than the start.</p>}
+          <Field label="Holiday or occasion (optional)"><input value={occasion} maxLength={80} onChange={event => setOccasion(event.target.value)} /></Field>
           {selected.length > 0 && validValue && !exceedsTotal && <details className={styles.preview}>
             <summary>Offer preview <span>{money(economics.price)} · {percent(economics.margin)} margin</span></summary>
             <ScenarioResults result={economics} />
@@ -309,7 +322,41 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
         <button type="submit" className="button primary" disabled={!valid}>{campaign ? "Save changes" : "Create promotion"}</button>
       </div>}
     </form>
+    {campaign && <PromotionSales campaign={campaign} />}
   </div>;
+}
+
+function PromotionSales({ campaign }: { campaign: Campaign }) {
+  const { state } = useDemo();
+  const linked = postedSales(state.sales.filter(line => line.promotionId === campaign.id));
+  const outside = linked.filter(line => !withinCampaign(line, campaign)).length;
+  const units = total(linked.map(line => line.units));
+  const sales = round(total(linked.map(line => line.net)));
+  const discount = round(total(linked.map(line => line.netDiscount)));
+  const meals = state.menu.filter(item => campaign.menuIds.includes(item.id));
+  const offer = campaignEconomics(meals, state.ingredients, state.assumptions, campaign.discount, campaign.discountType);
+
+  function exportFeatures() {
+    downloadFeatures("promotion", ["promotion_id", "start_date", "end_date", "daily_start", "daily_end", "occasion", "menu_ids",
+      "status", "discount_type", "discount_value", "offer_price_usd", "offer_margin_percent", "pos_lines", "pos_net_units", "pos_net_sales_usd",
+      "pos_net_discount_usd", "lines_outside_current_rules"], [[campaign.id, campaign.start, campaign.end,
+      campaign.startTime ?? "", campaign.endTime ?? "", campaign.occasion ?? "", campaign.menuIds.join("|"), campaign.status,
+      campaign.discountType ?? "percent", campaign.discount, offer.price, round(offer.margin), linked.length, units, sales, discount, outside]]);
+  }
+
+  return <Panel title="Promotion sales" description={`POS promotion ID ${campaign.id} · ${campaignSchedule(campaign)}`}
+    actions={<button type="button" className="button" onClick={exportFeatures}><Download size={16} aria-hidden="true" />Export promotion features</button>}>
+    <div className="panel-form form-stack">
+      {linked.length ? <div className="detail-box">
+        <div><span>Posted lines</span><strong>{number(linked.length)}</strong></div>
+        <div><span>Net units</span><strong>{number(units)}</strong></div>
+        <div><span>Net sales</span><strong>{money(sales)}</strong></div>
+        <div><span>Net discount</span><strong>{money(discount)}</strong></div>
+      </div> : <p className="form-hint">No paid or refunded POS lines use this promotion ID.</p>}
+      {outside > 0 && <p className="notice warning">{number(outside)} linked lines fall outside the saved dates, hours, or menu items. They remain in the totals.</p>}
+      <div><Link className="button compact" href="/pos/">Open POS sales</Link></div>
+    </div>
+  </Panel>;
 }
 
 function PromotionActions({ campaign, unsaved, onDecision }: { campaign: Campaign; unsaved: boolean; onDecision: (entry: string) => void }) {

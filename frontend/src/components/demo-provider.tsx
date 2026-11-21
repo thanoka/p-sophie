@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { demo, type Adjustment, type Assumptions, type Batch, type Campaign, type Ingredient, type MenuItem, type Order, type Waste } from "@/lib/demo";
+import type { SaleLine } from "@/lib/pos";
 
 type DemoState = {
   profile: typeof demo.profile;
@@ -13,14 +14,16 @@ type DemoState = {
   campaigns: Campaign[];
   orders: Order[];
   adjustments: Adjustment[];
+  sales: SaleLine[];
 };
 
 const initial: DemoState = {
   profile: demo.profile, assumptions: demo.assumptions, ingredients: demo.ingredients,
   batches: demo.batches, menu: demo.menu, waste: demo.waste,
-  campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [],
+  campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [], sales: [],
 };
-const storageKey = "stocksophie-demo-v1";
+const originalStorageKey = "stocksophie-demo-v1";
+const storageKey = "stocksophie-flowchart-v1";
 const promotionExampleIds = new Set(["CP-103", "CP-104", "CP-105", "CP-106"]);
 
 const DemoContext = createContext<{
@@ -37,7 +40,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
+      const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(originalStorageKey);
       if (saved) {
         const restored: DemoState = { ...initial, ...JSON.parse(saved) };
         const ingredients = new Set(restored.ingredients.map(ingredient => ingredient.id));
@@ -63,7 +66,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
-      // Some browser contexts disable persistent storage.
+      setMessage("Browser storage is unavailable or full. These changes will be lost on reload.");
     }
   }, [ready, state]);
 

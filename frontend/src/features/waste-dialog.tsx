@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useDemo } from "@/components/demo-provider";
 import { Field, Modal, Select } from "@/components/ui";
-import { demo, money, number, round } from "@/lib/demo";
+import { isDate, localDate, money, number, round, type Waste } from "@/lib/demo";
 
 export function WasteDialog({ batchId, onClose, onSaved }: { batchId?: string; onClose: () => void; onSaved?: () => void }) {
   const { state, update, notify } = useDemo();
@@ -12,18 +12,25 @@ export function WasteDialog({ batchId, onClose, onSaved }: { batchId?: string; o
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("Expired");
   const [note, setNote] = useState("");
+  const [date, setDate] = useState(localDate);
+  const today = localDate();
   const batch = batches.find(record => record.id === id)!;
   const ingredient = state.ingredients.find(item => item.id === batch.ingredientId)!;
   const weight = Number(quantity);
   const step = ingredient.unit === "each" ? 1 : 0.01;
-  const valid = Number.isFinite(weight) && weight >= step && weight <= batch.quantity && (step !== 1 || Number.isInteger(weight));
+  const valid = isDate(date) && date <= today && (!batch.receivedOn || date >= batch.receivedOn) &&
+    Number.isFinite(weight) && weight >= step && weight <= batch.quantity && (step !== 1 || Number.isInteger(weight));
   const cost = round(weight * ingredient.cost);
   return <Modal title="Log waste" description="Record a loss and remove the quantity from its inventory batch." onClose={onClose}>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       if (!valid) return;
-      const record = { id: `WT-${crypto.randomUUID().slice(0, 8)}`, batchId: id, ingredientId: ingredient.id, quantity: weight, cost, reason, note: note.trim(), date: demo.asOf };
-      update(previous => ({ ...previous, waste: [record, ...previous.waste], batches: previous.batches.map(row => row.id === id ? { ...row, quantity: round(row.quantity - weight) } : row) }));
+      const record: Waste = { id: `WT-${crypto.randomUUID().slice(0, 8)}`, batchId: id, ingredientId: ingredient.id,
+        quantity: weight, cost, reason, note: note.trim(), date, batchExpiry: batch.expiry, batchReceivedOn: batch.receivedOn };
+      update(previous => previous.batches.some(row => row.id === id && row.quantity >= weight) ? ({
+        ...previous, waste: [record, ...previous.waste],
+        batches: previous.batches.map(row => row.id === id ? { ...row, quantity: round(row.quantity - weight) } : row),
+      }) : previous);
       notify("Waste logged and stock updated.");
       onSaved?.();
       onClose();
@@ -31,6 +38,7 @@ export function WasteDialog({ batchId, onClose, onSaved }: { batchId?: string; o
       <Field label="Ingredient batch"><Select value={id} onChange={event => { setId(event.target.value); setQuantity(""); }}>
         {batches.map(record => <option key={record.id} value={record.id}>{state.ingredients.find(item => item.id === record.ingredientId)?.name} · {record.id}</option>)}
       </Select></Field>
+      <Field label="Waste date"><input type="date" min={batch.receivedOn} max={today} value={date} onChange={event => setDate(event.target.value)} required /></Field>
       <div className="field-grid">
         <Field label={`Quantity (${ingredient.unit})`} hint={`${number(batch.quantity, 2)} ${ingredient.unit} available`}><input type="number" min={step} max={batch.quantity} step={step} value={quantity} onChange={event => setQuantity(event.target.value)} required /></Field>
         <Field label="Reason"><Select value={reason} onChange={event => setReason(event.target.value)}>{["Expired", "Spoiled", "Damaged", "Overcooked", "Other"].map(value => <option key={value}>{value}</option>)}</Select></Field>
