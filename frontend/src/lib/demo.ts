@@ -50,14 +50,14 @@ export function localDate() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
-export const dateLabel = (date: string, year = false) => new Intl.DateTimeFormat("en-US", {
+export const dateLabel = (date: string, year = false, locale = "en-US") => new Intl.DateTimeFormat(locale, {
   month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}), timeZone: "UTC",
 }).format(new Date(date));
 
-export function rangeLabel(from: string, to: string) {
-  if (from === to) return dateLabel(to, true);
-  const start = from.slice(0, 7) === to.slice(0, 7) ? dateLabel(from) : dateLabel(from, from.slice(0, 4) !== to.slice(0, 4));
-  return `${start} – ${dateLabel(to, true)}`;
+export function rangeLabel(from: string, to: string, locale = "en-US") {
+  if (from === to) return dateLabel(to, true, locale);
+  const start = from.slice(0, 7) === to.slice(0, 7) ? dateLabel(from, false, locale) : dateLabel(from, from.slice(0, 4) !== to.slice(0, 4), locale);
+  return `${start} – ${dateLabel(to, true, locale)}`;
 }
 
 export function priceMenu(item: MenuItem, ingredients: Ingredient[], assumptions: Assumptions, markup = item.markup) {
@@ -106,8 +106,8 @@ export function campaignStatus(campaign: Campaign) {
   return campaign.start > demo.asOf ? "Coming soon" : "Active";
 }
 
-export function campaignSchedule(campaign: Pick<Campaign, "startTime" | "endTime" | "occasion">) {
-  return [campaign.startTime && campaign.endTime ? `${campaign.startTime}–${campaign.endTime}` : "All day", campaign.occasion].filter(Boolean).join(" · ");
+export function campaignSchedule(campaign: Pick<Campaign, "startTime" | "endTime" | "occasion">, allDay = "All day") {
+  return [campaign.startTime && campaign.endTime ? `${campaign.startTime}–${campaign.endTime}` : allDay, campaign.occasion].filter(Boolean).join(" · ");
 }
 
 export function onHand(ingredientId: string, batches: Batch[]) {

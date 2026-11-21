@@ -5,13 +5,38 @@ import { useState } from "react";
 import { ArrowLeft, Download, Plus } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
-import { dateLabel, downloadCsv, downloadFeatures, localDate, money, number, total } from "@/lib/demo";
+import { downloadCsv, downloadFeatures, localDate, money, number, total } from "@/lib/demo";
 import { newSaleLines, parsePosCsv, posColumns, readSaleForm, salesByDay, salesFeatureRows, saleStatuses } from "@/lib/pos";
 import styles from "./insights.module.css";
+import { useLanguage, type Translate } from "@/lib/language";
 
 const pageSize = 25;
 
+const saleErrorPatterns = [
+  [/^Unknown menu ID '([\s\S]*)'\.$/, "Unknown menu ID '{1}'."],
+  [/^Unknown promotion ID '([\s\S]*)'\.$/, "Unknown promotion ID '{1}'."],
+  [/^Line '([\s\S]*)' already exists with different values\.$/, "Line '{1}' already exists with different values."],
+  [/^Invalid CSV quoting in record (\d+)\.$/, "Invalid CSV quoting in record {1}."],
+  [/^Unclosed quote in record (\d+)\.$/, "Unclosed quote in record {1}."],
+] as const;
+
+function saleError(error: unknown, fallback: string, t: Translate) {
+  if (!(error instanceof Error)) return t(fallback);
+  const record = /^Record (\d+): ([\s\S]*)$/.exec(error.message);
+  const message = record?.[2] ?? error.message;
+  let translated = t(message);
+  for (const [pattern, copy] of saleErrorPatterns) {
+    const match = pattern.exec(message);
+    if (match) {
+      translated = t(copy, match[1]);
+      break;
+    }
+  }
+  return record ? t("Record {1}: {2}", record[1], translated) : translated;
+}
+
 export function PointOfSale() {
+  const { formatDate, t } = useLanguage();
   const { state, update, notify } = useDemo();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -31,9 +56,9 @@ export function PointOfSale() {
       const lines = parsePosCsv(await file.text(), [...menu.keys()], [...campaigns.keys()]);
       const additions = newSaleLines(state.sales, lines);
       if (additions.length) update(previous => ({ ...previous, sales: [...previous.sales, ...additions] }));
-      notify(additions.length ? `Imported ${number(additions.length)} sale lines.` : "These sale lines are already imported.");
+      notify(additions.length ? t("Imported {1} sale lines.", number(additions.length)) : "These sale lines are already imported.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The file could not be imported.");
+      setError(saleError(cause, "The file could not be imported.", t));
     } finally {
       setLoading(false);
     }
@@ -54,61 +79,62 @@ export function PointOfSale() {
   }
 
   return <div className={styles.page}>
-    <PageHeading className="flow-added" title="POS sales" description="Record or import sale lines and review net sales by day, menu item, and channel."
+    <PageHeading className="flow-added" title={t("POS sales")} description={t("Record or import sale lines and review net sales by day, menu item, and channel.")}
       actions={<>
-        <Link className="button" href="/"><ArrowLeft size={17} aria-hidden="true" />Back to Home</Link>
-        <button type="button" className="button primary" disabled={loading || !menu.size} onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />Add sale line</button>
+        <Link className="button" href="/"><ArrowLeft size={17} aria-hidden="true" />{t("Back to Home")}</Link>
+        <button type="button" className="button primary" disabled={loading || !menu.size} onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />{t("Add sale line")}</button>
       </>} />
-    <Panel className="flow-added" title="Import POS CSV" actions={<button type="button" className="button" onClick={downloadTemplate}>
-      <Download size={16} aria-hidden="true" />Download sample CSV</button>}>
+    <Panel className="flow-added" title={t("Import POS CSV")} actions={<button type="button" className="button" onClick={downloadTemplate}>
+      <Download size={16} aria-hidden="true" />{t("Download sample CSV")}</button>}>
       <div className="panel-form form-stack">
-        <Field label="Upload POS CSV" hint="Use a unique ID for each sale or refund line. Enter timestamps in store time and amounts in USD.">
+        <Field label={t("Upload POS CSV")} hint={t("Use a unique ID for each sale or refund line. Enter timestamps in store time and amounts in USD.")}>
           <input type="file" accept=".csv,text/csv" disabled={loading} onChange={event => {
             const file = event.target.files?.[0];
             event.target.value = "";
             if (file) void importSales(file);
           }} />
         </Field>
-        {loading && <p role="status">Reading sale lines…</p>}
+        {loading && <p role="status">{t("Reading sale lines…")}</p>}
         {error && <p className="notice warning" role="alert">{error}</p>}
-        <details><summary>Menu and promotion IDs</summary>
-          <p className="form-hint">Menu items: {[...menu].map(([id, name]) => `${name} (${id})`).join(" · ")}</p>
-          <p className="form-hint">Promotions: {[...campaigns].map(([id, name]) => `${name} (${id})`).join(" · ")}. Leave the promotion ID blank for regular sales.</p>
+        <details><summary>{t("Menu and promotion IDs")}</summary>
+          <p className="form-hint">{t("Menu items:")} {[...menu].map(([id, name]) => `${name} (${id})`).join(" · ")}</p>
+          <p className="form-hint">{t("Promotions:")} {[...campaigns].map(([id, name]) => `${name} (${id})`).join(" · ")}{t(". Leave the promotion ID blank for regular sales.")}</p>
         </details>
       </div>
     </Panel>
-    <Panel className="flow-added" title="Daily sales" description={`${number(total(daily.map(row => row.units)))} net units · ${money(total(daily.map(row => row.net)))} net sales`}
-      actions={<button type="button" className="button" disabled={!daily.length} onClick={exportFeatures}><Download size={16} aria-hidden="true" />Export POS features</button>}>
-      {daily.length ? <TableScroll label="Daily POS sales"><table>
-        <thead><tr><th>Date</th><th>Menu item</th><th>Channel</th><th className="numeric">Net units</th><th className="numeric">Net sales</th></tr></thead>
+    <Panel className="flow-added" title={t("Daily sales")} description={t("{1} net units · {2} net sales", number(total(daily.map(row => row.units))), money(total(daily.map(row => row.net))))}
+      actions={<button type="button" className="button" disabled={!daily.length} onClick={exportFeatures}><Download size={16} aria-hidden="true" />{t("Export POS features")}</button>}>
+      {daily.length ? <TableScroll label={t("Daily POS sales")}><table>
+        <thead><tr><th>{t("Date")}</th><th>{t("Menu item")}</th><th>{t("Channel")}</th><th className="numeric">{t("Net units")}</th><th className="numeric">{t("Net sales")}</th></tr></thead>
         <tbody>{daily.slice(0, dailyLimit).map(row => <tr key={JSON.stringify([row.date, row.menuId, row.channel])}>
-          <td>{dateLabel(row.date, true)}</td><td>{menu.get(row.menuId) ?? row.menuId}</td><td>{row.channel}</td>
+          <td>{formatDate(row.date, true)}</td><td>{menu.get(row.menuId) ?? row.menuId}</td><td>{t(row.channel)}</td>
           <td className="numeric">{number(row.units)}</td><td className="numeric">{money(row.net)}</td>
         </tr>)}</tbody>
-      </table></TableScroll> : <Empty message="Add or import paid or refunded lines to see daily sales." />}
-      {daily.length > dailyLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setDailyLimit(dailyLimit + pageSize)}>Show more daily totals</button></div>}
+      </table></TableScroll> : <Empty message={t("Add or import paid or refunded lines to see daily sales.")} />}
+      {daily.length > dailyLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setDailyLimit(dailyLimit + pageSize)}>{t("Show more daily totals")}</button></div>}
     </Panel>
-    <Panel className="flow-added" title="Sale lines" description="Refunds reduce net sales. Voided and cancelled lines stay in the log.">
-      {log.length ? <TableScroll label="Recorded sale lines"><table>
-        <thead><tr><th>ID</th><th>Store time</th><th>Menu item</th><th>Channel</th><th className="numeric">Qty</th><th className="numeric">Unit price</th><th className="numeric">Discount</th><th>Promotion</th><th>Status</th></tr></thead>
+    <Panel className="flow-added" title={t("Sale lines")} description={t("Refunds reduce net sales. Voided and cancelled lines stay in the log.")}>
+      {log.length ? <TableScroll label={t("Recorded sale lines")}><table>
+        <thead><tr><th>{t("ID")}</th><th>{t("Store time")}</th><th>{t("Menu item")}</th><th>{t("Channel")}</th><th className="numeric">{t("Qty")}</th><th className="numeric">{t("Unit price")}</th><th className="numeric">{t("Discount")}</th><th>{t("Promotion")}</th><th>{t("Status")}</th></tr></thead>
         <tbody>{log.slice(0, logLimit).map(line => <tr key={line.id}>
-          <td>{line.id}</td><td>{line.soldAt.replace("T", " ")}</td><td>{menu.get(line.menuId) ?? line.menuId}</td><td>{line.channel}</td>
+          <td>{line.id}</td><td>{line.soldAt.replace("T", " ")}</td><td>{menu.get(line.menuId) ?? line.menuId}</td><td>{t(line.channel)}</td>
           <td className="numeric">{line.quantity}</td><td className="numeric">{money(line.unitPrice)}</td><td className="numeric">{money(line.discount)}</td>
-          <td>{campaigns.get(line.promotionId) ?? (line.promotionId || "—")}</td><td><Badge>{line.status}</Badge></td>
+          <td>{campaigns.get(line.promotionId) ?? (line.promotionId || "—")}</td><td><Badge>{t(line.status)}</Badge></td>
         </tr>)}</tbody>
-      </table></TableScroll> : <Empty message="No sale lines recorded yet." />}
-      {log.length > logLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setLogLimit(logLimit + pageSize)}>Show more sale lines</button></div>}
+      </table></TableScroll> : <Empty message={t("No sale lines recorded yet.")} />}
+      {log.length > logLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setLogLimit(logLimit + pageSize)}>{t("Show more sale lines")}</button></div>}
     </Panel>
     {adding && <SaleDialog onClose={() => setAdding(false)} />}
   </div>;
 }
 
 function SaleDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useLanguage();
   const { state, update, notify } = useDemo();
   const [error, setError] = useState("");
   const [lineId] = useState(() => `POS-${crypto.randomUUID().slice(0, 8)}`);
 
-  return <Modal className="flow-added" title="Add sale line" description="Use a separate line ID for each sale or refund." onClose={onClose}>
+  return <Modal className="flow-added" title={t("Add sale line")} description={t("Use a separate line ID for each sale or refund.")} onClose={onClose}>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       try {
@@ -119,34 +145,34 @@ function SaleDialog({ onClose }: { onClose: () => void }) {
         notify("Sale line saved.");
         onClose();
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "The sale line could not be saved.");
+        setError(saleError(cause, "The sale line could not be saved.", t));
       }
     }}>
       <div className="field-grid">
-        <Field label="Line ID"><input name="line_id" defaultValue={lineId} maxLength={100} required /></Field>
-        <Field label="Date and time (store time)"><input name="sold_at" type="datetime-local" defaultValue={`${localDate()}T${new Date().toTimeString().slice(0, 5)}`} required /></Field>
+        <Field label={t("Line ID")}><input name="line_id" defaultValue={lineId} maxLength={100} required /></Field>
+        <Field label={t("Date and time (store time)")}><input name="sold_at" type="datetime-local" defaultValue={`${localDate()}T${new Date().toTimeString().slice(0, 5)}`} required /></Field>
       </div>
       <div className="field-grid">
-        <Field label="Menu item"><Select name="menu_id" defaultValue="" required>
-          <option value="" disabled>Choose a menu item</option>
+        <Field label={t("Menu item")}><Select name="menu_id" defaultValue="" required>
+          <option value="" disabled>{t("Choose a menu item")}</option>
           {state.menu.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </Select></Field>
-        <Field label="Sales channel"><input name="channel" placeholder="Dine-in" maxLength={80} required /></Field>
+        <Field label={t("Sales channel")}><input name="channel" placeholder={t("Dine-in")} maxLength={80} required /></Field>
       </div>
       <div className="field-grid three">
-        <Field label="Quantity"><input name="quantity" type="number" min="1" max="999999" step="1" defaultValue="1" required /></Field>
-        <Field label="Unit price (USD)"><input name="unit_price" type="number" min="0" step="0.01" required /></Field>
-        <Field label="Line discount (USD)"><input name="discount" type="number" min="0" step="0.01" defaultValue="0" required /></Field>
+        <Field label={t("Quantity")}><input name="quantity" type="number" min="1" max="999999" step="1" defaultValue="1" required /></Field>
+        <Field label={t("Unit price (USD)")}><input name="unit_price" type="number" min="0" step="0.01" required /></Field>
+        <Field label={t("Line discount (USD)")}><input name="discount" type="number" min="0" step="0.01" defaultValue="0" required /></Field>
       </div>
       <div className="field-grid">
-        <Field label="Promotion (optional)"><Select name="promotion_id" defaultValue="">
-          <option value="">Regular sale</option>
+        <Field label={t("Promotion (optional)")}><Select name="promotion_id" defaultValue="">
+          <option value="">{t("Regular sale")}</option>
           {state.campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </Select></Field>
-        <Field label="Status"><Select name="status" defaultValue="paid">{saleStatuses.map(status => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}</Select></Field>
+        <Field label={t("Status")}><Select name="status" defaultValue="paid">{saleStatuses.map(status => <option key={status} value={status}>{t(status[0].toUpperCase() + status.slice(1))}</option>)}</Select></Field>
       </div>
       {error && <p className="notice warning" role="alert">{error}</p>}
-      <div className="dialog-actions"><button className="button" type="button" onClick={onClose}>Cancel</button><button className="button primary" type="submit">Save sale line</button></div>
+      <div className="dialog-actions"><button className="button" type="button" onClick={onClose}>{t("Cancel")}</button><button className="button primary" type="submit">{t("Save sale line")}</button></div>
     </form>
   </Modal>;
 }

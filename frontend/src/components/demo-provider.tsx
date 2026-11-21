@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { demo, type Adjustment, type Assumptions, type Batch, type Campaign, type Ingredient, type MenuItem, type Order, type Waste } from "@/lib/demo";
 import type { SaleLine } from "@/lib/pos";
+import { useLanguage } from "@/lib/language";
 
 type DemoState = {
   profile: typeof demo.profile;
@@ -34,6 +35,7 @@ const DemoContext = createContext<{
 } | null>(null);
 
 export function DemoProvider({ children }: { children: ReactNode }) {
+  const { t } = useLanguage();
   const [state, setState] = useState(initial);
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
@@ -83,7 +85,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }}>
       {children}
       <div className={message ? "toast visible" : "toast"} role="status">
-        {message && <><span className="toast-mark" aria-hidden="true">✓</span>{message}</>}
+        {message && <><span className="toast-mark" aria-hidden="true">✓</span>{t(message)}</>}
       </div>
     </DemoContext.Provider>
   );
