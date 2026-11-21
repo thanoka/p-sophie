@@ -41,12 +41,14 @@
 }
 
 .stage {
-  --post-width: clamp(9px, 2.25vw, 31px);
-  --post: linear-gradient(90deg, #724329, #ad7751 27%, #97603e 72%, #633b27);
-  --top-board: linear-gradient(180deg, #a97049, #d3a174);
-  --front-board: repeating-linear-gradient(2deg, transparent 0 3px, #42261929 4px 5px), linear-gradient(180deg, #885639, #704129);
-  --interior: linear-gradient(90deg, #d7b79c, #f6ede1 13% 87%, #ceb093);
-  --frame-edge: #a5795d;
+  --post-width: clamp(8px, 2.3vw, 31px);
+  --beam-height: clamp(8px, 2.4vw, 28px);
+  --ceiling-depth: clamp(8px, 2.7vw, 32px);
+  --post: linear-gradient(90deg, #77390f, #a95011 21%, #99430d 82%, #78360b);
+  --recess: linear-gradient(105deg, #af7245, #754522 10%, #65401f 56%, #815332);
+  --ceiling: linear-gradient(180deg, #65350f, #482511);
+  --front-board: linear-gradient(180deg, #63340f 0 8%, #a94e0c 11%, #9a4309 94%, #763309 100%);
+  --frame-edge: #71380e;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
@@ -61,18 +63,18 @@
 }
 
 .stage[data-zone="Chilled"] {
-  --post: linear-gradient(90deg, #a2b2b8, #ecf1f3 28%, #b5c4c8 58%, #879ba3);
-  --top-board: linear-gradient(180deg, #bdd2da, #eef8fa 53%, #d0e0e6);
-  --front-board: linear-gradient(180deg, #f4f9fa, #a4bac4 63%, #879da5);
-  --interior: linear-gradient(90deg, #bccdd2, #f4f9fa 10% 90%, #b9cbcf);
+  --post: linear-gradient(90deg, #8e9fa7, #dae4e8 25%, #b8c7cc 78%, #8b9fa7);
+  --recess: linear-gradient(105deg, #bacbd0, #e6ecee 11%, #d6e2e6 87%, #9bafb7);
+  --ceiling: linear-gradient(180deg, #8d9fa5, #a7b9bf);
+  --front-board: linear-gradient(180deg, #7b919a 0 7%, #f3f9fa 10%, #b5c6ce 70%, #8a9da5);
   --frame-edge: #9dafb7;
 }
 
 .stage[data-zone="Frozen"] {
   --post: linear-gradient(90deg, #8baebd, #eafbff 26%, #a9d9e9 60%, #7299af);
-  --top-board: linear-gradient(180deg, #add1e4, #effcff 62%, #b0dcee);
-  --front-board: linear-gradient(180deg, #effaff, #94c8df 59%, #779eb1);
-  --interior: radial-gradient(ellipse at 50% 0, #d5f5ff, #f2fbff 60%, #b2d2e1);
+  --recess: radial-gradient(ellipse at 55% 35%, #e8faff, #d5edf9 58%, #96bfd2);
+  --ceiling: linear-gradient(180deg, #6f9fb6, #add7e8 78%);
+  --front-board: linear-gradient(180deg, #739db1 0 7%, #effaff 10%, #a2d2e6 66%, #7da6ba);
   --frame-edge: #8bb3c8;
 }
 
@@ -121,20 +123,23 @@
   overscroll-behavior: contain;
   scrollbar-color: var(--frame-edge) var(--surface-raised);
   scrollbar-gutter: stable;
-  padding-inline: var(--post-width);
-  padding-bottom: 10px;
-  background:
-    var(--post) left top / var(--post-width) 100% no-repeat,
-    var(--post) right top / var(--post-width) 100% no-repeat,
-    var(--interior);
   animation: rack-in .26s ease-out both;
 }
 
-.shelves::before {
+.rackFrame {
+  min-height: 100%;
+  padding-inline: var(--post-width);
+  background:
+    var(--post) left top / var(--post-width) 100% no-repeat,
+    var(--post) right top / var(--post-width) 100% no-repeat,
+    var(--recess);
+}
+
+.rackFrame::before {
   display: block;
-  height: 14px;
+  height: var(--beam-height);
+  margin-inline: calc(-1 * var(--post-width));
   background: var(--front-board);
-  box-shadow: 0 3px 6px #172e481f;
   content: "";
 }
 
@@ -143,107 +148,110 @@
   isolation: isolate;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(4px, 1.2vw, 15px);
-  margin: 0 0 11px;
-  padding: clamp(14px, 2dvh, 23px) clamp(3px, 1.2vw, 18px) 1px;
+  gap: 2px;
+  margin: 0;
+  padding: var(--ceiling-depth) 0 var(--beam-height);
   list-style: none;
 }
 
 .shelf::before {
   position: absolute;
   z-index: -1;
-  inset: auto 0 0;
-  height: clamp(12px, 2.6vw, 29px);
-  background: var(--top-board);
-  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+  inset: 0 0 auto;
+  height: calc(var(--ceiling-depth) + 1px);
+  background: var(--ceiling);
+  clip-path: polygon(0 0, 100% 0, 98% 100%, 8% 100%);
   content: "";
 }
 
 .shelf::after {
   position: absolute;
-  inset: auto 0 -11px;
-  height: 11px;
+  inset: auto calc(-1 * var(--post-width)) 0;
+  height: var(--beam-height);
   background: var(--front-board);
-  box-shadow: 0 4px 5px #172e482d;
   content: "";
 }
 
 .slot {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
   min-width: 0;
-  min-height: clamp(70px, 15dvh, 132px);
+  aspect-ratio: 1.14;
+  container-type: inline-size;
 }
 
 .box {
   position: relative;
-  width: min(100%, clamp(54px, 12vw, 151px));
-  min-width: 0;
-  aspect-ratio: 1.08;
+  display: block;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 1px;
-  color: #462b20;
-  background: linear-gradient(180deg, transparent 0 23%, #75482923 23% 26%, transparent 26%),
-    linear-gradient(90deg, #aa714c 0%, #d19a70 14%, #d6a27a 82%, #b77d55) bottom / 100% 77% no-repeat;
-  filter: drop-shadow(2px 3px 2px #44302052);
-  transition: transform .16s ease, filter .16s ease;
+  background: linear-gradient(90deg, #ad7959 0 1px, #cb9874 1px 87%, transparent 87%);
+  filter: drop-shadow(1px 0 1px #3d210d66);
+  transition: filter .16s ease;
 }
 
 .box::before {
   position: absolute;
-  inset: 0 0 auto;
-  height: 23%;
-  clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%);
-  background: linear-gradient(100deg, #c18b62, #e6b88c 24% 75%, #b98055);
+  inset: 0 0 0 87%;
+  clip-path: polygon(0 0, 100% 13%, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, #b7815d 0 1px, #e4b894 13%, #e9c29e);
   content: "";
 }
 
 .box::after {
   position: absolute;
-  inset: 0 44% auto;
-  height: 54%;
-  clip-path: polygon(23% 0, 77% 0, 100% 43%, 100% 100%, 0 100%, 0 43%);
-  background: linear-gradient(#88614e 0 44%, #76513d 44%);
+  inset: 0 auto 0 37%;
+  width: 14%;
+  background:
+    linear-gradient(90deg, #805342, #774b3b) top / 100% 17% no-repeat,
+    linear-gradient(90deg, #774b3b, #805342) bottom / 100% 17% no-repeat;
   content: "";
 }
 
 .box:hover, .box[aria-describedby] {
-  transform: translateY(-3px);
-  filter: drop-shadow(0 3px 5px #284d7770);
+  filter: brightness(1.085) drop-shadow(1px 0 1px #3d210d66);
 }
 
-.box[aria-describedby], .box:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.box[aria-describedby], .box:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .boxLabel {
   position: absolute;
-  inset: 38% 6% auto auto;
-  width: 36%;
+  inset: 23% 18% auto 5%;
+  display: -webkit-box;
+  max-height: 49%;
+  padding: clamp(2px, 2cqi, 5px) 2px;
   overflow: hidden;
-  padding: 2px;
-  border: 1px solid #ad997f;
-  background: #fffaf0;
-  color: #523b30;
-  font-size: clamp(.36rem, .67vw, .65rem);
-  font-weight: 750;
-  line-height: 1.2;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border: 1px solid #a38471;
+  border-radius: 3px;
+  background: #e8e2dc;
+  color: #57392d;
+  font-size: clamp(7px, 6.5cqi, 16px);
+  font-weight: 720;
+  line-height: 1.14;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@container (max-width: 54px) {
+  .boxLabel {
+    inset-block-start: 19%;
+    padding-block: 1px;
+    -webkit-line-clamp: 2;
+  }
 }
 
 .shippingMark {
   position: absolute;
-  inset: auto auto 8% 9%;
+  inset: auto auto 12% 5%;
   display: flex;
-  padding-bottom: 1px;
-  border-bottom: 1px solid currentColor;
-  color: #69432f;
+  width: 28%;
+  border-bottom: clamp(2px, .42vw, 6px) solid currentColor;
+  border-radius: 2px;
+  color: #754e3d;
 }
 
-.shippingMark svg { width: clamp(5px, 1vw, 13px); height: auto; stroke-width: 2.7px; }
-.barcode { position: absolute; inset: auto 9% 9% auto; width: 20%; height: 12%; background: repeating-linear-gradient(90deg, #6f4b37 0 1px, transparent 1px 3px, #6f4b37 3px 5px, transparent 5px 7px); opacity: .69; }
+.shippingMark svg { width: 50%; height: auto; stroke-width: 3; }
 
 .tooltip {
   position: fixed;
@@ -284,8 +292,6 @@
   .cabinetHeader { flex-basis: 31px; padding-inline: 5px; gap: 4px; }
   .cabinetHeader h2, .cabinetHeader span { font-size: .67rem; }
   .cabinetHeader svg { width: 13px; }
-  .shelf { padding-top: 10px; }
-  .slot { min-height: clamp(57px, 10dvh, 92px); }
 }
 
 @media (max-height: 510px) {
@@ -297,5 +303,4 @@
 @media (prefers-reduced-motion: reduce) {
   .shelves { animation: none; }
   .box { transition: none; }
-  .box:hover, .box[aria-describedby] { transform: none; }
 }
