@@ -110,7 +110,7 @@
   "{1}-day supplier lead time": "รอสินค้าจากผู้จัดหา {1} วัน",
   "Awaiting manager review": "รอผู้จัดการตรวจสอบ",
   "Demo snapshot as of {1}": "ข้อมูลตัวอย่าง ณ {1}",
-  "Open POS from Home to record or import sale lines and export daily sales features.": "เปิด POS จากหน้าหลักเพื่อบันทึกหรือนำเข้ารายการขาย และส่งออกข้อมูลยอดขายรายวันสำหรับวิเคราะห์",
+  "Record or import sale lines and export daily sales features.": "บันทึกหรือนำเข้ารายการขาย และส่งออกข้อมูลยอดขายรายวันสำหรับวิเคราะห์",
   "Review weekly projections and download the selected horizon.": "ดูยอดพยากรณ์รายสัปดาห์และดาวน์โหลดข้อมูลตามช่วงที่เลือก",
   "Switch between shelves and the stock table. Select a box to check its batch or log waste.": "สลับระหว่างชั้นวางและตารางสต๊อก เลือกกล่องเพื่อดูล็อตหรือบันทึกของเสีย",
   "Review loss by reason and export the filtered waste log.": "ดูมูลค่าของเสียแยกตามสาเหตุและส่งออกรายการตามตัวกรอง",

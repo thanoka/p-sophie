@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, ChartNoAxesCombined, CircleHelp, House, Languages, Package, Search, Settings, Tag, Trash2, Utensils,
+  Bell, ChartNoAxesCombined, CircleHelp, House, Languages, Package, Receipt, Search, Settings, Tag, Trash2, Utensils,
 } from "lucide-react";
 import { campaignStatus, daysUntil, demo, number, restockQuantity } from "@/lib/demo";
 import { DemoProvider, useDemo } from "./demo-provider";
@@ -12,6 +12,7 @@ import { Badge, Empty, Modal } from "./ui";
 import { useLanguage, type Translate } from "@/lib/language";
 
 const navigation = [
+  { label: "POS sales", shortLabel: "POS", href: "/pos/", icon: Receipt },
   { label: "Demand Forecast", shortLabel: "Forecast", href: "/forecast/", icon: ChartNoAxesCombined },
   { label: "Storage room", shortLabel: "Stock", href: "/inventory/", icon: Package },
   { label: "Waste report", shortLabel: "Waste", href: "/waste/", icon: Trash2 },
@@ -72,7 +73,6 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
   const alerts = makeAlerts(state, t);
   const searchable = [
     ...navigation.map(link => ({ title: t(link.label), category: "Page", href: link.href })),
-    { title: t("POS sales"), category: "Page", href: "/pos/" },
     { title: t("Ingredients"), category: "Menu", href: "/menu/#ingredients" },
     { title: t("Promotion calendar"), category: "Page", href: "/promotions/calendar/" },
     ...state.menu.map(item => ({ title: item.name, category: "Menu item", href: `/menu/#menu-${item.id}` })),
@@ -89,7 +89,8 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     <footer className="workspace-footer">
       <nav aria-label={t("Workspace")}>
         {navigation.map(({ label, shortLabel, href, icon: Icon }) =>
-          <Link key={href} href={href} aria-label={t(label)} aria-current={route?.href === href ? "page" : undefined} className={href === "/" ? "home-tab" : undefined}>
+          <Link key={href} href={href} aria-label={t(label)} aria-current={route?.href === href ? "page" : undefined}
+            className={href === "/" ? "home-tab" : href === "/pos/" ? "flow-added" : undefined}>
             <span className="nav-icon"><Icon size={20} strokeWidth={1.7} aria-hidden="true" /></span>
             <span className="nav-label-full">{t(label)}</span><span className="nav-label-short">{t(shortLabel)}</span>
           </Link>
@@ -113,7 +114,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     </Modal>}
     {modal === "help" && <Modal title={t("Workspace guide")} onClose={() => setModal(null)}>
       <ul className="guide-list">
-        <li><strong>{t("POS sales")}</strong><span>{t("Open POS from Home to record or import sale lines and export daily sales features.")}</span></li>
+        <li><strong>{t("POS sales")}</strong><span>{t("Record or import sale lines and export daily sales features.")}</span></li>
         <li><strong>{t("Demand Forecast")}</strong><span>{t("Review weekly projections and download the selected horizon.")}</span></li>
         <li><strong>{t("Storage room")}</strong><span>{t("Switch between shelves and the stock table. Select a box to check its batch or log waste.")}</span></li>
         <li><strong>{t("Waste report")}</strong><span>{t("Review loss by reason and export the filtered waste log.")}</span></li>
