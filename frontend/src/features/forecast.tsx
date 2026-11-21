@@ -8,10 +8,11 @@ import { ChartLegend, TrendChart } from "@/components/trend-chart";
 import { Badge, Empty, Metric, Panel, Select, TableScroll } from "@/components/ui";
 import { addDays, change, demo, downloadCsv, number, percent, rangeLabel, total } from "@/lib/demo";
 import styles from "./insights.module.css";
+import { useSharedAnalysis } from "./sophie-ai-experiment/SharedAnalysisProvider";
 
 export function Forecast() {
   const { state, notify } = useDemo();
-  const [horizon, setHorizon] = useState(7);
+  const { horizon, setHorizon } = useSharedAnalysis();
   const [category, setCategory] = useState("all");
   const [menuId, setMenuId] = useState("all");
   const forecastMenu = state.menu.filter(item => demo.forecast.items.some(record => record.menuId === item.id));
@@ -56,6 +57,7 @@ export function Forecast() {
         <div className={styles.heroActions}>
           <span className={styles.interval}><CalendarDays size={16} aria-hidden="true" />{projectionWindow}</span>
           <button className="button compact" type="button" onClick={exportForecast}><Download size={16} aria-hidden="true" />Export forecast</button>
+          <Link className="button compact" href="/purchasing/">Orders &amp; Suppliers</Link>
         </div>
       </div>
       <div className={styles.heroFigure} key={selection}>
@@ -76,7 +78,7 @@ export function Forecast() {
       <div className={styles.control}>
         <span>Forecast horizon</span>
         <div className="segmented" role="group" aria-label="Forecast horizon">
-          {[7, 14].map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{days} days</button>)}
+          {([7, 14] as const).map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{days} days</button>)}
         </div>
       </div>
       <label className={styles.control}>

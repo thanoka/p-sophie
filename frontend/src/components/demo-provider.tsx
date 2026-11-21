@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { demo, type Adjustment, type Assumptions, type Batch, type Campaign, type Ingredient, type MenuItem, type Order, type Waste } from "@/lib/demo";
+import { mergeSupplierDirectory, type Supplier } from "@/lib/suppliers";
 
 type DemoState = {
   profile: typeof demo.profile;
@@ -13,12 +14,13 @@ type DemoState = {
   campaigns: Campaign[];
   orders: Order[];
   adjustments: Adjustment[];
+  suppliers: Supplier[];
 };
 
 const initial: DemoState = {
   profile: demo.profile, assumptions: demo.assumptions, ingredients: demo.ingredients,
   batches: demo.batches, menu: demo.menu, waste: demo.waste,
-  campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [],
+  campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [], suppliers: mergeSupplierDirectory([], demo.ingredients),
 };
 const storageKey = "stocksophie-demo-v1";
 const promotionExampleIds = new Set(["CP-103", "CP-104", "CP-105", "CP-106"]);
@@ -47,6 +49,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         const campaignIds = new Set(restored.campaigns.map(campaign => campaign.id));
         setState({
           ...restored,
+          suppliers: mergeSupplierDirectory(restored.suppliers, [...restored.ingredients, ...additions]),
           ingredients: [...restored.ingredients, ...additions],
           batches: [...restored.batches, ...initial.batches.filter(batch => newIngredientIds.has(batch.ingredientId) && !batches.has(batch.id))],
           campaigns: [...restored.campaigns, ...initial.campaigns.filter(campaign => promotionExampleIds.has(campaign.id) && !campaignIds.has(campaign.id))],

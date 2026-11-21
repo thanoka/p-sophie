@@ -2,6 +2,10 @@
 
 StockSophie is a Next.js and TypeScript demo for a steakhouse manager. Home shows sales, category, and waste charts. Storage offers rack and table views. The separate Waste Report tracks discarded stock. The menu includes meal photography, recipe editing, and pricing tools.
 
+Orders & Suppliers (`/purchasing/`) contains shared Forecast/BOM/Inventory purchase recommendations, an editable supplier directory, and demo purchase documents. Forecast links to Orders & Suppliers instead of duplicating its table. All built-in interface text, Sophie AI responses, validation messages, and newly exported demo documents are in English.
+
+Supplier contacts and ingredient assignments are saved with the existing browser demo data. Purchase selections, rejection reasons, and generated demo documents remain session-only. No orders are sent to suppliers and no real purchase orders are created.
+
 ## Run locally
 
 Use Node.js 20.9 or newer.

@@ -4,19 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, ChartNoAxesCombined, CircleHelp, House, Package, Search, Settings, Tag, Trash2, Utensils,
+  Bell, ChartNoAxesCombined, CircleHelp, House, Package, Search, Settings, ShoppingCart, Tag, Trash2, Utensils, Monitor,
 } from "lucide-react";
 import { campaignStatus, dateLabel, daysUntil, demo, number, restockQuantity } from "@/lib/demo";
-import { DemoProvider, useDemo } from "./demo-provider";
+import { useDemo } from "./demo-provider";
 import { Badge, Empty, Modal } from "./ui";
 
 const navigation = [
   { label: "Demand Forecast", shortLabel: "Forecast", href: "/forecast/", icon: ChartNoAxesCombined },
-  { label: "Storage room", shortLabel: "Stock", href: "/inventory/", icon: Package },
-  { label: "Waste report", shortLabel: "Waste", href: "/waste/", icon: Trash2 },
-  { label: "Home", shortLabel: "Home", href: "/", icon: House },
   { label: "Menu & Margins", shortLabel: "Menu", href: "/menu/", icon: Utensils },
   { label: "Promotions", shortLabel: "Promos", href: "/promotions/", icon: Tag },
+  { label: "Point of Sale", shortLabel: "POS", href: "/pos/", icon: Monitor },
+  { label: "Home", shortLabel: "Home", href: "/", icon: House },
+  { label: "Orders & Suppliers", shortLabel: "Orders", href: "/purchasing/", icon: ShoppingCart },
+  { label: "Storage room", shortLabel: "Stock", href: "/inventory/", icon: Package },
+  { label: "Waste report", shortLabel: "Waste", href: "/waste/", icon: Trash2 },
   { label: "Settings", shortLabel: "Settings", href: "/settings/", icon: Settings },
 ];
 
@@ -33,7 +35,7 @@ export function WorkspaceTools() {
 }
 
 export function Workspace({ children }: { children: ReactNode }) {
-  return <DemoProvider><WorkspaceFrame>{children}</WorkspaceFrame></DemoProvider>;
+  return <WorkspaceFrame>{children}</WorkspaceFrame>;
 }
 
 function WorkspaceFrame({ children }: { children: ReactNode }) {
@@ -98,6 +100,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     </Modal>}
     {modal === "help" && <Modal title="Workspace guide" onClose={() => setModal(null)}>
       <ul className="guide-list">
+        <li><strong>Orders &amp; Suppliers</strong><span>Review purchase recommendations, edit quantities, manage suppliers, and prepare demo purchase documents.</span></li>
         <li><strong>Demand Forecast</strong><span>Review sample weekly projections and download the selected horizon.</span></li>
         <li><strong>Storage room</strong><span>Switch between shelves and the stock table. Select a box to check its batch or log waste.</span></li>
         <li><strong>Waste report</strong><span>Review loss by reason and export the filtered waste log.</span></li>
