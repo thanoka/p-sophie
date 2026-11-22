@@ -24,7 +24,8 @@ const initial: DemoState = {
   campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [], sales: [],
 };
 const originalStorageKey = "stocksophie-demo-v1";
-const storageKey = "stocksophie-workflows-v1";
+const checkpointStorageKey = "stocksophie-workflows-v1";
+const storageKey = "stocksophie-forecast-trial-v1";
 const promotionExampleIds = new Set(["CP-103", "CP-104", "CP-105", "CP-106"]);
 
 const DemoContext = createContext<{
@@ -42,7 +43,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(originalStorageKey);
+      const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(checkpointStorageKey) ?? localStorage.getItem(originalStorageKey);
       if (saved) {
         const restored: DemoState = { ...initial, ...JSON.parse(saved) };
         const ingredients = new Set(restored.ingredients.map(ingredient => ingredient.id));

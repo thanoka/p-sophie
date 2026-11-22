@@ -55,7 +55,7 @@ export function Promotions() {
           <td><a className={styles.promotionLink} href={campaignPrefix + item.id}><img src={promotionImage(item)} alt="" width={44} height={34} />
             <span>{item.name}<small className={styles.promotionMeta}>{formatRange(item.start, item.end)}</small></span>
           </a></td>
-          <td><PromotionBadge campaign={item} /></td><td><span className="stacked-data">{formatRange(item.start, item.end)}<small className="flow-added">{campaignSchedule(item, t("All day"))}</small></span></td>
+          <td><PromotionBadge campaign={item} /></td><td><span className="stacked-data">{formatRange(item.start, item.end)}<small>{campaignSchedule(item, t("All day"))}</small></span></td>
           <td className="numeric">{discountLabel(item, t)}</td><td className="numeric">{item.menuIds.length}</td>
           <td className={styles.openCell}>{t("Open")}</td>
         </tr>)}</tbody>
@@ -284,11 +284,11 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
             <Field label={t("End date")}><input type="date" min={start || minDate} required value={end} onChange={event => setEnd(event.target.value)} /></Field>
           </div>
           <div className="field-grid">
-            <Field className="flow-added" label={t("Daily start time")} hint={t("Leave both times blank for an all-day offer.")}><input type="time" value={startTime} onChange={event => setStartTime(event.target.value)} /></Field>
-            <Field className="flow-added" label={t("Daily end time")}><input type="time" value={endTime} onChange={event => setEndTime(event.target.value)} /></Field>
+            <Field label={t("Daily start time")} hint={t("Leave both times blank for an all-day offer.")}><input type="time" value={startTime} onChange={event => setStartTime(event.target.value)} /></Field>
+            <Field label={t("Daily end time")}><input type="time" value={endTime} onChange={event => setEndTime(event.target.value)} /></Field>
           </div>
           {!validHours && <p className="notice warning">{t("Enter both times with the end later than the start.")}</p>}
-          <Field className="flow-added" label={t("Holiday or occasion (optional)")}><input value={occasion} maxLength={80} onChange={event => setOccasion(event.target.value)} /></Field>
+          <Field label={t("Holiday or occasion (optional)")}><input value={occasion} maxLength={80} onChange={event => setOccasion(event.target.value)} /></Field>
           {selected.length > 0 && validValue && !exceedsTotal && <details className={styles.preview}>
             <summary>{t("Offer preview")} <span>{money(economics.price)} · {percent(economics.margin)} {t("margin")}</span></summary>
             <ScenarioResults result={economics} />
@@ -351,7 +351,7 @@ function PromotionSales({ campaign }: { campaign: Campaign }) {
       campaign.discountType ?? "percent", campaign.discount, offer.price, round(offer.margin), linked.length, units, sales, discount, outside]]);
   }
 
-  return <Panel className="flow-added" title={t("Promotion sales")} description={t("POS promotion ID {1} · {2}", campaign.id, campaignSchedule(campaign, t("All day")))}
+  return <Panel title={t("Promotion sales")} description={t("POS promotion ID {1} · {2}", campaign.id, campaignSchedule(campaign, t("All day")))}
     actions={<button type="button" className="button" onClick={exportFeatures}><Download size={16} aria-hidden="true" />{t("Export promotion features")}</button>}>
     <div className="panel-form form-stack">
       {linked.length ? <div className="detail-box">

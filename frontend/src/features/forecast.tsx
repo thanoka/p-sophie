@@ -60,10 +60,11 @@ export function Forecast() {
         <p>{t("Plan prep and purchasing around expected demand.")}</p>
         <div className={styles.heroActions}>
           <span className={styles.interval}><CalendarDays size={16} aria-hidden="true" />{projectionWindow}</span>
+          <Link className="button primary compact" href="/forecast/prepare/">{t("Data preparation")}</Link>
           <button className="button compact" type="button" onClick={exportForecast}><Download size={16} aria-hidden="true" />{t("Export forecast")}</button>
         </div>
       </div>
-      <div className={posForecast ? `${styles.heroFigure} flow-added` : styles.heroFigure} key={selection}>
+      <div className={styles.heroFigure} key={selection}>
         <div className={styles.figureHeading}>
           <div><span className={styles.figureLabel}>{t("Forecast units")}</span><strong className={styles.figureValue}>{number(projected)}</strong></div>
           <span className={styles.figureIcon}><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
@@ -131,7 +132,7 @@ export function Forecast() {
         })}</tbody>
       </table></TableScroll> : <Empty message={t("There are no forecasts for this selection.")} />}
     </Panel>
-    <footer className={posForecast ? "page-footer flow-added" : "page-footer"}>{posForecast
+    <footer className="page-footer">{posForecast
       ? t("POS forecast uses average daily net units from {1} ({2} calendar days). Days without records count as zero.", formatRange(posForecast.start, posForecast.end), posForecast.days)
       : t("Forecast values are illustrative. Historical fixture weeks end June 30, 2026.")}</footer>
   </div>;

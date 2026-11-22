@@ -49,8 +49,8 @@ export function Select({ children, icon: Icon, ...props }: SelectHTMLAttributes<
   </span>;
 }
 
-export function Field({ label, children, hint, className = "" }: { label: string; children: ReactNode; hint?: string; className?: string }) {
-  return <label className={`field ${className}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
 export function Empty({ message }: { message: string }) {

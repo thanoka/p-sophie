@@ -6,7 +6,9 @@ import { ArrowLeft, Download, Plus } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
 import { downloadCsv, downloadFeatures, localDate, money, number, total } from "@/lib/demo";
-import { newSaleLines, parsePosCsv, posColumns, readSaleForm, salesByDay, salesFeatureRows, saleStatuses } from "@/lib/pos";
+import { newSaleLines, reviewPosCsv, posColumns, readSaleForm, salesByDay, salesFeatureRows, saleStatuses } from "@/lib/pos";
+import { salesFromSources, sourceMetadata } from "@/lib/forecast-input";
+import { saveSource } from "@/lib/forecast-storage";
 import styles from "./insights.module.css";
 import { useLanguage, type Translate } from "@/lib/language";
 
@@ -53,10 +55,29 @@ export function PointOfSale() {
     setLoading(true);
     try {
       if (file.size > 1_000_000) throw new Error("Choose a CSV under 1 MB.");
-      const lines = parsePosCsv(await file.text(), [...menu.keys()], [...campaigns.keys()]);
-      const additions = newSaleLines(state.sales, lines);
-      if (additions.length) update(previous => ({ ...previous, sales: [...previous.sales, ...additions] }));
-      notify(additions.length ? t("Imported {1} sale lines.", number(additions.length)) : "These sale lines are already imported.");
+      const source = await sourceMetadata(file);
+      const contents = await source.original.text();
+      const entry = await saveSource(sources => {
+        try {
+          const review = reviewPosCsv(contents, [...menu.keys()], [...campaigns.keys()], salesFromSources(state.sales, sources));
+          return { ...source, kind: "pos", records: review.accepted, issues: review.issues, duplicates: review.duplicates };
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : "The file could not be imported.";
+          return { ...source, kind: "pos", records: [], issues: [{ record: 0, message, cells: [] }], duplicates: 0 };
+        }
+      });
+      const fileIssue = entry.issues.find(issue => issue.record === 0);
+      if (fileIssue) throw new Error(fileIssue.message);
+      if (entry.records.length) {
+        update(previous => {
+          const ids = new Set(previous.sales.map(line => line.id));
+          return { ...previous, sales: [...previous.sales, ...entry.records.filter(line => !ids.has(line.id))] };
+        });
+        notify(t("Imported {1} sale lines.", number(entry.records.length)));
+      } else if (entry.duplicates && !entry.issues.length) {
+        notify("These sale lines are already imported.");
+      }
+      if (entry.issues.length) setError(t("{1} records were rejected. Open data preparation to review and correct them.", entry.issues.length));
     } catch (cause) {
       setError(saleError(cause, "The file could not be imported.", t));
     } finally {
@@ -84,8 +105,10 @@ export function PointOfSale() {
         <Link className="button" href="/"><ArrowLeft size={17} aria-hidden="true" />{t("Back to Home")}</Link>
         <button type="button" className="button primary" disabled={loading || !menu.size} onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />{t("Add sale line")}</button>
       </>} />
-    <Panel title={t("Import POS CSV")} actions={<button type="button" className="button" onClick={downloadTemplate}>
-      <Download size={16} aria-hidden="true" />{t("Download sample CSV")}</button>}>
+    <Panel title={t("Import POS CSV")} actions={<>
+      <Link href="/forecast/prepare/" className="button">{t("Data preparation")}</Link>
+      <button type="button" className="button" onClick={downloadTemplate}><Download size={16} aria-hidden="true" />{t("Download sample CSV")}</button>
+    </>}>
       <div className="panel-form form-stack">
         <Field label={t("Upload POS CSV")} hint={t("Use a unique ID for each sale or refund line. Enter timestamps in store time and amounts in USD.")}>
           <input type="file" accept=".csv,text/csv" disabled={loading} onChange={event => {
@@ -96,6 +119,7 @@ export function PointOfSale() {
         </Field>
         {loading && <p role="status">{t("Reading sale lines…")}</p>}
         {error && <p className="notice warning" role="alert">{error}</p>}
+        <p className="form-hint">{t("Original files and rejected records are saved with their import history.")} {t("Add an optional known_on column (YYYY-MM-DD) if a sale became available later than its sale date.")}</p>
         <details><summary>{t("Menu and promotion IDs")}</summary>
           <p className="form-hint">{t("Menu items:")} {[...menu].map(([id, name]) => `${name} (${id})`).join(" · ")}</p>
           <p className="form-hint">{t("Promotions:")} {[...campaigns].map(([id, name]) => `${name} (${id})`).join(" · ")}{t(". Leave the promotion ID blank for regular sales.")}</p>

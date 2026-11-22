@@ -14,9 +14,10 @@ export type SaleLine = {
   discount: number;
   promotionId: string;
   status: typeof saleStatuses[number];
+  knownOn?: string;
 };
 
-function csvRows(input: string) {
+export function csvRows(input: string) {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -61,10 +62,17 @@ function csvRows(input: string) {
   return rows.filter(values => values.some(value => value.trim()));
 }
 
-export function parsePosCsv(input: string, menuIds: string[], promotionIds: string[]) {
+export type ImportIssue = { record: number; message: string; cells: string[] };
+
+export function normalizeChannel(channel: string) {
+  return channel.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function reviewPosCsv(input: string, menuIds: string[], promotionIds: string[], existing: SaleLine[]) {
   const [header, ...rows] = csvRows(input);
   const columns = header?.map(value => value.trim().toLowerCase()) ?? [];
-  if (columns.length !== posColumns.length || posColumns.some(key => !columns.includes(key))) {
+  const knownOnIndex = columns.indexOf("known_on");
+  if (columns.length !== posColumns.length + Number(knownOnIndex >= 0) || posColumns.some(key => !columns.includes(key))) {
     throw new Error("CSV headers must match the POS template.");
   }
   if (!rows.length) throw new Error("The file has no sale lines.");
@@ -72,15 +80,38 @@ export function parsePosCsv(input: string, menuIds: string[], promotionIds: stri
   const menu = new Set(menuIds);
   const promotions = new Set(promotionIds);
   const indices = posColumns.map(key => columns.indexOf(key));
-  return rows.map((row, index) => {
-    if (row.length !== columns.length) throw new Error(`Record ${index + 2}: The column count does not match the header.`);
-    const input = Object.fromEntries(posColumns.map((key, position) => [key, row[indices[position]]])) as SaleInput;
+  const issues: ImportIssue[] = [];
+  const accepted: SaleLine[] = [];
+  const byId = new Map(existing.map(line => [line.id, line]));
+  let duplicates = 0;
+  rows.forEach((row, index) => {
     try {
-      return parseSale(input, menu, promotions);
+      if (row.length !== columns.length) throw new Error("The column count does not match the header.");
+      const input = Object.fromEntries(posColumns.map((key, position) => [key, row[indices[position]]])) as SaleInput;
+      const sale = parseSale(input, menu, promotions);
+      const knownOn = row[knownOnIndex]?.trim();
+      if (knownOn) {
+        if (!isDate(knownOn) || knownOn < sale.soldAt.slice(0, 10)) throw new Error("Known-on date must be on or after the sale date.");
+        sale.knownOn = knownOn;
+      }
+      const previous = byId.get(sale.id);
+      if (!previous) {
+        accepted.push(sale);
+        byId.set(sale.id, sale);
+      } else if (sameSale(previous, sale)) {
+        duplicates++;
+      } else {
+        throw new Error(`Line '${sale.id}' already exists with different values.`);
+      }
     } catch (error) {
-      throw new Error(`Record ${index + 2}: ${error instanceof Error ? error.message : "Invalid sale line."}`);
+      issues.push({ record: index + 2, message: error instanceof Error ? error.message : "Invalid sale line.", cells: row });
     }
   });
+  return { accepted, duplicates, issues };
+}
+
+function sameSale(previous: SaleLine, next: SaleLine) {
+  return JSON.stringify({ ...previous, channel: normalizeChannel(previous.channel) }) === JSON.stringify({ ...next, channel: normalizeChannel(next.channel) });
 }
 
 export function readSaleForm(form: FormData, menu: ReadonlySet<string>, promotions: ReadonlySet<string>) {
@@ -89,7 +120,8 @@ export function readSaleForm(form: FormData, menu: ReadonlySet<string>, promotio
 }
 
 function parseSale(input: SaleInput, menu: ReadonlySet<string>, promotions: ReadonlySet<string>): SaleLine {
-  const [id, timestamp, menuId, channel, units, price, reduction, promotionId, rawStatus] = posColumns.map(key => input[key].trim());
+  const [id, timestamp, menuId, rawChannel, units, price, reduction, promotionId, rawStatus] = posColumns.map(key => input[key].trim());
+  const channel = rawChannel.replace(/\s+/g, " ");
   const date = timestamp.slice(0, 10);
   const time = timestamp.slice(11);
   const quantity = Number(units);
@@ -118,7 +150,7 @@ export function newSaleLines(existing: SaleLine[], imported: SaleLine[]) {
       byId.set(line.id, line);
       return true;
     }
-    if (JSON.stringify(previous) !== JSON.stringify(line)) throw new Error(`Line '${line.id}' already exists with different values.`);
+    if (!sameSale(previous, line)) throw new Error(`Line '${line.id}' already exists with different values.`);
     return false;
   });
 }

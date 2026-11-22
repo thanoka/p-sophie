@@ -170,21 +170,6 @@ tbody tr:target td { background: var(--accent-tint); }
 .empty { color: var(--muted); padding: 18px 20px 23px; font-size: .9rem; }
 .page-footer { color: var(--subtle); padding: 16px 0 0; font-size: .78rem; }
 
-/* Highlight the flowchart additions during the trial. */
-.flow-added {
-  --accent: var(--red);
-  --accent-ink: #792036;
-  --accent-line: var(--red-line);
-  --accent-tint: var(--red-tint);
-  --accent-soft: var(--red-line);
-}
-.panel.flow-added { border-color: var(--red); }
-.flow-added > .panel-heading h2,
-.stacked-data small.flow-added, .flow-added:is(th, td, span, .page-footer), .flow-added.field > span:first-child { color: var(--red); }
-.flow-added .panel-actions .button { color: var(--red); border-color: var(--red-line); background: var(--red-tint); }
-.flow-added .panel-actions .button:hover:not(:disabled) { border-color: var(--red); }
-.flow-added.field > input, th.flow-added { border-color: var(--red); background: var(--red-tint); }
-
 progress { width: 100%; height: 7px; appearance: none; overflow: hidden; border: 0; border-radius: 8px; background: var(--line); }
 progress::-webkit-progress-bar { background: var(--line); border-radius: 8px; }
 progress::-webkit-progress-value { background: var(--chart-series); border-radius: 8px; }

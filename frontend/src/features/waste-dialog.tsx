@@ -40,7 +40,7 @@ export function WasteDialog({ batchId, onClose, onSaved }: { batchId?: string; o
       <Field label={t("Ingredient batch")}><Select value={id} onChange={event => { setId(event.target.value); setQuantity(""); }}>
         {batches.map(record => <option key={record.id} value={record.id}>{state.ingredients.find(item => item.id === record.ingredientId)?.name} · {record.id}</option>)}
       </Select></Field>
-      <Field className="flow-added" label={t("Waste date")}><input type="date" min={batch.receivedOn} max={today} value={date} onChange={event => setDate(event.target.value)} required /></Field>
+      <Field label={t("Waste date")}><input type="date" min={batch.receivedOn} max={today} value={date} onChange={event => setDate(event.target.value)} required /></Field>
       <div className="field-grid">
         <Field label={t("Quantity ({1})", t(ingredient.unit))} hint={t("{1} {2} available", number(batch.quantity, 2), t(ingredient.unit))}><input type="number" min={step} max={batch.quantity} step={step} value={quantity} onChange={event => setQuantity(event.target.value)} required /></Field>
         <Field label={t("Reason")}><Select value={reason} onChange={event => setReason(event.target.value)}>{["Expired", "Spoiled", "Damaged", "Overcooked", "Other"].map(value => <option key={value} value={value}>{t(value)}</option>)}</Select></Field>

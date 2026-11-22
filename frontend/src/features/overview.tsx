@@ -73,7 +73,7 @@ export function Overview() {
           <Link className="button primary compact" href="/pos/"><Receipt size={16} aria-hidden="true" />{t("POS sales")}</Link>
         </div>
       </div>
-      <div className={posHistory ? `${styles.heroFigure} flow-added` : styles.heroFigure} key={days}>
+      <div className={styles.heroFigure} key={days}>
         <div className={styles.figureHeading}>
           <div><span className={styles.figureLabel}>{t("Net sales")}</span><strong className={styles.figureValue}>{money(report.sales, 0)}</strong></div>
           <span className={styles.figureIcon}><CircleDollarSign size={19} aria-hidden="true" /></span>
@@ -133,6 +133,6 @@ export function Overview() {
         </tr>)}</tbody>
       </table></TableScroll>
     </Panel>
-    <footer className={posHistory ? "page-footer flow-added" : "page-footer"}>{posHistory ? t("POS sales · Days without records count as zero · USD") : t("Sample operational data · USD")}</footer>
+    <footer className="page-footer">{posHistory ? t("POS sales · Days without records count as zero · USD") : t("Sample operational data · USD")}</footer>
   </div>;
 }

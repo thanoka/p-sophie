@@ -95,7 +95,7 @@ export function Inventory() {
     </Panel></div>}
     {dialog?.type === "stock" && <Modal title={dialog.ingredient.name} description={t("{1} · {2} storage", dialog.ingredient.supplier, t(dialog.ingredient.zone))} onClose={close}>
       <ul className="dialog-list audit-list">{state.batches.filter(batch => batch.ingredientId === dialog.ingredient.id && (!dialog.batchId || batch.id === dialog.batchId)).sort((a, b) => a.expiry.localeCompare(b.expiry)).map(batch => <li key={batch.id}>
-        <strong>{batch.id}</strong><span>{number(batch.quantity, 2)} {t(dialog.ingredient.unit)} {t("· Expires")} {formatDate(batch.expiry, true)}{batch.receivedOn && <span className="flow-added"> {t("· Received {1}", formatDate(batch.receivedOn, true))}</span>}</span>
+        <strong>{batch.id}</strong><span>{number(batch.quantity, 2)} {t(dialog.ingredient.unit)} {t("· Expires")} {formatDate(batch.expiry, true)}{batch.receivedOn && ` ${t("· Received {1}", formatDate(batch.receivedOn, true))}`}</span>
         {batch.quantity > 0 && <button type="button" className="button compact" onClick={() => setDialog({ type: "waste", batchId: batch.id })}>{t("Log waste from batch")}</button>}
       </li>)}</ul>
       <div className="dialog-actions"><button type="button" className="button" onClick={close}>{t("Done")}</button></div>
@@ -145,7 +145,7 @@ function OrderDialog({ ingredient, order, onClose, onSaved }: { ingredient: Ingr
         <input type="number" min={ingredient.minimumOrder} step={ingredient.unit === "each" ? 1 : 0.01} value={quantity} readOnly={Boolean(order)} onChange={event => setQuantity(event.target.value)} required />
       </Field>
       {order && <div className="field-grid">
-        <Field className="flow-added" label={t("Received on")}><input type="date" max={today} value={receivedOn} onChange={event => {
+        <Field label={t("Received on")}><input type="date" max={today} value={receivedOn} onChange={event => {
           setReceivedOn(event.target.value);
           if (event.target.value > expiry) setExpiry(event.target.value);
         }} required /></Field>
