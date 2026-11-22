@@ -33,7 +33,11 @@
   padding: 13px 15px;
   border: 1px solid var(--heading-line);
   border-radius: var(--panel-radius);
+<<<<<<< HEAD
   background: var(--figure-fill);
+=======
+  background: var(--surface);
+>>>>>>> 66645b3be8435d5187da508efb39268bcf5312a4
   animation: rise .36s ease-out both;
 }
 

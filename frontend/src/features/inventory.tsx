@@ -156,7 +156,7 @@ function OrderDialog({ ingredient, order, onClose, onSaved }: { ingredient: Ingr
         }} required /></Field>
         <Field label={t("Batch use-by date")}><input type="date" min={receivedOn} value={expiry} onChange={event => setExpiry(event.target.value)} required /></Field>
       </div>}
-      <p className={fits ? "notice" : "notice warning"}>{t(zone)} {t("storage after this action:")} <strong>{number(space, 2)} / {number(capacity, 2)} m²</strong>. {fits ? t("Estimated supplier cost: {1}.", money(units * ingredient.cost)) : t("This quantity exceeds the zone capacity.")}</p>
+      <p className={fits ? "notice" : "notice warning"}>{t(zone)} {t("storage after this action:")} <strong>{number(space, 2)} / {number(capacity, 2)} {t("m²")}</strong>. {fits ? t("Estimated supplier cost: {1}.", money(units * ingredient.cost)) : t("This quantity exceeds the zone capacity.")}</p>
       <div className="dialog-actions"><button type="button" className="button" onClick={onClose}>{t("Cancel")}</button><button type="submit" className="button primary" disabled={!valid}>{order ? t("Receive batch") : t("Approve replenishment")}</button></div>
     </form>
   </Modal>;

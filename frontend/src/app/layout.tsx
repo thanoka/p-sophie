@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { SophieAiButton } from "@/components/sophie-ai-button";
-import { SharedSophieWorkspace } from "@/features/sophie-ai-experiment/SharedAnalysisProvider";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/playfair-display";
 import { LanguageProvider } from "@/lib/language";
+<<<<<<< HEAD
 import { themeStartupScript } from "@/lib/theme";
+=======
+import { ThemeProvider } from "@/lib/theme";
+>>>>>>> 66645b3be8435d5187da508efb39268bcf5312a4
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,9 +18,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return <html lang="en" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeStartupScript }} /></head>
     <body>
-      <LanguageProvider>
-        <SharedSophieWorkspace>{children}<SophieAiButton /></SharedSophieWorkspace>
-      </LanguageProvider>
+      <ThemeProvider><LanguageProvider>
+        {children}
+      </LanguageProvider></ThemeProvider>
     </body>
   </html>;
 }

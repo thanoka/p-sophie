@@ -8,6 +8,15 @@ import { interpolate, type Translate, type TranslationMessage } from "./translat
 type Language = "en" | "th";
 export type { Translate } from "./translation";
 const dictionary: Readonly<Record<string, string>> = thai;
+// Stored validation messages keep their original values; translate them at render time.
+const messageTemplates = Object.entries(dictionary).filter(([key]) => /\{\d+\}/.test(key)).map(([key, value]) => {
+  const slots: number[] = [];
+  const pattern = key.split(/(\{\d+\})/).map(part => {
+    if (/^\{\d+\}$/.test(part)) { slots.push(Number(part.slice(1, -1))); return "(.+?)"; }
+    return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }).join("");
+  return { pattern: new RegExp(`^${pattern}$`), value, slots };
+});
 const preferenceKey = "stocksophie-language";
 const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => void } | null>(null);
 
@@ -51,8 +60,24 @@ export function useLanguage() {
   if (!context) throw new Error("LanguageProvider is required");
   const locale = context.language === "th" ? "th-TH-u-ca-gregory" : "en-US";
   const t: Translate = (copy, ...values) => {
+<<<<<<< HEAD
     const template = context.language === "th" && Object.hasOwn(dictionary, copy) ? dictionary[copy] : copy;
     return interpolate(template, ...values);
+=======
+    const key = copy.trim();
+    let translated = Object.hasOwn(dictionary, copy) ? dictionary[copy] : Object.hasOwn(dictionary, key) ? copy.replace(key, () => dictionary[key]) : copy;
+    if (context.language === "th" && translated === copy && !values.length) {
+      for (const { pattern, value, slots } of messageTemplates) {
+        const match = pattern.exec(copy);
+        if (match) {
+          translated = value.replace(/\{(\d+)\}/g, (token, digit) => match[slots.indexOf(Number(digit)) + 1] ?? token);
+          break;
+        }
+      }
+    }
+    const template = context.language === "th" ? translated : copy;
+    return values.length ? template.replace(/\{(\d+)\}/g, (token, digit) => String(values[Number(digit) - 1] ?? token)) : template;
+>>>>>>> 66645b3be8435d5187da508efb39268bcf5312a4
   };
   return {
     ...context, locale, t,

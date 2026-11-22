@@ -1,18 +1,21 @@
 .button {
+  --button-inset: 20px;
   position: fixed;
   z-index: 5;
-  right: max(20px, env(safe-area-inset-right));
+  right: env(safe-area-inset-right, 0px);
   bottom: calc(var(--footer-height) + env(safe-area-inset-bottom) + 18px);
   width: 64px;
   height: 64px;
+  transform: translateX(20px);
+  opacity: 1;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #d7caff;
+  border: 1px solid var(--accent-line);
   border-radius: 999px;
-  background: linear-gradient(110deg, #eee8ff, #ffffff);
-  color: #6034bf;
+  background: linear-gradient(110deg, var(--accent-tint), var(--surface));
+  color: var(--accent-ink);
   box-shadow: 0 5px 20px #5535a52b;
-  transition: width 240ms ease, box-shadow 240ms ease;
+  transition: width 240ms ease, right 240ms ease, transform 240ms ease, box-shadow 240ms ease;
 }
 
 .avatar {
@@ -42,12 +45,24 @@
   transition: opacity 160ms ease;
 }
 
-.button:hover, .button:focus-visible {
+.button:is(:focus-visible, [aria-expanded="true"]) {
   width: 184px;
+  right: max(var(--button-inset), env(safe-area-inset-right, 0px));
+  transform: translateX(0);
   box-shadow: 0 7px 24px #5535a53d;
 }
 
-.button:hover .label, .button:focus-visible .label { opacity: 1; }
+.button:is(:focus-visible, [aria-expanded="true"]) .label { opacity: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    width: 184px;
+    right: max(var(--button-inset), env(safe-area-inset-right, 0px));
+    transform: translateX(0);
+    box-shadow: 0 7px 24px #5535a53d;
+  }
+  .button:hover .label { opacity: 1; }
+}
 
 :global(html[data-theme="dark"]) .button {
   border-color: var(--accent-line);
@@ -59,12 +74,16 @@
 :global(html[data-theme="dark"]) .avatar img { filter: var(--sophie-avatar-filter); }
 
 @media (max-width: 600px) {
+<<<<<<< HEAD
   .button { right: max(12px, env(safe-area-inset-right)); }
   :global(html[data-theme="dark"]) .button { width: 48px; height: 48px; }
   :global(html[data-theme="dark"]) .avatar { width: 46px; height: 46px; }
   :global(html[data-theme="dark"]) .avatar img { width: 32px; height: 32px; }
   :global(html[data-theme="dark"]) .button:focus-visible { width: 160px; }
   :global(html[data-theme="dark"]) .label { inset-inline-end: 46px; }
+=======
+  .button { --button-inset: 12px; }
+>>>>>>> 66645b3be8435d5187da508efb39268bcf5312a4
 }
 
 @media (prefers-reduced-motion: reduce) {

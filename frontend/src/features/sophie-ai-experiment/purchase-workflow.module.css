@@ -18,10 +18,10 @@
 .quantity input { width: 90px; padding: 7px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
 .quantity input:disabled { background: var(--field); color: var(--subtle); }
 .quantity input[aria-invalid="true"] { border-color: var(--red); }
-.selectedRow { background: #eaf4ff65; }
+.selectedRow { background: var(--accent-tint); }
 .rowActions { display: flex; flex-wrap: wrap; gap: 6px; }
 .error { color: var(--red); font-size: .8rem; white-space: normal; max-width: 250px; }
-.warning { color: #8b5200; font-size: .75rem; white-space: normal; max-width: 250px; margin: 5px 0 0; }
+.warning { color: var(--muted); font-size: .75rem; white-space: normal; max-width: 250px; margin: 5px 0 0; }
 .rejected { display: grid; gap: 6px; max-width: 230px; margin-top: 7px; white-space: normal; overflow-wrap: anywhere; font-size: .8rem; }
 .rejected button { justify-self: start; }
 .footer { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px var(--panel-inset, 12px); }
@@ -30,14 +30,14 @@
 .dialogForm label, .note { display: grid; gap: 7px; font-size: .9rem; }
 .dialogForm textarea, .note textarea { width: 100%; padding: 9px; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
 .dialogForm small { color: var(--muted); }
-.demo { padding: 10px; border: 1px solid #eddcb4; border-radius: 8px; background: #fff8e8; color: #74500b; }
+.demo { padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-raised); color: var(--muted); }
 .order > p { margin-bottom: 13px; }
 .order section { margin: 14px 0; }
 .order h3 { font-size: .95rem; margin-bottom: 7px; }
 .order td:first-child { white-space: normal; min-width: 150px; }
 .order small { color: var(--muted); }
-.chatActions { display: grid; gap: 8px; border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px; }
-.chatActions p, .chatActions small { font-size: 11px; color: #606870; }
+.chatActions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.chatActions p, .chatActions small { font-size: 11px; color: var(--muted); }
 .chatActions details { font-size: 11px; overflow-wrap: anywhere; }
 .explanation { padding: 0 var(--panel-inset) var(--panel-inset); color: var(--muted); font-size: .8rem; }
 .explanation summary { cursor: pointer; color: var(--accent-ink); }
