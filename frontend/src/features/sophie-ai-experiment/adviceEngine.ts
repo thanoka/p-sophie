@@ -26,7 +26,7 @@ export function analyzeSnapshot(data: Snapshot) {
   }
   const available: Record<string, number> = Object.fromEntries(data.ingredients.map(item => [item.id, 0]));
   const demand: Record<string, number> = { ...available };
-  let completeDemand = true;
+  let completeDemand = !data.incompleteForecastCoverage;
   let excludedBatches = 0;
   const seenBatches = new Set<string>();
   const validBatches = data.batches.filter(batch => {

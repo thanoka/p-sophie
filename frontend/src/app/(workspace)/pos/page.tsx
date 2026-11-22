@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { PageHeading } from "@/components/ui";
+import { PointOfSale } from "@/features/point-of-sale";
 
-export const metadata: Metadata = { title: "Point of Sale | StockSophie" };
+export const metadata: Metadata = { title: "POS Sales | StockSophie" };
 
-export default function PointOfSalePage() {
-  return <PageHeading title="Point of Sale" description="" />;
+export default function PosPage() {
+  return <PointOfSale />;
 }

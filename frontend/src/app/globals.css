@@ -181,6 +181,8 @@ progress.near-limit::-moz-progress-bar { background: var(--accent); }
 .panel-form { padding: 0 var(--panel-inset) 19px; }
 .workspace-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); gap: 7px; }
 .workspace-tools .button { min-height: 45px; justify-content: flex-start; background: var(--field); text-align: left; }
+.language-current { display: block; margin-top: 3px; color: var(--muted); font-size: .76rem; font-weight: 500; }
+:root[lang="th"] { --sans: "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif; --display: var(--sans); }
 .capacity-fields { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 .capacity-fields legend { padding-inline: 4px; color: var(--accent-ink); font-size: .86rem; font-weight: 650; }
 .calendar { padding: 0 var(--panel-inset) 15px; }

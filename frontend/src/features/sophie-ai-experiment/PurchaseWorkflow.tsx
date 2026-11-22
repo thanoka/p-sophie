@@ -92,7 +92,7 @@ export function PurchaseEditor() {
           <td><div className={styles.rowActions}><EditRecommendation id={item.id} /><button type="button" className="button compact" onClick={() => shared.openChat("purchase")}>Details</button></div></td>
         </tr>;
       })}</tbody>
-    </table></TableScroll> : <Empty message={onlySelected ? "No selected items in this view. Turn off the filter to select more." : "No shortages in this mock period."} />}
+    </table></TableScroll> : <Empty message={onlySelected ? "No selected items in this view. Turn off the filter to select more." : "No shortages for the forecasted items in this period."} />}
     <div className={styles.footer}>
       <button type="button" className="button primary" disabled={!selectedIds.length || invalidSelected || !a.completeDemand} onClick={() => { try { previewPurchase(); shared.setEditorOpen(false); setError(""); } catch (cause) { setError((cause as Error).message); } }}>Review and issue demo purchase document ({selectedIds.length})</button>
       <button type="button" className="button" disabled={!selectedIds.length} onClick={() => requestRejection(selectedIds)}>Reject selected items with reason</button>

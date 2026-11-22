@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { DemoProvider, useDemo } from "@/components/demo-provider";
 import { analyzeSnapshot } from "./adviceEngine";
-import { buildWorkspaceSnapshot, forecastWindow, type SharedHorizon } from "./sharedSnapshot";
+import { buildWorkspaceSnapshot, forecastWindow, selectWorkspaceForecast, type SharedHorizon } from "./sharedSnapshot";
 import { initialPurchaseRows, preparePurchaseDraft, purchaseDocumentKey, type DemoPurchaseOrder, type PurchaseDraft, type PurchaseRow, type PurchaseRows } from "./purchaseDraft";
 import { PurchaseDialogs } from "./PurchaseWorkflow";
 import type { Decision, Topic } from "./NotificationCards";
@@ -13,10 +13,11 @@ function useAnalysisState() {
   const [horizon, setHorizon] = useState<SharedHorizon>(7);
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState<Topic>("shortage");
-  const snapshot = useMemo(() => buildWorkspaceSnapshot(state, horizon), [state, horizon]);
-  const version = JSON.stringify({ snapshot, purchasing: state.ingredients.map(item => [item.id, item.cost, item.supplier]), suppliers: state.suppliers, store: state.profile.store });
+  const forecast = useMemo(() => selectWorkspaceForecast(state.sales), [state.sales]);
+  const window = forecastWindow(horizon, forecast);
+  const snapshot = useMemo(() => buildWorkspaceSnapshot(state, horizon, forecast), [state, horizon, forecast]);
+  const version = JSON.stringify({ snapshot, window, forecastSource: forecast.kind, purchasing: state.ingredients.map(item => [item.id, item.cost, item.supplier]), suppliers: state.suppliers, store: state.profile.store });
   const analysis = useMemo(() => analyzeSnapshot(snapshot), [snapshot]);
-  const window = forecastWindow(horizon);
   const [review, setReview] = useState<{ version: string; values: Record<string, Decision>; reasons: Record<string, string> }>({ version: "", values: {}, reasons: {} });
   const decisions = review.version === version ? review.values : {};
   const decisionReasons = review.version === version ? review.reasons : {};
@@ -86,7 +87,7 @@ function useAnalysisState() {
     setPreview(null); setViewDocumentKey(key);
     setReview(previous => ({ version, values: { ...(previous.version === version ? previous.values : {}), purchase: "accepted" }, reasons: { ...(previous.version === version ? previous.reasons : {}), purchase: "" } }));
   }
-  return { horizon, setHorizon, analysis, version, window, open, setOpen, openChat, topic, setTopic, decisions, decisionReasons, decide,
+  return { horizon, setHorizon, forecast, analysis, version, window, open, setOpen, openChat, topic, setTopic, decisions, decisionReasons, decide,
     purchaseRows, editPurchase, selectPurchases, rejection, requestRejection, confirmRejection, cancelRejection: () => setRejection(null),
     editorOpen, setEditorOpen, preview, previewPurchase, previewIsCurrent, setPreview, issuePreview, documents, viewedDocument, setViewDocumentKey };
 }

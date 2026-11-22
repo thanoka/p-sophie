@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import fixture from "../../data/demo.json";
 import { analyzeSnapshot } from "./adviceEngine";
-import { buildWorkspaceSnapshot, forecastWindow, type WorkspaceInput } from "./sharedSnapshot";
+import type { SaleLine } from "../../lib/pos";
+import { buildWorkspaceSnapshot, forecastWindow, selectWorkspaceForecast, type WorkspaceInput } from "./sharedSnapshot";
 
 const original = JSON.stringify(fixture);
 const seven = buildWorkspaceSnapshot(fixture, 7);
@@ -43,4 +44,31 @@ const incomplete = analyzeSnapshot(buildWorkspaceSnapshot(changed, 7));
 assert.equal(incomplete.completeDemand, false);
 assert.ok(incomplete.stock.every(item => item.orderQuantity === 0), "missing menu mapping must block partial purchasing advice");
 assert.equal(JSON.stringify(fixture), original, "all adapters/analysis are read-only");
+
+const sale: SaleLine = {
+  id: "POS-1", soldAt: "2026-07-10T12:00", menuId: "salmon-plate", channel: "Dine-in",
+  quantity: 30, unitPrice: 10, discount: 0, promotionId: "", status: "paid",
+};
+assert.equal(selectWorkspaceForecast([{ ...sale, status: "void" }]).kind, "sample", "non-posted lines keep the sample forecast");
+const salesWorkspace = { ...fixture, sales: [sale] };
+const savedSales = JSON.stringify(salesWorkspace.sales);
+const pos = selectWorkspaceForecast(salesWorkspace.sales);
+assert.equal(pos.kind, "pos");
+assert.deepEqual(forecastWindow(7, pos), { from: "2026-07-11", to: "2026-07-17" });
+assert.deepEqual(forecastWindow(14, pos), { from: "2026-07-11", to: "2026-07-24" });
+const posSnapshot = buildWorkspaceSnapshot(salesWorkspace, 14, pos);
+assert.deepEqual(posSnapshot.forecast, [{ menuId: "salmon-plate", plates: 420 }], "analysis uses the same 14-day POS projection as Forecast");
+const partialPos = analyzeSnapshot(posSnapshot);
+assert.equal(partialPos.stock.find(item => item.id === "salmon")!.available, 14.7, "POS leaves shared inventory at its original snapshot date");
+assert.equal(partialPos.stock.find(item => item.id === "salmon")!.demand, 100.8, "POS units use the shared saved BOM");
+assert.equal(partialPos.completeDemand, false, "missing POS menu coverage cannot produce workspace-wide advice");
+assert.ok(partialPos.stock.every(item => item.orderQuantity === 0));
+assert.ok(partialPos.menuPlan.every(item => item.plates === 0));
+const allMenuSales = fixture.menu.map((item, i) => ({ ...sale, id: `POS-${i}`, menuId: item.id }));
+const completePos = analyzeSnapshot(buildWorkspaceSnapshot({ ...fixture, sales: allMenuSales }, 7));
+assert.equal(completePos.completeDemand, true);
+assert.ok(completePos.stock.some(item => item.orderQuantity > 0));
+assert.equal(JSON.stringify(salesWorkspace.sales), savedSales);
+assert.equal(JSON.stringify(fixture), original);
 console.log("PASS: original fixtures, 487/998 Forecast totals, stock aggregation, 7/14-day demand, shared ingredients, MOQ, edited stock/BOM, incomplete mappings, input immutability");
+console.log("PASS: POS fallback, shared horizon and projection, stock/BOM, and incomplete POS coverage");

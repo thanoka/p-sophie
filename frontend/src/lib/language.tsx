@@ -1,0 +1,61 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { dateLabel, rangeLabel } from "./demo";
+import thai from "./thai.json";
+
+type Language = "en" | "th";
+export type Translate = (copy: string, ...values: (string | number)[]) => string;
+const dictionary: Readonly<Record<string, string>> = thai;
+const preferenceKey = "stocksophie-language";
+const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => void } | null>(null);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<Language>("en");
+
+  useEffect(() => {
+    function readPreference() {
+      try {
+        setLanguage(localStorage.getItem(preferenceKey) === "th" ? "th" : "en");
+      } catch {
+        // Keep the language selectable when browser storage is unavailable.
+      }
+    }
+    readPreference();
+    function syncPreference(event: StorageEvent) {
+      if (event.key === preferenceKey || event.key === null) readPreference();
+    }
+    window.addEventListener("storage", syncPreference);
+    return () => window.removeEventListener("storage", syncPreference);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  function chooseLanguage(next: Language) {
+    setLanguage(next);
+    try {
+      localStorage.setItem(preferenceKey, next);
+    } catch {
+      // The current tab can still use the selected language.
+    }
+  }
+
+  return <LanguageContext.Provider value={{ language, setLanguage: chooseLanguage }}>{children}</LanguageContext.Provider>;
+}
+
+export function useLanguage() {
+  const context = useContext(LanguageContext);
+  if (!context) throw new Error("LanguageProvider is required");
+  const locale = context.language === "th" ? "th-TH-u-ca-gregory" : "en-US";
+  const t: Translate = (copy, ...values) => {
+    const template = context.language === "th" && Object.hasOwn(dictionary, copy) ? dictionary[copy] : copy;
+    return values.length ? template.replace(/\{(\d+)\}/g, (token, digit) => String(values[Number(digit) - 1] ?? token)) : template;
+  };
+  return {
+    ...context, locale, t,
+    formatDate: (date: string, year = false) => dateLabel(date, year, locale),
+    formatRange: (from: string, to: string) => rangeLabel(from, to, locale),
+  };
+}
