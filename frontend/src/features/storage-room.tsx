@@ -110,33 +110,34 @@ export function StorageRoom({ zone, onZone, onOpenBatch }: {
       <div className={styles.cabinet}>
         <div className={styles.cabinetHeader}><Icon size={17} aria-hidden="true" /><h2>{t(room.fixture)}</h2><span>{stock.length} {t(stock.length === 1 ? "batch" : "batches")}</span></div>
         <div key={zone} className={styles.shelves} role="region" tabIndex={0} aria-label={t("{1} shelves", t(room.fixture))} onScroll={() => setTooltip(null)}>
-          {Array.from({ length: rows }, (_, row) => <ul key={row} className={styles.shelf} aria-label={t("Shelf {1}", row + 1)}>
-            {Array.from({ length: boxesPerShelf }, (_, column) => {
-              const entry = stock[row * boxesPerShelf + column];
-              if (!entry) return <li key={column} className={styles.slot} aria-label={t("Empty box slot")} />;
-              const { batch, ingredient } = entry;
-              const expiresIn = daysUntil(batch.expiry);
-              const expiry = expiresIn < 0 ? t("Expired") : expiresIn === 0 ? t("Due today") : t("expires {1}", formatDate(batch.expiry));
-              return <li key={batch.id} className={styles.slot}>
-                <button type="button" className={styles.box}
-                  aria-describedby={tooltip?.entry.batch.id === batch.id ? tooltipId : undefined}
-                  onClick={() => { setTooltip(null); onOpenBatch(entry); }}
-                  onPointerEnter={event => {
-                    if (event.pointerType !== "touch") showTooltip(entry, event.currentTarget, "pointer");
-                  }}
-                  onPointerLeave={closePointerTooltip}
-                  onFocus={event => {
-                    if (event.currentTarget.matches(":focus-visible")) showTooltip(entry, event.currentTarget, "focus");
-                  }}
-                  onBlur={() => setTooltip(current => current?.source === "focus" ? null : current)}
-                  aria-label={t("{1}, batch {2}, {3} {4}, {5}", ingredient.name, batch.id, number(batch.quantity, 2), t(ingredient.unit), expiry)}>
-                  <span className={styles.boxLabel} aria-hidden="true">{ingredient.name}</span>
-                  <span className={styles.shippingMark} aria-hidden="true"><ArrowUp /><ArrowUp /></span>
-                  <span className={styles.barcode} aria-hidden="true" />
-                </button>
-              </li>;
-            })}
-          </ul>)}
+          <div className={styles.rackFrame}>
+            {Array.from({ length: rows }, (_, row) => <ul key={row} className={styles.shelf} aria-label={t("Shelf {1}", row + 1)}>
+              {Array.from({ length: boxesPerShelf }, (_, column) => {
+                const entry = stock[row * boxesPerShelf + column];
+                if (!entry) return <li key={column} className={styles.slot} aria-label={t("Empty box slot")} />;
+                const { batch, ingredient } = entry;
+                const expiresIn = daysUntil(batch.expiry);
+                const expiry = expiresIn < 0 ? t("Expired") : expiresIn === 0 ? t("Due today") : t("expires {1}", formatDate(batch.expiry));
+                return <li key={batch.id} className={styles.slot}>
+                  <button type="button" className={styles.box}
+                    aria-describedby={tooltip?.entry.batch.id === batch.id ? tooltipId : undefined}
+                    onClick={() => { setTooltip(null); onOpenBatch(entry); }}
+                    onPointerEnter={event => {
+                      if (event.pointerType !== "touch") showTooltip(entry, event.currentTarget, "pointer");
+                    }}
+                    onPointerLeave={closePointerTooltip}
+                    onFocus={event => {
+                      if (event.currentTarget.matches(":focus-visible")) showTooltip(entry, event.currentTarget, "focus");
+                    }}
+                    onBlur={() => setTooltip(current => current?.source === "focus" ? null : current)}
+                    aria-label={t("{1}, batch {2}, {3} {4}, {5}", ingredient.name, batch.id, number(batch.quantity, 2), t(ingredient.unit), expiry)}>
+                    <span className={styles.boxLabel} aria-hidden="true">{ingredient.name}</span>
+                    <span className={styles.shippingMark} aria-hidden="true"><ArrowUp /><ArrowUp /></span>
+                  </button>
+                </li>;
+              })}
+            </ul>)}
+          </div>
         </div>
       </div>
       <button type="button" className={`icon-button ${styles.roomArrow}`} aria-label={t("Next storage zone")}

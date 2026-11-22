@@ -1,31 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CalendarDays, ChartNoAxesCombined, Download, Package, TrendingUp } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { ChartLegend, TrendChart } from "@/components/trend-chart";
 import { Badge, Empty, Metric, Panel, Select, TableScroll } from "@/components/ui";
-import { addDays, change, demo, downloadCsv, number, percent, total } from "@/lib/demo";
-import { forecastFromSales } from "@/lib/pos";
+import { change, downloadCsv, number, percent, total } from "@/lib/demo";
 import styles from "./insights.module.css";
 import { useLanguage } from "@/lib/language";
+import { useSharedAnalysis } from "./sophie-ai-experiment/SharedAnalysisProvider";
 
 export function Forecast() {
   const { formatRange, t } = useLanguage();
   const { state, notify } = useDemo();
-  const [horizon, setHorizon] = useState(7);
+  const { horizon, setHorizon, forecast: source, window } = useSharedAnalysis();
   const [category, setCategory] = useState("all");
   const [menuId, setMenuId] = useState("all");
-  const posForecast = useMemo(() => forecastFromSales(state.sales), [state.sales]);
-  const source = posForecast ?? demo.forecast;
+  const posForecast = source.kind === "pos" ? source : null;
   const forecastMenu = state.menu.filter(item => source.items.some(record => record.menuId === item.id));
   const categories = Array.from(new Set(forecastMenu.map(item => item.category))).sort();
   const categoryItems = forecastMenu.filter(item => category === "all" || item.category === category);
   const records = source.items.filter(item => categoryItems.some(menu => menu.id === item.menuId) && (menuId === "all" || item.menuId === menuId));
   const weeks = horizon / 7;
   const boundary = source.dates[5];
-  const projectionWindow = formatRange(addDays(boundary, 1), source.dates[5 + weeks]);
+  const projectionWindow = formatRange(window.from, window.to);
   const observed = total(records.map(record => total(record.observed.slice(-weeks))));
   const projected = total(records.map(record => total(record.projected.slice(0, weeks))));
   const swing = change(projected, observed);
@@ -62,6 +61,7 @@ export function Forecast() {
           <span className={styles.interval}><CalendarDays size={16} aria-hidden="true" />{projectionWindow}</span>
           <Link className="button primary compact" href="/forecast/prepare/">{t("Data preparation")}</Link>
           <button className="button compact" type="button" onClick={exportForecast}><Download size={16} aria-hidden="true" />{t("Export forecast")}</button>
+          <Link className="button compact" href="/purchasing/">{t("Orders & Suppliers")}</Link>
         </div>
       </div>
       <div className={styles.heroFigure} key={selection}>
@@ -82,7 +82,7 @@ export function Forecast() {
       <div className={styles.control}>
         <span>{t("Forecast horizon")}</span>
         <div className="segmented" role="group" aria-label={t("Forecast horizon")}>
-          {[7, 14].map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{days} {t("days")}</button>)}
+          {([7, 14] as const).map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{days} {t("days")}</button>)}
         </div>
       </div>
       <label className={styles.control}>

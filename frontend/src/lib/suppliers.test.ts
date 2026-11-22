@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { mergeSupplierDirectory, saveSupplier, supplierError, type Supplier } from "./suppliers";
+
+const ingredients = [{ id: "fish", supplier: "Seafood Co", quantity: 5 }, { id: "butter", supplier: "Dairy Co", quantity: 2 }, { id: "other", supplier: "Unassigned", quantity: 0 }];
+const baseline = JSON.stringify(ingredients);
+const directory = mergeSupplierDirectory(undefined, ingredients);
+assert.equal(directory.length, 2);
+assert.equal(new Set(directory.map(item => item.id)).size, 2);
+const fish = directory.find(item => item.name === "Seafood Co")!;
+const inactive = { ...fish, active: false, email: "contact@example.com" };
+assert.equal(mergeSupplierDirectory([inactive], ingredients).find(item => item.id === fish.id)!.active, false, "migration must preserve status");
+assert.equal(mergeSupplierDirectory([inactive], ingredients).find(item => item.id === fish.id)!.email, "contact@example.com");
+const renamed = saveSupplier(directory, ingredients, { ...fish, name: " Fresh Fish Co " }, ["fish"]);
+assert.equal(renamed.ingredients[0].supplier, "Fresh Fish Co");
+assert.equal(renamed.ingredients[0].quantity, 5);
+assert.equal(renamed.ingredients[1].supplier, "Dairy Co");
+const fresh: Supplier = { ...fish, id: "new", name: "New Supplier" };
+const moved = saveSupplier(directory, ingredients, fresh, ["butter"]);
+assert.equal(moved.ingredients[1].supplier, "New Supplier", "assignment changes only selected ingredients");
+const unassigned = saveSupplier(directory, ingredients, fish, []);
+assert.equal(unassigned.ingredients[0].supplier, "Unassigned");
+assert.ok(supplierError({ ...fresh, name: "seafood co" }, directory));
+assert.ok(supplierError({ ...fresh, name: "Unassigned" }, directory));
+assert.ok(supplierError({ ...fresh, email: "not-an-email" }, directory));
+assert.equal(JSON.stringify(ingredients), baseline, "directory operations do not mutate stock input");
+assert.equal(directory[0].name, "Seafood Co", "rename does not mutate original directory");
+console.log("PASS: supplier migration, contacts/status preservation, rename, ingredient assignment, validation, input immutability");
