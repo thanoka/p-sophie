@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Languages, LockKeyhole, Mail, Moon, Sun, UtensilsCrossed } from "lucide-react";
 import { useLanguage } from "@/lib/language";
-import { useTheme } from "@/lib/theme";
+import { useTheme } from "@/lib/use-theme";
 import styles from "./login.module.css";
 
 export function Login() {

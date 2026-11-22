@@ -60,10 +60,6 @@ export function useLanguage() {
   if (!context) throw new Error("LanguageProvider is required");
   const locale = context.language === "th" ? "th-TH-u-ca-gregory" : "en-US";
   const t: Translate = (copy, ...values) => {
-<<<<<<< HEAD
-    const template = context.language === "th" && Object.hasOwn(dictionary, copy) ? dictionary[copy] : copy;
-    return interpolate(template, ...values);
-=======
     const key = copy.trim();
     let translated = Object.hasOwn(dictionary, copy) ? dictionary[copy] : Object.hasOwn(dictionary, key) ? copy.replace(key, () => dictionary[key]) : copy;
     if (context.language === "th" && translated === copy && !values.length) {
@@ -76,8 +72,7 @@ export function useLanguage() {
       }
     }
     const template = context.language === "th" ? translated : copy;
-    return values.length ? template.replace(/\{(\d+)\}/g, (token, digit) => String(values[Number(digit) - 1] ?? token)) : template;
->>>>>>> 66645b3be8435d5187da508efb39268bcf5312a4
+    return interpolate(template, ...values);
   };
   return {
     ...context, locale, t,
