@@ -4,8 +4,8 @@ import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type SelectHT
 import { ChevronDown, X, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 
-export function PageHeading({ title, description, actions, className = "" }: { title: string; description: string; actions?: ReactNode; className?: string }) {
-  return <div className={`page-heading ${className}`}>
+export function PageHeading({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
+  return <div className="page-heading">
     <div><h1>{title}</h1><p>{description}</p></div>
     {actions && <div className="page-actions">{actions}</div>}
   </div>;
@@ -77,8 +77,8 @@ export function useRevealRow(prefix: string, reveal: () => void) {
   }, [prefix]);
 }
 
-export function Modal({ title, description, children, onClose, className = "" }: {
-  title: string; description?: string; children: ReactNode; onClose: () => void; className?: string;
+export function Modal({ title, description, children, onClose }: {
+  title: string; description?: string; children: ReactNode; onClose: () => void;
 }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
@@ -90,7 +90,7 @@ export function Modal({ title, description, children, onClose, className = "" }:
     dialog?.querySelector<HTMLElement>("[data-modal-autofocus]")?.focus();
     return () => dialog?.close();
   }, []);
-  return <dialog ref={ref} className={`dialog ${className}`} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
+  return <dialog ref={ref} className="dialog" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
     onCancel={(event) => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="dialog-content">

@@ -79,12 +79,12 @@ export function PointOfSale() {
   }
 
   return <div className={styles.page}>
-    <PageHeading className="flow-added" title={t("POS sales")} description={t("Record or import sale lines and review net sales by day, menu item, and channel.")}
+    <PageHeading title={t("POS sales")} description={t("Record or import sale lines and review net sales by day, menu item, and channel.")}
       actions={<>
         <Link className="button" href="/"><ArrowLeft size={17} aria-hidden="true" />{t("Back to Home")}</Link>
         <button type="button" className="button primary" disabled={loading || !menu.size} onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />{t("Add sale line")}</button>
       </>} />
-    <Panel className="flow-added" title={t("Import POS CSV")} actions={<button type="button" className="button" onClick={downloadTemplate}>
+    <Panel title={t("Import POS CSV")} actions={<button type="button" className="button" onClick={downloadTemplate}>
       <Download size={16} aria-hidden="true" />{t("Download sample CSV")}</button>}>
       <div className="panel-form form-stack">
         <Field label={t("Upload POS CSV")} hint={t("Use a unique ID for each sale or refund line. Enter timestamps in store time and amounts in USD.")}>
@@ -102,7 +102,7 @@ export function PointOfSale() {
         </details>
       </div>
     </Panel>
-    <Panel className="flow-added" title={t("Daily sales")} description={t("{1} net units · {2} net sales", number(total(daily.map(row => row.units))), money(total(daily.map(row => row.net))))}
+    <Panel title={t("Daily sales")} description={t("{1} net units · {2} net sales", number(total(daily.map(row => row.units))), money(total(daily.map(row => row.net))))}
       actions={<button type="button" className="button" disabled={!daily.length} onClick={exportFeatures}><Download size={16} aria-hidden="true" />{t("Export POS features")}</button>}>
       {daily.length ? <TableScroll label={t("Daily POS sales")}><table>
         <thead><tr><th>{t("Date")}</th><th>{t("Menu item")}</th><th>{t("Channel")}</th><th className="numeric">{t("Net units")}</th><th className="numeric">{t("Net sales")}</th></tr></thead>
@@ -113,7 +113,7 @@ export function PointOfSale() {
       </table></TableScroll> : <Empty message={t("Add or import paid or refunded lines to see daily sales.")} />}
       {daily.length > dailyLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setDailyLimit(dailyLimit + pageSize)}>{t("Show more daily totals")}</button></div>}
     </Panel>
-    <Panel className="flow-added" title={t("Sale lines")} description={t("Refunds reduce net sales. Voided and cancelled lines stay in the log.")}>
+    <Panel title={t("Sale lines")} description={t("Refunds reduce net sales. Voided and cancelled lines stay in the log.")}>
       {log.length ? <TableScroll label={t("Recorded sale lines")}><table>
         <thead><tr><th>{t("ID")}</th><th>{t("Store time")}</th><th>{t("Menu item")}</th><th>{t("Channel")}</th><th className="numeric">{t("Qty")}</th><th className="numeric">{t("Unit price")}</th><th className="numeric">{t("Discount")}</th><th>{t("Promotion")}</th><th>{t("Status")}</th></tr></thead>
         <tbody>{log.slice(0, logLimit).map(line => <tr key={line.id}>
@@ -134,7 +134,7 @@ function SaleDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState("");
   const [lineId] = useState(() => `POS-${crypto.randomUUID().slice(0, 8)}`);
 
-  return <Modal className="flow-added" title={t("Add sale line")} description={t("Use a separate line ID for each sale or refund.")} onClose={onClose}>
+  return <Modal title={t("Add sale line")} description={t("Use a separate line ID for each sale or refund.")} onClose={onClose}>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       try {

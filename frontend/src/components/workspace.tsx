@@ -90,7 +90,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
       <nav aria-label={t("Workspace")}>
         {navigation.map(({ label, shortLabel, href, icon: Icon }) =>
           <Link key={href} href={href} aria-label={t(label)} aria-current={route?.href === href ? "page" : undefined}
-            className={href === "/" ? "home-tab" : href === "/pos/" ? "flow-added" : undefined}>
+            className={href === "/" ? "home-tab" : undefined}>
             <span className="nav-icon"><Icon size={20} strokeWidth={1.7} aria-hidden="true" /></span>
             <span className="nav-label-full">{t(label)}</span><span className="nav-label-short">{t(shortLabel)}</span>
           </Link>

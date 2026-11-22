@@ -70,7 +70,7 @@ export function Overview() {
             <option value={7}>{t("Last 7 days")}</option><option value={30}>{t("Last 30 days")}</option><option value={90}>{t("Last 90 days")}</option>
           </Select>
           <span className={styles.interval}>{formatRange(report.start, report.end)}</span>
-          <Link className="button primary compact flow-added" href="/pos/"><Receipt size={16} aria-hidden="true" />{t("POS sales")}</Link>
+          <Link className="button primary compact" href="/pos/"><Receipt size={16} aria-hidden="true" />{t("POS sales")}</Link>
         </div>
       </div>
       <div className={posHistory ? `${styles.heroFigure} flow-added` : styles.heroFigure} key={days}>
