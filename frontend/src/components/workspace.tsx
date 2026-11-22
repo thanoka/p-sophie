@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, ChartNoAxesCombined, CircleHelp, House, Languages, Monitor, Package, Search, Settings, ShoppingCart, Tag, Trash2, Utensils,
+  Bell, ChartNoAxesCombined, CircleHelp, House, Languages, Monitor, Moon, Sun, Package, Search, Settings, ShoppingCart, Tag, Trash2, Utensils,
 } from "lucide-react";
 import { campaignStatus, daysUntil, demo, number, restockQuantity } from "@/lib/demo";
 import { useDemo } from "./demo-provider";
 import { Badge, Empty, Modal } from "./ui";
 import { useLanguage, type Translate } from "@/lib/language";
+import { useTheme } from "@/lib/theme";
 
 const navigation = [
   { label: "Demand Forecast", shortLabel: "Forecast", href: "/forecast/", icon: ChartNoAxesCombined },
@@ -28,6 +29,7 @@ const WorkspaceActions = createContext<(modal: WorkspaceModal) => void>(() => {}
 
 export function WorkspaceTools() {
   const { language, t } = useLanguage();
+  const { theme, setTheme } = useTheme();
   const open = useContext(WorkspaceActions);
   return <div className="workspace-tools panel-form">
     <button type="button" className="button" onClick={() => open("search")}><Search size={17} />{t("Search workspace")}</button>
@@ -35,6 +37,11 @@ export function WorkspaceTools() {
     <button type="button" className="button" onClick={() => open("help")}><CircleHelp size={17} />{t("Help & guide")}</button>
     <button type="button" className="button" aria-haspopup="dialog" onClick={() => open("language")}>
       <Languages size={17} aria-hidden="true" /><span>{t("App language")}<small className="language-current" lang={language}>{language === "en" ? "English" : "ไทย"}</small></span>
+    </button>
+    <button type="button" className="button theme-toggle" role="switch" aria-checked={theme === "dark"} aria-label={t("Dark mode")} title={t(theme === "dark" ? "Dark mode" : "Light mode")} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+      {theme === "dark" ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
+      <span>{t("Theme")}</span>
+      <span className="theme-switch" aria-hidden="true"><span /></span>
     </button>
   </div>;
 }
@@ -146,7 +153,7 @@ export function makeAlerts(state: ReturnType<typeof useDemo>["state"], t: Transl
       const ingredient = state.ingredients.find(item => item.id === batch.ingredientId);
       if (!ingredient) return [];
       const days = daysUntil(batch.expiry);
-      const when = days < 0 ? t("Expired") : days === 0 ? t("Expires today") : t("Expires in {1} {2}", days, days === 1 ? "day" : "days");
+      const when = days < 0 ? t("Expired") : days === 0 ? t("Expires today") : t("Expires in {1} {2}", days, t(days === 1 ? "day" : "days"));
       return [{
         id: batch.id, title: ingredient.name, detail: `${number(batch.quantity, 2)} ${t(ingredient.unit)} · ${when}`,
         href: `/inventory/#stock-${ingredient.id}`, category: days <= 1 ? "Urgent" : "Expiry", tone: days <= 1 ? "red" as const : "info" as const,

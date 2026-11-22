@@ -33,7 +33,7 @@
   padding: 13px 15px;
   border: 1px solid var(--accent-line);
   border-radius: var(--panel-radius);
-  background: #ffffffc9;
+  background: var(--surface);
   animation: rise .36s ease-out both;
 }
 

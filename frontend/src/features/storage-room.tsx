@@ -99,7 +99,7 @@ export function StorageRoom({ zone, onZone, onOpenBatch }: {
       <div className={styles.roomTools}>
         <div className={styles.capacity}>
           <progress max={100} value={Math.min(100, occupancy)} className={occupancy >= 85 ? "near-limit" : ""} aria-label={t("{1} used and reserved capacity", t(room.name))} />
-          <small>{number(used, 2)} {t("m² used")}{reserved > 0 && t(" + {1} m² reserved", number(reserved, 2))} / {number(capacity, 2)} m²</small>
+          <small>{number(used, 2)} {t("m² used")}{reserved > 0 && t(" + {1} m² reserved", number(reserved, 2))} / {number(capacity, 2)} {t("m²")}</small>
         </div>
         <button type="button" className="icon-button outline" aria-label={t("Download storage room CSV")} title={t("Download storage room CSV")} onClick={exportRoom}><Download size={17} /></button>
       </div>
