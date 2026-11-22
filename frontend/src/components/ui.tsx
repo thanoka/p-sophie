@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type SelectHTMLAttributes } from "react";
 import { ChevronDown, X, type LucideIcon } from "lucide-react";
+import { useLanguage } from "@/lib/language";
 
 export function PageHeading({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
   return <div className="page-heading">
@@ -79,6 +80,7 @@ export function useRevealRow(prefix: string, reveal: () => void) {
 export function Modal({ title, description, children, onClose }: {
   title: string; description?: string; children: ReactNode; onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -94,7 +96,7 @@ export function Modal({ title, description, children, onClose }: {
     <div className="dialog-content">
       <div className="dialog-heading">
         <div><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div>
-        <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={20} /></button>
+        <button type="button" className="icon-button" aria-label={t("Close dialog")} onClick={onClose}><X size={20} /></button>
       </div>
       {children}
     </div>
