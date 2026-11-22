@@ -1,0 +1,58 @@
+.editor { min-width: 0; }
+.editIcon { width: 34px; height: 34px; justify-content: center; padding: 0; }
+.editPopover { position: fixed; margin: 0; width: 330px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 12px 40px #17345130; white-space: normal; }
+.popoverHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.popoverHeading strong { font-size: .95rem; }
+.popoverForm { display: grid; gap: 12px; }
+.popoverForm small { color: var(--muted); }
+.popoverForm label { display: grid; gap: 7px; font-size: .85rem; }
+.popoverForm input[type="number"], .popoverForm textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--text); padding: 9px; }
+.popoverForm textarea { resize: vertical; }
+.popoverForm .cancelOption { display: flex; align-items: center; gap: 7px; }
+.popoverForm .toolbar { justify-content: flex-end; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toolbar label { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.editor > .toolbar, .selection { padding: 0 var(--panel-inset, 12px); }
+.selection { margin: 10px 0 12px; color: var(--muted); font-size: .78rem; }
+.quantity { display: flex; align-items: center; gap: 6px; }
+.quantity input { width: 90px; padding: 7px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+.quantity input:disabled { background: var(--field); color: var(--subtle); }
+.quantity input[aria-invalid="true"] { border-color: var(--red); }
+.selectedRow { background: var(--accent-tint); }
+.rowActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.error { color: var(--red); font-size: .8rem; white-space: normal; max-width: 250px; }
+.warning { color: var(--muted); font-size: .75rem; white-space: normal; max-width: 250px; margin: 5px 0 0; }
+.rejected { display: grid; gap: 6px; max-width: 230px; margin-top: 7px; white-space: normal; overflow-wrap: anywhere; font-size: .8rem; }
+.rejected button { justify-self: start; }
+.footer { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px var(--panel-inset, 12px); }
+.footer small, .footer details { width: 100%; color: var(--muted); font-size: .8rem; }
+.dialogForm, .note { display: grid; gap: 12px; }
+.dialogForm label, .note { display: grid; gap: 7px; font-size: .9rem; }
+.dialogForm textarea, .note textarea { width: 100%; padding: 9px; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
+.dialogForm small { color: var(--muted); }
+.demo { padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-raised); color: var(--muted); }
+.order > p { margin-bottom: 13px; }
+.order section { margin: 14px 0; }
+.order h3 { font-size: .95rem; margin-bottom: 7px; }
+.order td:first-child { white-space: normal; min-width: 150px; }
+.order small { color: var(--muted); }
+.chatActions { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.chatActions p, .chatActions small { font-size: 11px; color: var(--muted); }
+.chatActions details { font-size: 11px; overflow-wrap: anywhere; }
+.explanation { padding: 0 var(--panel-inset) var(--panel-inset); color: var(--muted); font-size: .8rem; }
+.explanation summary { cursor: pointer; color: var(--accent-ink); }
+.explanation p { margin-top: 8px; max-width: 850px; }
+.editor th { white-space: normal; line-height: 1.4; }
+
+:global(html[data-theme="dark"]) .editPopover { box-shadow: var(--floating-shadow); }
+:global(html[data-theme="dark"]) :is(.popoverForm, .dialogForm, .note) :is(input[type="number"], textarea) {
+  border-color: var(--control-line);
+  background: var(--field);
+  color: var(--text);
+}
+:global(html[data-theme="dark"]) .editor tbody tr.selectedRow > td { background: var(--selected-fill); }
+:global(html[data-theme="dark"]) .warning { color: var(--amber); }
+:global(html[data-theme="dark"]) .demo { border-color: var(--amber-line); background: var(--amber-tint); color: var(--amber); }
+:global(html[data-theme="dark"]) .chatActions { border-color: var(--line); }
+:global(html[data-theme="dark"]) .chatActions p, :global(html[data-theme="dark"]) .chatActions small { color: var(--muted); }
+:global(html[data-theme="dark"]) .explanation [role="alert"] { color: var(--red); }

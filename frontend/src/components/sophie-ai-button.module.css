@@ -1,0 +1,88 @@
+.button {
+  --button-inset: 20px;
+  --button-size: 64px;
+  --button-expanded-width: 184px;
+  position: fixed;
+  z-index: 5;
+  right: env(safe-area-inset-right, 0px);
+  bottom: calc(var(--footer-height) + env(safe-area-inset-bottom) + 18px);
+  width: var(--button-size);
+  height: var(--button-size);
+  transform: translateX(20px);
+  opacity: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: linear-gradient(110deg, var(--accent-tint), var(--surface));
+  color: var(--accent-ink);
+  box-shadow: 0 5px 20px #5535a52b;
+  transition: width 240ms ease, right 240ms ease, transform 240ms ease, box-shadow 240ms ease;
+}
+
+.avatar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+}
+
+.avatar img { display: block; object-fit: contain; }
+
+.label {
+  position: absolute;
+  inset: 0 62px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 16px;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.button:is(:focus-visible, [aria-expanded="true"]) {
+  width: var(--button-expanded-width);
+  right: max(var(--button-inset), env(safe-area-inset-right, 0px));
+  transform: translateX(0);
+  box-shadow: 0 7px 24px #5535a53d;
+}
+
+.button:is(:focus-visible, [aria-expanded="true"]) .label { opacity: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    width: var(--button-expanded-width);
+    right: max(var(--button-inset), env(safe-area-inset-right, 0px));
+    transform: translateX(0);
+    box-shadow: 0 7px 24px #5535a53d;
+  }
+  .button:hover .label { opacity: 1; }
+}
+
+:global(html[data-theme="dark"]) .button {
+  border-color: var(--accent-line);
+  background: linear-gradient(110deg, var(--sophie-tint), var(--surface));
+  color: var(--accent-ink);
+  box-shadow: var(--floating-shadow);
+}
+:global(html[data-theme="dark"]) .button:hover { border-color: var(--sophie-accent); }
+:global(html[data-theme="dark"]) .avatar img { filter: var(--sophie-avatar-filter); }
+
+@media (max-width: 600px) {
+  .button { --button-inset: 12px; right: max(var(--button-inset), env(safe-area-inset-right, 0px)); }
+  :global(html[data-theme="dark"]) .button { --button-size: 48px; --button-expanded-width: 160px; }
+  :global(html[data-theme="dark"]) .avatar { width: 46px; height: 46px; }
+  :global(html[data-theme="dark"]) .avatar img { width: 32px; height: 32px; }
+  :global(html[data-theme="dark"]) .label { inset-inline-end: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button, .label { transition: none; }
+}

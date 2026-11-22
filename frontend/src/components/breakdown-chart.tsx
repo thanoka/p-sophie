@@ -3,8 +3,8 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { money, number } from "@/lib/demo";
 
-export function BreakdownChart({ data, label, series, currency = false }: {
-  data: { name: string; value: number }[]; label: string; series: string; currency?: boolean;
+export function BreakdownChart({ data, label, series, currency = false, accent = "var(--chart-series)" }: {
+  data: { name: string; value: number }[]; label: string; series: string; currency?: boolean; accent?: string;
 }) {
   const format = currency ? money : number;
   return <div className="chart-shell breakdown-chart" role="group" aria-label={label} style={{ height: Math.max(176, 38 + data.length * 32) }}>
@@ -17,7 +17,7 @@ export function BreakdownChart({ data, label, series, currency = false }: {
         <Tooltip formatter={value => typeof value === "number" ? format(value) : value} cursor={{ fill: "var(--accent-tint)" }}
           contentStyle={{ background: "var(--surface)", border: "1px solid var(--line-strong)", borderRadius: 9, color: "var(--text)" }}
           itemStyle={{ color: "var(--accent-ink)" }} labelStyle={{ color: "var(--text)" }} />
-        <Bar dataKey="value" name={series} fill="var(--chart-series)" maxBarSize={16} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+        <Bar dataKey="value" name={series} fill={accent} maxBarSize={16} radius={[0, 4, 4, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   </div>;

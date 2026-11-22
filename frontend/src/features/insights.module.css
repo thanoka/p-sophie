@@ -7,7 +7,7 @@
   align-items: center;
   gap: clamp(12px, 3vw, 34px);
   padding: clamp(15px, 2.65vw, 28px);
-  border: 1px solid var(--accent-line);
+  border: 1px solid var(--heading-line);
   border-radius: var(--panel-radius);
   background: var(--intro-surface);
   animation: rise .42s ease-out both;
@@ -31,9 +31,9 @@
   min-width: 0;
   gap: 8px;
   padding: 13px 15px;
-  border: 1px solid var(--accent-line);
+  border: 1px solid var(--heading-line);
   border-radius: var(--panel-radius);
-  background: #ffffffc9;
+  background: var(--figure-fill);
   animation: rise .36s ease-out both;
 }
 
@@ -42,6 +42,10 @@
 .figureValue { display: block; color: var(--accent-ink); font-size: clamp(1.8rem, 3.45vw, 2.9rem); font-weight: 750; line-height: 1.1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .figureIcon { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border: 1px solid var(--accent-line); border-radius: 8px; background: var(--accent-tint); color: var(--accent); }
 .figureNote { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .82rem; }
+
+:global(html[data-theme="dark"]) .figureValue { font-weight: 760; }
+:global(html[data-theme="dark"]) .interval { color: var(--muted); }
+:global(html[data-theme="dark"]) .rankedUnits { color: var(--text); }
 
 .miniBars {
   display: flex;
@@ -56,7 +60,7 @@
   flex: 1 1 0;
   min-width: 0;
   border-radius: 3px 3px 1px 1px;
-  background: linear-gradient(#8ccaff, #3382c5);
+  background: var(--mini-bar-fill);
   transform-origin: bottom;
   animation: grow-up .44s ease-out both;
 }

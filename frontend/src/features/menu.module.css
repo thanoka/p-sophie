@@ -24,7 +24,7 @@
 .card:hover .cardFooter > span:last-child { text-decoration: underline; }
 .dishDetail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--layout-gap); max-width: 1080px; margin-inline: auto; }
 .backLink { justify-self: start; }
-.detailHeader { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); overflow: hidden; border: 1px solid var(--accent-line); border-radius: var(--panel-radius); background: var(--intro-surface); }
+.detailHeader { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); overflow: hidden; border: 1px solid var(--heading-line); border-radius: var(--panel-radius); background: var(--intro-surface); }
 .detailIntro { display: grid; align-content: center; justify-items: start; gap: 13px; padding: clamp(16px, 3vw, 32px); }
 .detailIntro h1 { font: 600 clamp(1.8rem, 3.7vw, 3rem)/1.12 var(--display); letter-spacing: -.035em; overflow-wrap: anywhere; }
 .detailIntro h1:focus { outline: none; }
@@ -61,6 +61,12 @@
 .bomCost, .editLineCost { font-variant-numeric: tabular-nums; text-align: right; }
 .bomTotal { display: flex; justify-content: space-between; align-items: baseline; gap: 7px; padding-top: 7px; color: var(--muted); font-size: .77rem; }
 .bomTotal strong { color: var(--accent-ink); white-space: nowrap; }
+
+:global(html[data-theme="dark"]) .card:hover { border-color: var(--control-line); box-shadow: none; }
+:global(html[data-theme="dark"]) .card:focus-visible { outline-offset: -3px; }
+:global(html[data-theme="dark"]) .photoPlaceholder { background: var(--field); color: var(--muted); }
+:global(html[data-theme="dark"]) .category { border-color: var(--line-strong); color: var(--text); }
+:global(html[data-theme="dark"]) :is(.cardTitle strong, .detailStats dd, .bomTotal strong) { color: var(--text); font-weight: 750; }
 .ingredientPicker { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; margin-bottom: 8px; }
 .ingredientPicker button { min-height: 39px; white-space: nowrap; }
 .editRecipeLine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(73px, 105px) auto 38px; align-items: end; gap: 9px; padding: 8px 0; border-top: 1px solid var(--line); }

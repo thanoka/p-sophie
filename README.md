@@ -2,6 +2,10 @@
 
 StockSophie is a Next.js and TypeScript demo for a steakhouse manager. Home shows sales, category, and waste charts. Storage offers rack and table views. The separate Waste Report tracks discarded stock. The menu includes meal photography, recipe editing, and pricing tools.
 
+Orders & Suppliers (`/purchasing/`) contains shared Forecast/BOM/Inventory purchase recommendations, an editable supplier directory, and demo purchase documents. Forecast links to Orders & Suppliers instead of duplicating its table. The interface and exported PDF documents support English and Thai.
+
+Supplier contacts and ingredient assignments are saved with the existing browser demo data. Purchase selections, rejection reasons, and generated demo documents remain session-only. No orders are sent to suppliers and no real purchase orders are created.
+
 ## Run locally
 
 Use Node.js 20.9 or newer.
@@ -13,6 +17,29 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Run `npm run typecheck` for TypeScript checks or `npm run build` for a static production export in `frontend/out/`.
+
+## Purchase PDF export
+
+Open an issued document under **Orders & Suppliers → Documents → View / download**,
+then choose **Download PDF**. The app creates an A4 PDF directly in the browser,
+using the immutable document snapshot and current app language. It embeds local
+Noto Sans Thai fonts, repeats table headers across pages, and includes the
+document ID, issue time in Asia/Bangkok, supplier groups, quantities, costs,
+warnings, total and note. No document data is sent to a PDF service.
+
+The export button shows progress, prevents duplicate clicks, and allows retry
+after font loading or PDF generation errors. The PDF library is loaded only when
+exporting. Font sources and redistribution terms are in `frontend/public/fonts/`.
+
+Run `npm run test:pdf` from `frontend/` to generate English, Thai and 100-line
+regression PDFs under `tmp/pdfs/` for visual review. Run `npm run build` before
+deploying `frontend/out/`, including its `fonts/` and `_next/` directories at the
+domain root. The PDF fonts are served by the same host as the application.
+
+Account authentication and database integration are deferred. Documents are still
+demo snapshots kept in the current session; download PDFs before reloading. This
+static export does not create real supplier orders or provide a production account
+system.
 
 ## Project structure
 

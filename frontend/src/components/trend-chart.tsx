@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { dateLabel, money, number } from "@/lib/demo";
+import { money, number } from "@/lib/demo";
+import { useLanguage } from "@/lib/language";
 
 export type TrendPoint = {
   date: string;
@@ -13,6 +14,7 @@ export type TrendPoint = {
 export function TrendChart({ points, label, primary, secondary, currency = false, forecastFrom, accent = "var(--chart-series)" }: {
   points: TrendPoint[]; label: string; primary: string; secondary?: string; currency?: boolean; forecastFrom?: string; accent?: string;
 }) {
+  const { formatDate } = useLanguage();
   const gradient = useId().replace(/[^\w-]/g, "");
   const format = currency ? money : number;
   const tick = (value: number) => {
@@ -30,11 +32,11 @@ export function TrendChart({ points, label, primary, secondary, currency = false
         <CartesianGrid stroke="var(--line)" vertical={false} strokeDasharray="3 5" />
         {forecastFrom && <ReferenceArea x1={forecastFrom} x2={points.at(-1)?.date} fill="var(--green-tint)" fillOpacity={.85} stroke="none" />}
         {forecastFrom && <ReferenceLine x={forecastFrom} stroke="var(--chart-forecast)" strokeDasharray="3 5" />}
-        <XAxis dataKey="date" tickFormatter={value => dateLabel(String(value))} tick={{ fill: "var(--subtle)", fontSize: 12 }}
+        <XAxis dataKey="date" tickFormatter={value => formatDate(String(value))} tick={{ fill: "var(--subtle)", fontSize: 12 }}
           minTickGap={26} tickLine={false} axisLine={false} tickMargin={12} padding={{ left: 4, right: 3 }} />
         <YAxis tickFormatter={tick} tick={{ fill: "var(--subtle)", fontSize: 12 }} tickLine={false} axisLine={false} tickMargin={8} width={52} allowDecimals={false} />
         <Tooltip
-          labelFormatter={value => dateLabel(String(value), true)}
+          labelFormatter={value => formatDate(String(value), true)}
           formatter={value => typeof value === "number" ? format(value) : value}
           isAnimationActive={false}
           contentStyle={{ background: "var(--surface)", border: "1px solid var(--line-strong)", borderRadius: 10, color: "var(--text)", padding: "9px 12px" }}

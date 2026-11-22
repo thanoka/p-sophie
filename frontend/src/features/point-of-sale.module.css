@@ -1,0 +1,56 @@
+.headlineTotal, .saleTotal { display: none; }
+
+:global(html[data-theme="dark"]) .page :global(.page-actions) {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: stretch;
+}
+
+:global(html[data-theme="dark"]) .headlineTotal, :global(html[data-theme="dark"]) .saleTotal {
+  display: grid;
+  align-content: center;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.25;
+}
+
+:global(html[data-theme="dark"]) .headlineTotal { grid-column: 1 / -1; text-align: end; }
+:global(html[data-theme="dark"]) :is(.headlineTotal strong, .saleTotal output) {
+  color: var(--text);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-theme="dark"]) .saleActions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  align-items: center;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+:global(html[data-theme="dark"]) .saleTotal { flex: 1 1 125px; margin-inline-end: auto; }
+:global(html[data-theme="dark"]) .saleTotal output { font-size: 1.4rem; }
+:global(html[data-theme="dark"]) .saleForm > :global(.field-grid.three) { align-items: end; }
+:global(html[data-theme="dark"]) .saleStatus[data-sale-status="paid"] :global(.badge) {
+  color: var(--green);
+  border-color: var(--green-line);
+  background: var(--green-tint);
+}
+:global(html[data-theme="dark"]) .saleStatus[data-sale-status="refunded"] :global(.badge) {
+  color: var(--amber);
+  border-color: var(--amber-line);
+  background: var(--amber-tint);
+}
+
+@media (max-width: 540px) {
+  :global(html[data-theme="dark"]) .page :global(.page-actions) { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :global(html[data-theme="dark"]) .saleForm > :global(.field-grid):first-child { grid-template-columns: minmax(0, 1fr); }
+  :global(html[data-theme="dark"]) .headlineTotal { text-align: start; border-top: 1px solid var(--line); padding-top: 10px; }
+  :global(html[data-theme="dark"]) .saleActions { margin-inline: -10px; padding: 8px 10px 4px; }
+  :global(html[data-theme="dark"]) .saleTotal { flex-basis: 100%; grid-template-columns: 1fr auto; align-items: baseline; }
+  :global(html[data-theme="dark"]) .saleActions :global(.button) { flex: 1 1 105px; }
+}
