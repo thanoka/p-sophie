@@ -327,3 +327,45 @@ progress.near-limit::-moz-progress-bar { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --base: #0c1725;
+  --bar: #101e2e;
+  --surface: #142437;
+  --surface-raised: #1b3047;
+  --field: #102034;
+  --line: #2b4159;
+  --line-strong: #405c79;
+  --text: #e7f0fa;
+  --muted: #bdcde0;
+  --subtle: #a1b6cf;
+  --accent: #78bcff;
+  --accent-ink: #a8d5ff;
+  --accent-tint: #193650;
+  --accent-soft: #244967;
+  --accent-line: #416b92;
+  --green: #82dbb7;
+  --green-line: #326451;
+  --green-tint: #183c32;
+  --red: #ff9eb0;
+  --red-line: #7c4051;
+  --red-tint: #422737;
+  --chart-series: #78bcff;
+  --chart-comparison: #a1b6cf;
+  --chart-forecast: #82dbb7;
+  --chart-waste: #b4adff;
+  --panel-shadow: 0 3px 12px #00000030;
+  --intro-surface: radial-gradient(ellipse at 100% 0, #244967, transparent 71%), linear-gradient(115deg, var(--surface), var(--accent-tint));
+}
+:root[data-theme="dark"] body { background: linear-gradient(180deg, #142b44, var(--base) 260px); }
+:root[data-theme="dark"] .table-scroll tbody tr:nth-child(even) td { background: var(--field); }
+:root[data-theme="dark"] .button.primary,
+:root[data-theme="dark"] .button.primary:hover:not(:disabled) { color: var(--base); }
+.workspace-tools .theme-toggle { gap: 6px; padding-inline: 10px; }
+.theme-toggle > span:first-of-type { flex: 1; min-width: 0; text-align: left; white-space: nowrap; }
+.theme-switch { display: inline-flex; flex-shrink: 0; align-items: center; width: 34px; height: 20px; margin-left: auto; padding: 3px; border-radius: 20px; background: var(--line-strong); }
+.theme-switch > span { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: transform .15s ease; }
+.theme-toggle[aria-checked="true"] .theme-switch { background: var(--accent); }
+.theme-toggle[aria-checked="true"] .theme-switch > span { transform: translateX(14px); }
+@media (prefers-reduced-motion: reduce) { .theme-switch > span { transition: none; } }
+html[lang="th"] { --display: var(--sans); }
