@@ -3,9 +3,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { dateLabel, rangeLabel } from "./demo";
 import thai from "./thai.json";
+import { interpolate, type Translate, type TranslationMessage } from "./translation";
 
 type Language = "en" | "th";
-export type Translate = (copy: string, ...values: (string | number)[]) => string;
+export type { Translate } from "./translation";
 const dictionary: Readonly<Record<string, string>> = thai;
 const preferenceKey = "stocksophie-language";
 const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => void } | null>(null);
@@ -51,10 +52,11 @@ export function useLanguage() {
   const locale = context.language === "th" ? "th-TH-u-ca-gregory" : "en-US";
   const t: Translate = (copy, ...values) => {
     const template = context.language === "th" && Object.hasOwn(dictionary, copy) ? dictionary[copy] : copy;
-    return values.length ? template.replace(/\{(\d+)\}/g, (token, digit) => String(values[Number(digit) - 1] ?? token)) : template;
+    return interpolate(template, ...values);
   };
   return {
     ...context, locale, t,
+    formatMessage: (message: TranslationMessage) => t(...message),
     formatDate: (date: string, year = false) => dateLabel(date, year, locale),
     formatRange: (from: string, to: string) => rangeLabel(from, to, locale),
   };

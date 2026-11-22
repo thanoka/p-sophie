@@ -9,6 +9,7 @@ import {
 import { campaignStatus, daysUntil, demo, number, restockQuantity } from "@/lib/demo";
 import { useDemo } from "./demo-provider";
 import { Badge, Empty, Modal } from "./ui";
+import { WorkspaceAppearance } from "./workspace-appearance";
 import { useLanguage, type Translate } from "@/lib/language";
 
 const navigation = [
@@ -36,6 +37,7 @@ export function WorkspaceTools() {
     <button type="button" className="button" aria-haspopup="dialog" onClick={() => open("language")}>
       <Languages size={17} aria-hidden="true" /><span>{t("App language")}<small className="language-current" lang={language}>{language === "en" ? "English" : "ไทย"}</small></span>
     </button>
+    <WorkspaceAppearance />
   </div>;
 }
 
@@ -146,7 +148,7 @@ export function makeAlerts(state: ReturnType<typeof useDemo>["state"], t: Transl
       const ingredient = state.ingredients.find(item => item.id === batch.ingredientId);
       if (!ingredient) return [];
       const days = daysUntil(batch.expiry);
-      const when = days < 0 ? t("Expired") : days === 0 ? t("Expires today") : t("Expires in {1} {2}", days, days === 1 ? "day" : "days");
+      const when = days < 0 ? t("Expired") : days === 0 ? t("Expires today") : t("Expires in {1} {2}", days, t(days === 1 ? "day" : "days"));
       return [{
         id: batch.id, title: ingredient.name, detail: `${number(batch.quantity, 2)} ${t(ingredient.unit)} · ${when}`,
         href: `/inventory/#stock-${ingredient.id}`, category: days <= 1 ? "Urgent" : "Expiry", tone: days <= 1 ? "red" as const : "info" as const,

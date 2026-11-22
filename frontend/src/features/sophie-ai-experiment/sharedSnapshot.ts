@@ -19,12 +19,12 @@ export function buildWorkspaceSnapshot(state: WorkspaceInput, horizon: SharedHor
   const byIngredient = new Map(state.ingredients.map(item => [item.id, item]));
   const forecastMenuIds = new Set(forecast.items.map(item => item.menuId));
   const missingMenus = forecast.kind === "pos" ? state.menu.filter(item => !forecastMenuIds.has(item.id)) : [];
-  const notes: string[] = [];
+  const notes: NonNullable<Snapshot["notes"]> = [];
   if (state.orders?.some(order => order.status === "Approved")) {
-    notes.push("Some demo replenishments are not received. They are excluded from shortages because receipt dates are unconfirmed.");
+    notes.push(["Some demo replenishments are not received. They are excluded from shortages because receipt dates are unconfirmed."]);
   }
   if (missingMenus.length) {
-    notes.push(`The POS forecast does not cover ${missingMenus.length} workspace menu item(s).`);
+    notes.push(["The POS forecast does not cover {1} workspace menu item(s).", missingMenus.length]);
   }
   return {
     asOf: fixture.asOf,

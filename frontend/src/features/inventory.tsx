@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Package, Search, Table2, Warehouse } from "lucide-react";
+import { CalendarDays, Download, Package, Search, Table2, Warehouse } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll, useRevealRow } from "@/components/ui";
 import { addDays, daysUntil, downloadCsv, incomingSpace, isDate, localDate, money, number, onHand, restockQuantity, storageUsed, zones, type Ingredient, type Order, type Zone } from "@/lib/demo";
 import { StorageRoom } from "./storage-room";
+import { DailyStock } from "./daily-stock";
 import { WasteDialog } from "./waste-dialog";
 import { useLanguage } from "@/lib/language";
+import { supplierDisplayName } from "@/lib/suppliers";
 
 type Tab = "Stock" | "Replenishments";
 type InventoryDialog = { type: "stock"; ingredient: Ingredient; batchId?: string } | { type: "order"; ingredient: Ingredient } | { type: "receive"; order: Order } | { type: "waste"; batchId?: string };
@@ -15,7 +17,7 @@ type InventoryDialog = { type: "stock"; ingredient: Ingredient; batchId?: string
 export function Inventory() {
   const { formatDate, t } = useLanguage();
   const { state, update, notify } = useDemo();
-  const [mode, setMode] = useState<"rack" | "table">("rack");
+  const [mode, setMode] = useState<"rack" | "table" | "daily">("rack");
   const [rackZone, setRackZone] = useState<Zone>("Dry");
   const [tab, setTab] = useState<Tab>("Stock");
   const [query, setQuery] = useState("");
@@ -39,6 +41,7 @@ export function Inventory() {
   );
 
   useRevealRow("stock-", () => { setMode("table"); setTab("Stock"); setQuery(""); setZone("all"); setFilter("all"); });
+  useRevealRow("daily-stock", () => setMode("daily"));
 
   function exportStock() {
     if (tab === "Replenishments") {
@@ -56,9 +59,11 @@ export function Inventory() {
       <div className="segmented inventory-view-toggle" role="group" aria-label={t("Storage view")}>
         <button type="button" aria-pressed={mode === "rack"} onClick={() => setMode("rack")}><Warehouse size={16} aria-hidden="true" />{t("Rack")}</button>
         <button type="button" aria-pressed={mode === "table"} onClick={() => setMode("table")}><Table2 size={16} aria-hidden="true" />{t("Table")}</button>
+        <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}><CalendarDays size={16} aria-hidden="true" />{t("Daily stock")}</button>
       </div>
     } />
     {mode === "rack" ? <StorageRoom zone={rackZone} onZone={setRackZone} onOpenBatch={({ batch, ingredient }) => setDialog({ type: "stock", ingredient, batchId: batch.id })} /> :
+    mode === "daily" ? <DailyStock /> :
     <div id="inventory-activity" className="inventory-table-view" role="region" tabIndex={0} aria-label={t("Stock and replenishments")}><Panel title={t("Stock and replenishments")} actions={<button type="button" className="icon-button outline" title={t("Download inventory CSV")} aria-label={t("Download inventory CSV")} onClick={exportStock}><Download size={17} /></button>}>
       <div className="filter-bar panel-filters">
         <div className="segmented" aria-label={t("Inventory view")}>{(["Stock", "Replenishments"] as Tab[]).map(value => <button type="button" key={value} aria-pressed={value === tab} onClick={() => setTab(value)}>{t(value)}</button>)}</div>
@@ -75,7 +80,7 @@ export function Inventory() {
             <td><button type="button" className="table-link text-button" onClick={() => setDialog({ type: "stock", ingredient })}>{ingredient.name}</button></td>
             <td>{t(ingredient.zone)}</td><td className="numeric">{number(quantity, 2)} {t(ingredient.unit)}</td>
             <td>{nextExpiry ? <Badge tone={daysUntil(nextExpiry) <= 1 ? "red" : daysUntil(nextExpiry) <= 2 ? "info" : "neutral"}>{daysUntil(nextExpiry) < 0 ? t("Expired") : formatDate(nextExpiry)}</Badge> : "—"}</td>
-            <td><span className="stacked-data"><strong>{ingredient.supplier}</strong><small>{ingredient.leadDays}{t("-day lead time")}</small></span></td>
+            <td><span className="stacked-data"><strong>{supplierDisplayName(ingredient.supplier, t)}</strong><small>{ingredient.leadDays}{t("-day lead time")}</small></span></td>
             <td className="row-action">{order > 0 ? <button type="button" className="button compact" onClick={() => setDialog({ type: "order", ingredient })} aria-label={t("Replenish {1}", ingredient.name)}>{t("Replenish")}</button> :
               pending ? <Badge tone="green">{t("On order")}</Badge> : <button type="button" className="button compact" onClick={() => setDialog({ type: "stock", ingredient })} aria-label={t("View {1} batches", ingredient.name)}>{t("Batches")}</button>}</td>
           </tr>)}</tbody>
@@ -84,7 +89,7 @@ export function Inventory() {
       {tab === "Replenishments" && (state.orders.length ? <TableScroll label={t("Replenishment orders table")}><table>
         <thead><tr><th>{t("Order")}</th><th>{t("Ingredient")}</th><th className="numeric">{t("Quantity")}</th><th>{t("Status")}</th><th><span className="sr-only">{t("Actions")}</span></th></tr></thead>
         <tbody>{state.orders.map(order => { const ingredient = findIngredient(order.ingredientId); return <tr key={order.id}>
-          <td>{order.id}</td><td><span className="stacked-data"><strong>{ingredient.name}</strong><small>{ingredient.supplier}</small></span></td><td className="numeric">{number(order.quantity, 2)} {t(ingredient.unit)}</td>
+          <td>{order.id}</td><td><span className="stacked-data"><strong>{ingredient.name}</strong><small>{supplierDisplayName(ingredient.supplier, t)}</small></span></td><td className="numeric">{number(order.quantity, 2)} {t(ingredient.unit)}</td>
           <td><Badge tone={order.status === "Received" ? "green" : order.status === "Approved" ? "info" : "neutral"}>{t(order.status)}</Badge></td>
           <td className="row-action">{order.status === "Approved" && <div className="row-buttons"><button type="button" className="button compact" onClick={() => {
             update(previous => ({ ...previous, orders: previous.orders.map(row => row.id === order.id ? { ...row, status: "Cancelled" } : row) }));
@@ -93,7 +98,7 @@ export function Inventory() {
         </tr>; })}</tbody>
       </table></TableScroll> : <Empty message={t("Approved replenishments will appear here. Open Stock to review reorder suggestions.")} />)}
     </Panel></div>}
-    {dialog?.type === "stock" && <Modal title={dialog.ingredient.name} description={t("{1} · {2} storage", dialog.ingredient.supplier, t(dialog.ingredient.zone))} onClose={close}>
+    {dialog?.type === "stock" && <Modal title={dialog.ingredient.name} description={t("{1} · {2} storage", supplierDisplayName(dialog.ingredient.supplier, t), t(dialog.ingredient.zone))} onClose={close}>
       <ul className="dialog-list audit-list">{state.batches.filter(batch => batch.ingredientId === dialog.ingredient.id && (!dialog.batchId || batch.id === dialog.batchId)).sort((a, b) => a.expiry.localeCompare(b.expiry)).map(batch => <li key={batch.id}>
         <strong>{batch.id}</strong><span>{number(batch.quantity, 2)} {t(dialog.ingredient.unit)} {t("· Expires")} {formatDate(batch.expiry, true)}{batch.receivedOn && ` ${t("· Received {1}", formatDate(batch.receivedOn, true))}`}</span>
         {batch.quantity > 0 && <button type="button" className="button compact" onClick={() => setDialog({ type: "waste", batchId: batch.id })}>{t("Log waste from batch")}</button>}
@@ -123,14 +128,14 @@ function OrderDialog({ ingredient, order, onClose, onSaved }: { ingredient: Ingr
   const fits = space <= capacity + 1e-8;
   const validReceipt = isDate(receivedOn) && receivedOn <= today && isDate(expiry) && expiry >= receivedOn;
   const valid = quantity !== "" && Number.isFinite(units) && units >= ingredient.minimumOrder && fits && (!order || validReceipt);
-  return <Modal title={order ? t("Receive {1}", ingredient.name) : t("Replenish {1}", ingredient.name)} description={t("{1} · {2}-day lead time", ingredient.supplier, ingredient.leadDays)} onClose={onClose}>
+  return <Modal title={order ? t("Receive {1}", ingredient.name) : t("Replenish {1}", ingredient.name)} description={t("{1} · {2}-day lead time", supplierDisplayName(ingredient.supplier, t), ingredient.leadDays)} onClose={onClose}>
     <form className="form-stack" onSubmit={event => {
       event.preventDefault();
       if (!valid) return;
       const id = crypto.randomUUID().slice(0, 8).toUpperCase();
       if (order) {
         update(previous => previous.orders.some(row => row.id === order.id && row.status === "Approved") ? ({
-          ...previous, batches: [...previous.batches, { id: `RC-${id}`, expiry, receivedOn, ingredientId: ingredient.id, quantity: units }],
+          ...previous, batches: [...previous.batches, { id: `RC-${id}`, expiry, receivedOn, receivedQuantity: units, ingredientId: ingredient.id, quantity: units }],
           orders: previous.orders.map(row => row.id === order.id ? { ...row, status: "Received" } : row),
         }) : previous);
         notify("Order received and stock updated.");

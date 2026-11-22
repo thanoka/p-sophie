@@ -5,11 +5,12 @@ import { useState } from "react";
 import { ArrowLeft, Download, Plus } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
-import { downloadCsv, downloadFeatures, localDate, money, number, total } from "@/lib/demo";
+import { downloadCsv, downloadFeatures, localDate, money, number, round, total } from "@/lib/demo";
 import { newSaleLines, reviewPosCsv, posColumns, readSaleForm, salesByDay, salesFeatureRows, saleStatuses } from "@/lib/pos";
 import { salesFromSources, sourceMetadata } from "@/lib/forecast-input";
 import { saveSource } from "@/lib/forecast-storage";
 import styles from "./insights.module.css";
+import posStyles from "./point-of-sale.module.css";
 import { useLanguage, type Translate } from "@/lib/language";
 
 const pageSize = 25;
@@ -46,6 +47,7 @@ export function PointOfSale() {
   const [dailyLimit, setDailyLimit] = useState(pageSize);
   const [logLimit, setLogLimit] = useState(pageSize);
   const daily = salesByDay(state.sales);
+  const netSales = money(total(daily.map(row => row.net)));
   const menu = new Map(state.menu.map(item => [item.id, item.name]));
   const campaigns = new Map(state.campaigns.map(item => [item.id, item.name]));
   const log = [...state.sales].sort((a, b) => b.soldAt.localeCompare(a.soldAt));
@@ -99,9 +101,10 @@ export function PointOfSale() {
       "rolling_days", "mean_daily_units", "daily_units_stddev", "week_over_week_unit_change"], salesFeatureRows(daily));
   }
 
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${posStyles.page}`}>
     <PageHeading title={t("POS sales")} description={t("Record or import sale lines and review net sales by day, menu item, and channel.")}
       actions={<>
+        <div className={posStyles.headlineTotal}><span>{t("Net sales")}</span><strong>{netSales}</strong></div>
         <Link className="button" href="/"><ArrowLeft size={17} aria-hidden="true" />{t("Back to Home")}</Link>
         <button type="button" className="button primary" disabled={loading || !menu.size} onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" />{t("Add sale line")}</button>
       </>} />
@@ -117,7 +120,7 @@ export function PointOfSale() {
             if (file) void importSales(file);
           }} />
         </Field>
-        {loading && <p role="status">{t("Reading sale lines…")}</p>}
+        {loading && <p role="status" data-feedback="loading">{t("Reading sale lines…")}</p>}
         {error && <p className="notice warning" role="alert">{error}</p>}
         <p className="form-hint">{t("Original files and rejected records are saved with their import history.")} {t("Add an optional known_on column (YYYY-MM-DD) if a sale became available later than its sale date.")}</p>
         <details><summary>{t("Menu and promotion IDs")}</summary>
@@ -126,7 +129,7 @@ export function PointOfSale() {
         </details>
       </div>
     </Panel>
-    <Panel title={t("Daily sales")} description={t("{1} net units · {2} net sales", number(total(daily.map(row => row.units))), money(total(daily.map(row => row.net))))}
+    <Panel title={t("Daily sales")} description={t("{1} net units · {2} net sales", number(total(daily.map(row => row.units))), netSales)}
       actions={<button type="button" className="button" disabled={!daily.length} onClick={exportFeatures}><Download size={16} aria-hidden="true" />{t("Export POS features")}</button>}>
       {daily.length ? <TableScroll label={t("Daily POS sales")}><table>
         <thead><tr><th>{t("Date")}</th><th>{t("Menu item")}</th><th>{t("Channel")}</th><th className="numeric">{t("Net units")}</th><th className="numeric">{t("Net sales")}</th></tr></thead>
@@ -143,7 +146,7 @@ export function PointOfSale() {
         <tbody>{log.slice(0, logLimit).map(line => <tr key={line.id}>
           <td>{line.id}</td><td>{line.soldAt.replace("T", " ")}</td><td>{menu.get(line.menuId) ?? line.menuId}</td><td>{t(line.channel)}</td>
           <td className="numeric">{line.quantity}</td><td className="numeric">{money(line.unitPrice)}</td><td className="numeric">{money(line.discount)}</td>
-          <td>{campaigns.get(line.promotionId) ?? (line.promotionId || "—")}</td><td><Badge>{t(line.status)}</Badge></td>
+          <td>{campaigns.get(line.promotionId) ?? (line.promotionId || "—")}</td><td className={posStyles.saleStatus} data-sale-status={line.status}><Badge>{t(line.status)}</Badge></td>
         </tr>)}</tbody>
       </table></TableScroll> : <Empty message={t("No sale lines recorded yet.")} />}
       {log.length > logLimit && <div className="panel-form"><button className="button" type="button" onClick={() => setLogLimit(logLimit + pageSize)}>{t("Show more sale lines")}</button></div>}
@@ -152,14 +155,28 @@ export function PointOfSale() {
   </div>;
 }
 
+function draftNetSales(form: HTMLFormElement) {
+  const fields = new FormData(form);
+  const units = Number(fields.get("quantity"));
+  const price = Number(fields.get("unit_price"));
+  const discount = Number(fields.get("discount"));
+  const status = fields.get("status");
+  if (!fields.get("unit_price") || !Number.isInteger(units) || units <= 0 || price < 0 || discount < 0 || discount > round(units * price)) return null;
+  const net = round(units * price - discount);
+  if (status === "paid") return net;
+  if (status === "refunded") return -net;
+  return 0;
+}
+
 function SaleDialog({ onClose }: { onClose: () => void }) {
   const { t } = useLanguage();
   const { state, update, notify } = useDemo();
   const [error, setError] = useState("");
+  const [netSales, setNetSales] = useState<number | null>(null);
   const [lineId] = useState(() => `POS-${crypto.randomUUID().slice(0, 8)}`);
 
   return <Modal title={t("Add sale line")} description={t("Use a separate line ID for each sale or refund.")} onClose={onClose}>
-    <form className="form-stack" onSubmit={event => {
+    <form className={`form-stack ${posStyles.saleForm}`} onChange={event => setNetSales(draftNetSales(event.currentTarget))} onSubmit={event => {
       event.preventDefault();
       try {
         const line = readSaleForm(new FormData(event.currentTarget), new Set(state.menu.map(item => item.id)), new Set(state.campaigns.map(item => item.id)));
@@ -196,7 +213,10 @@ function SaleDialog({ onClose }: { onClose: () => void }) {
         <Field label={t("Status")}><Select name="status" defaultValue="paid">{saleStatuses.map(status => <option key={status} value={status}>{t(status[0].toUpperCase() + status.slice(1))}</option>)}</Select></Field>
       </div>
       {error && <p className="notice warning" role="alert">{error}</p>}
-      <div className="dialog-actions"><button className="button" type="button" onClick={onClose}>{t("Cancel")}</button><button className="button primary" type="submit">{t("Save sale line")}</button></div>
+      <div className={`dialog-actions ${posStyles.saleActions}`}>
+        <div className={posStyles.saleTotal}><span>{t("Net sales")}</span><output>{netSales === null ? "—" : money(netSales)}</output></div>
+        <button className="button" type="button" onClick={onClose}>{t("Cancel")}</button><button className="button primary" type="submit">{t("Save sale line")}</button>
+      </div>
     </form>
   </Modal>;
 }

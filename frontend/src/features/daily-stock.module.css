@@ -1,0 +1,19 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 0 var(--panel-inset) 14px;
+}
+
+.date { display: flex; align-items: flex-end; gap: 6px; }
+.date :global(.icon-button) { margin-bottom: 1px; }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: .8rem; }
+.status :global(.badge) { gap: 4px; align-items: center; }
+.table tbody th { border-top: 0; background: transparent; color: var(--text); font-size: .86rem; }
+.table tbody th small { color: var(--subtle); font-weight: 400; }
+.table tbody tr:last-child th { border-bottom: 0; }
+.table td:last-child strong { color: var(--accent-ink); }
+.note, .warning { padding: 11px var(--panel-inset); font-size: .81rem; color: var(--muted); }
+.warning { border-block: 1px solid var(--red-line); background: var(--red-tint); color: var(--red); }

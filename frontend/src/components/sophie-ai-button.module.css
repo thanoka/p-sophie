@@ -49,8 +49,22 @@
 
 .button:hover .label, .button:focus-visible .label { opacity: 1; }
 
+:global(html[data-theme="dark"]) .button {
+  border-color: var(--accent-line);
+  background: linear-gradient(110deg, var(--sophie-tint), var(--surface));
+  color: var(--accent-ink);
+  box-shadow: var(--floating-shadow);
+}
+:global(html[data-theme="dark"]) .button:hover { border-color: var(--sophie-accent); }
+:global(html[data-theme="dark"]) .avatar img { filter: var(--sophie-avatar-filter); }
+
 @media (max-width: 600px) {
   .button { right: max(12px, env(safe-area-inset-right)); }
+  :global(html[data-theme="dark"]) .button { width: 48px; height: 48px; }
+  :global(html[data-theme="dark"]) .avatar { width: 46px; height: 46px; }
+  :global(html[data-theme="dark"]) .avatar img { width: 32px; height: 32px; }
+  :global(html[data-theme="dark"]) .button:focus-visible { width: 160px; }
+  :global(html[data-theme="dark"]) .label { inset-inline-end: 46px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

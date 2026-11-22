@@ -29,7 +29,7 @@ export function IngredientCatalog() {
           const recipeCount = state.menu.filter(item => item.recipe.some(line => line.ingredientId === ingredient.id)).length;
           return <tr key={ingredient.id}>
             <td><span className="stacked-data"><strong>{ingredient.name}</strong>
-              <small className={styles.ingredientMeta}>{t(ingredient.unit)} · {t(ingredient.zone)} · {t("{1} {2}", recipeCount, t(recipeCount === 1 ? "recipe" : "recipes"))}</small></span></td>
+              <small className={styles.ingredientMeta}>{t(ingredient.unit)} · {t(ingredient.zone)} · {recipeCount} {t(recipeCount === 1 ? "recipe" : "recipes")}</small></span></td>
             <td>{t(ingredient.unit)}</td><td>{t(ingredient.zone)}</td>
             <td className="numeric">{money(ingredient.cost)}</td>
             <td className="numeric">{recipeCount}</td>

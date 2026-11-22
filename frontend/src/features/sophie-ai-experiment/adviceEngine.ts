@@ -6,7 +6,7 @@ export const formatQuantity = (value: number) => new Intl.NumberFormat("en-US", 
 const positive = (n: number) => Number.isFinite(n) && n > 0;
 
 export function analyzeSnapshot(data: Snapshot) {
-  const warnings: string[] = [...(data.notes ?? [])];
+  const warnings = [...(data.notes ?? [])];
   const ingredients = new Map(data.ingredients.map(item => [item.id, item]));
   if (ingredients.size !== data.ingredients.length) throw new Error("Duplicate ingredient IDs");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data.asOf) || !Number.isFinite(Date.parse(data.asOf)) || !positive(data.horizonDays)) throw new Error("Invalid snapshot date or horizon");
@@ -20,7 +20,7 @@ export function analyzeSnapshot(data: Snapshot) {
       const ingredient = ingredients.get(line.ingredientId);
       return ingredient && ingredient.unit === line.unit && positive(line.quantity);
     });
-    if (!valid) { invalidMenus.add(menu.id); warnings.push(`${menu.name}: Incomplete BOM or unit mismatch; this menu is excluded`); continue; }
+    if (!valid) { invalidMenus.add(menu.id); warnings.push(["{1}: Incomplete BOM or unit mismatch; this menu is excluded", menu.name]); continue; }
     for (const line of menu.recipe) combined.set(line.ingredientId, { ...line, quantity: (combined.get(line.ingredientId)?.quantity ?? 0) + line.quantity });
     recipes.set(menu.id, [...combined.values()]);
   }
@@ -39,14 +39,14 @@ export function analyzeSnapshot(data: Snapshot) {
   });
   for (const forecast of data.forecast) {
     const recipe = recipes.get(forecast.menuId);
-    if (!recipe || !Number.isFinite(forecast.plates) || forecast.plates < 0) { completeDemand = false; warnings.push(`Forecast ${forecast.menuId}: Missing validated BOM or invalid quantity`); continue; }
+    if (!recipe || !Number.isFinite(forecast.plates) || forecast.plates < 0) { completeDemand = false; warnings.push(["Forecast {1}: Missing validated BOM or invalid quantity", forecast.menuId]); continue; }
     for (const line of recipe) demand[line.ingredientId] = round(demand[line.ingredientId] + line.quantity * forecast.plates);
   }
-  if (!completeDemand) warnings.push("Incomplete ingredient demand: purchasing and production suggestions are paused.");
+  if (!completeDemand) warnings.push(["Incomplete ingredient demand: purchasing and production suggestions are paused."]);
   const stock = data.ingredients.map(item => {
     const coverDays = item.leadDays + item.reviewDays + item.safetyDays;
     const validPolicy = [item.leadDays, item.reviewDays, item.safetyDays].every(n => Number.isFinite(n) && n >= 0) && positive(item.packSize) && Number.isInteger(item.minimumPacks) && item.minimumPacks >= 0 && coverDays <= data.horizonDays;
-    if (!validPolicy) warnings.push(`${item.name}: Check lead/review/safety days, MOQ, and forecast coverage before purchasing`);
+    if (!validPolicy) warnings.push(["{1}: Check lead/review/safety days, MOQ, and forecast coverage before purchasing", item.name]);
     const needDays = data.demandWindow === "horizon" ? data.horizonDays : coverDays;
     const need = demand[item.id] / data.horizonDays * needDays;
     const shortage = validPolicy ? Math.max(0, round(need - available[item.id])) : 0;

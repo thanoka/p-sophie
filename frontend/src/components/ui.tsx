@@ -37,7 +37,7 @@ export function Metric({ label, value, icon: Icon, children }: {
   </article>;
 }
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "info" | "red" }) {
+export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "info" | "amber" | "red" }) {
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 

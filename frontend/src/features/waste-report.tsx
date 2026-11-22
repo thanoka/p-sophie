@@ -91,7 +91,7 @@ export function WasteReport() {
     </Panel>
     <div className={styles.mainGrid}>
       <Panel title={t("Waste by reason")} description={t("Cost of all recorded waste, grouped by reason")}>
-        {series.length ? <BreakdownChart data={series.map(row => ({ ...row, name: t(row.name) }))} label={t("Waste cost by reason")} series={t("Waste cost")} currency /> : <Empty message={t("Log stock waste to see the breakdown.")} />}
+        {series.length ? <BreakdownChart data={series.map(row => ({ ...row, name: t(row.name) }))} label={t("Waste cost by reason")} series={t("Waste cost")} currency accent="var(--chart-waste-bars)" /> : <Empty message={t("Log stock waste to see the breakdown.")} />}
       </Panel>
       <Panel title={t("Share of total loss")}>
         {totalLoss > 0 ? <ol className={styles.ranking}>{series.map(({ name, value }) => {

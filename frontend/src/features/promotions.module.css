@@ -12,7 +12,7 @@
   align-items: center;
   gap: 10px;
   padding: clamp(15px, 2.55vw, 28px);
-  border: 1px solid var(--accent-line);
+  border: 1px solid var(--heading-line);
   border-radius: var(--panel-radius);
   background: var(--intro-surface);
 }
@@ -24,7 +24,7 @@
 }
 
 .carousel { min-width: 0; }
-.slides { overflow: hidden; contain: paint; border: 1px solid var(--accent-line); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); }
+.slides { overflow: hidden; contain: paint; border: 1px solid var(--heading-line); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); }
 .track { display: flex; transition: transform .4s ease; }
 .carouselControls { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 7px; color: var(--muted); font-size: .83rem; font-variant-numeric: tabular-nums; }
 .carouselControls button { background: var(--surface); border-color: var(--line); }
@@ -73,9 +73,19 @@
 .heroCopy p strong { color: var(--accent-ink); }
 .heroDate { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .84rem; }
 .heroDate svg { flex-shrink: 0; }
+
+:global(html[data-theme="dark"]) .heroCopy p strong { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  :global(html[data-theme="dark"]) .hero { flex-direction: column; align-items: stretch; }
+  :global(html[data-theme="dark"]) .hero img { position: static; z-index: auto; width: 100%; height: auto; aspect-ratio: 16 / 7; opacity: 1; mask-image: none; }
+  :global(html[data-theme="dark"]) .heroCopy { max-width: none; }
+}
 .deleteAction { color: var(--red); }
 .deleteButton { border-color: var(--red-line); background: var(--red-tint); color: var(--red); }
 .deleteButton:hover:not(:disabled) { border-color: var(--red); background: var(--red-tint); color: var(--red); }
+:global(html[data-theme="dark"]) .deleteButton:global(.button):not(:disabled) { border-color: var(--red-line); background: var(--red-tint); color: var(--red); }
+:global(html[data-theme="dark"]) .deleteButton:global(.button):hover:not(:disabled) { border-color: var(--red); }
 
 .tableRow { position: relative; }
 .promotionLink { display: inline-flex; align-items: center; gap: 9px; max-width: 34ch; white-space: normal; overflow-wrap: anywhere; color: var(--text); font-weight: 650; }

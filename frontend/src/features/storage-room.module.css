@@ -83,6 +83,29 @@
   --frame-edge: #8bb3c8;
 }
 
+:global(html[data-theme="dark"]) .stage {
+  --post: linear-gradient(90deg, #1b170f, #665130 25%, #3f3320 80%, #211b11);
+  --recess: linear-gradient(105deg, #32291b, #171512 15%, #0e0e0e 72%, #282116);
+  --ceiling-edge: #15120e;
+  --ceiling: linear-gradient(180deg, #403420, var(--ceiling-edge));
+  --front-board: linear-gradient(180deg, #211b11 0 8%, #705734 11%, #3f3320 94%, #211b11);
+  --frame-edge: var(--heading-line);
+  background: radial-gradient(ellipse at 50% 0, var(--surface-raised), var(--base) 88%);
+}
+
+:global(html[data-theme="dark"]) .stage:is([data-zone="Chilled"], [data-zone="Frozen"]) {
+  --post: linear-gradient(90deg, #252525, #575757 25%, #353535 79%, #222);
+  --recess: radial-gradient(ellipse at 54% 30%, #2b2b2b, #181818 61%, #101010);
+  --ceiling-edge: #1b1b1b;
+  --ceiling: linear-gradient(180deg, #3c3c3c, var(--ceiling-edge));
+  --front-board: linear-gradient(180deg, #272727 0 7%, #606060 10%, #3b3b3b 70%, #282828);
+  --frame-edge: var(--line-strong);
+}
+
+:global(html[data-theme="dark"]) .stage[data-zone="Frozen"] {
+  --recess: radial-gradient(ellipse at 55% 30%, #393939, #222 58%, #141414);
+}
+
 .roomArrow {
   width: clamp(26px, 4vw, 42px);
   color: var(--accent);
@@ -106,6 +129,8 @@
   background: var(--surface);
   box-shadow: 0 7px 20px #25436a22;
 }
+
+:global(html[data-theme="dark"]) .cabinet { box-shadow: var(--panel-shadow); }
 
 .cabinetHeader {
   display: flex;
@@ -278,7 +303,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 10px 30px #143d622b;
+  box-shadow: var(--floating-shadow);
   font-size: .84rem;
 }
 .tooltip[data-above="true"] { transform: translate(-50%, -100%); }
