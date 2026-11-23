@@ -8,7 +8,7 @@ Supplier contacts and ingredient assignments are saved with the existing browser
 
 ## Run locally
 
-Use Node.js 20.9 or newer.
+Use Node.js 22 or newer.
 
 ```sh
 cd frontend
@@ -17,6 +17,19 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Run `npm run typecheck` for TypeScript checks or `npm run build` for a static production export in `frontend/out/`.
+
+## Supabase client
+
+To configure access to a Supabase project, copy its Project URL and publishable key from the dashboard's **Connect** dialog into `frontend/.env`.
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
+```
+
+Set the same variables in the build environment for a deployed static export. Call `getSupabaseClient()` from `frontend/src/lib/supabase.ts` in browser code that uses Supabase. The workspace currently saves demo edits in local storage.
+
+From the repository root, run `npm --prefix frontend run test:supabase` to check the Supabase Auth endpoint using `frontend/.env`. A successful check prints `Supabase connection OK (HTTP 200).`
 
 ## Purchase PDF export
 
