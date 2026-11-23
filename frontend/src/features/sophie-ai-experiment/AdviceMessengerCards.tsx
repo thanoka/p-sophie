@@ -1,0 +1,30 @@
+"use client";
+
+import type { AdviceCardKind, MessengerAdviceSnapshot } from "./adviceMessengerAdapter";
+import { adviceCopy } from "./adviceMessengerAdapter";
+
+// Reuse the existing Messenger's CSS module and theme via explicit class names.
+type Styles = Partial<Record<"cards" | "card" | "cardHeading" | "count" | "notice" | "topics" | "caption", string>>;
+export function AdviceMessengerCards({ snapshot, topic, styles = {} }: { snapshot: MessengerAdviceSnapshot; topic: AdviceCardKind | "all"; styles?: Styles }) {
+  const c = (en: string, th: string) => adviceCopy(snapshot.locale, en, th);
+  const visible = snapshot.cards.filter(card => topic === "all" || card.kind === topic);
+  const labels: Record<AdviceCardKind, string> = { shortage: c("Shortage", "วัตถุดิบขาด"), surplus: c("Surplus", "วัตถุดิบส่วนเกิน"), reorder: c("Reorder", "เสนอเติมสต็อก"), warning: c("Warning", "ข้อควรระวัง"), data_quality: c("Data quality", "คุณภาพข้อมูล") };
+  const groups = [...new Set(visible.map(card => card.kind))];
+  const renderCard = (card: typeof visible[number]) => <article className={styles.card} key={card.adviceId} data-advice-id={card.adviceId}>
+    <div className={styles.cardHeading}><h3>{card.title}</h3><span className={styles.count}>{labels[card.kind]}</span></div>
+    <p>{card.message}</p>
+    {card.certainty !== "exact" && <strong>{card.certainty === "lower_bound" ? c("Lower bound — incomplete data", "ค่าขั้นต่ำ — ข้อมูลยังไม่ครบ") : c("Unavailable / needs data", "ยังสรุปไม่ได้ / ต้องการข้อมูล")}</strong>}
+    <p className={styles.caption}>{snapshot.periodStart} – {snapshot.periodEnd}</p>
+    {card.limitations.length > 0 && <ul>{card.limitations.map((limit, i) => <li key={i}>{limit}</li>)}</ul>}
+    <details><summary>{c("View details", "ดูรายละเอียด")}: {card.title}</summary><ul>{card.details.map((detail, i) => <li key={i}>{detail}</li>)}</ul></details>
+  </article>;
+  return <div className={styles.cards} aria-label={c("V4 DEMO advice cards", "การ์ดคำแนะนำ V4 DEMO")}>
+    {groups.map(kind => { const cards = visible.filter(card => card.kind === kind); return <section className={styles.cards} key={kind} aria-label={labels[kind]}>
+      <h3>{labels[kind]}</h3>
+      {cards.slice(0, 3).map(renderCard)}
+      {cards.length > 3 && <details><summary>{c("Show more", "ดูเพิ่มเติม")} ({cards.length - 3}) — {labels[kind]}</summary>{cards.slice(3).map(renderCard)}</details>}
+    </section>; })}
+    {!visible.length && <p role="status">{c("No cards in this category. This is not a claim that stock is sufficient; review data checks.", "ไม่มีการ์ดในหมวดนี้ ไม่ได้ยืนยันว่าสต็อกเพียงพอ โปรดตรวจคุณภาพข้อมูล")}</p>}
+    {topic !== "all" && topic !== "data_quality" && snapshot.cards.some(card => card.kind === "data_quality") && <details><summary>{c("Data quality checks for this run", "ข้อจำกัดคุณภาพข้อมูลของรอบนี้")}</summary>{snapshot.cards.filter(card => card.kind === "data_quality").map(renderCard)}</details>}
+  </div>;
+}
