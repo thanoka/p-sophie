@@ -3,7 +3,7 @@ import { getSupabaseClient } from "../../lib/supabase";
 import { addDays, bomRecord, calendarEvent, dateOnly, inventoryRecord, inventorySnapshot, knownMappings, mapColumns, menuRecord, purchaseOrderRecord, saleRecord, skuMasterRecord, validateScope, weeklySummaryRecord, type DataScope, type Row, type TableName } from "./supabaseDataAdapter";
 
 export class SupabaseReadError extends Error {
-  constructor(public readonly kind: "permission" | "query" | "schema" | "limit", message: string) { super(message); this.name = "SupabaseReadError"; }
+  constructor(public readonly kind: "permission" | "query" | "schema" | "limit", message: string, public readonly httpStatus?: number, public readonly code?: string) { super(message); this.name = "SupabaseReadError"; }
 }
 export type VerifiedTable = {
   /** Exact schema metadata from an authorized Dashboard/OpenAPI inspection, not guessed aliases. */
@@ -56,7 +56,7 @@ export function createSupabaseForecastRepository(schema: VerifiedSchema, scope: 
       const response = await query.range(offset, offset + pageSize - 1);
       if (response.error || (response.status ?? 200) >= 400) {
         const permission = response.status === 401 || response.status === 403 || response.error?.code === "42501";
-        throw new SupabaseReadError(permission ? "permission" : "query", `${table}: ${permission ? "Read denied by credentials/RLS/grants; use fixtures, do not bypass permissions" : "Read failed; check verified schema and connection"}`);
+        throw new SupabaseReadError(permission ? "permission" : "query", `${table}: ${permission ? "Read denied by credentials/RLS/grants; use fixtures, do not bypass permissions" : "Read failed; check verified schema and connection"}`, response.status, response.error?.code);
       }
       if (!Array.isArray(response.data) || response.count == null) throw new SupabaseReadError("query", `${table}: Missing rows/count; completeness cannot be established`);
       if (expectedCount !== null && expectedCount !== response.count) throw new SupabaseReadError("query", `${table}: Data changed during pagination; retry a stable snapshot`);
