@@ -7,7 +7,7 @@ import { NotificationCards, SituationSummary, topicTabs, type Topic } from "./No
 import { useSharedAnalysis } from "./SharedAnalysisProvider";
 import { useLanguage } from "@/lib/language";
 import styles from "./sophie-demo.module.css";
-import { AdviceMessengerCards } from "./AdviceMessengerCards";
+import { AdviceHistoryDemo } from "./AdviceHistoryDemo";
 import { adviceCopy, adviceTopicFromText, type AdviceCardKind } from "./adviceMessengerAdapter";
 import { loadMessengerAdviceDemo, type AdviceDemoScenario } from "./adviceMessengerDemo";
 
@@ -83,7 +83,7 @@ export function SophieChatDemo({ open, onClose }: { open: boolean; onClose: () =
         <div className={styles.topics} role="group" aria-label={c("V4 advice topics", "หัวข้อคำแนะนำ V4")}>
           {(["all", "shortage", "surplus", "reorder", "warning", "data_quality"] as const).map(kind => <button type="button" key={kind} aria-pressed={adviceTopic === kind} onClick={() => setAdviceTopic(kind)}>{({ all: c("All", "ทั้งหมด"), shortage: c("Shortage", "ขาด"), surplus: c("Surplus", "ส่วนเกิน"), reorder: c("Reorder", "เติมสต็อก"), warning: c("Warning", "ข้อควรระวัง"), data_quality: c("Data quality", "คุณภาพข้อมูล") })[kind]}</button>)}
         </div>
-        <AdviceMessengerCards key={adviceSnapshot.snapshotKey} snapshot={adviceSnapshot} topic={adviceTopic} styles={styles} />
+        <AdviceHistoryDemo key={adviceSnapshot.snapshotKey} snapshot={adviceSnapshot} topic={adviceTopic} styles={styles} />
       </> : <>
       <div className={styles.notice}><strong>{t("{1} + Inventory + BOM", forecastLabel)}</strong><span>{t("Stock as of {1} · {2} to {3}", showDate(analysis.asOf), showDate(window.from), showDate(window.to))}</span>
         <div className={styles.topics} role="group" aria-label={t("Chat forecast horizon")}>{([7, 14] as const).map(days => <button type="button" key={days} aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{t("{1} days", days)}</button>)}</div>
@@ -102,7 +102,7 @@ export function SophieChatDemo({ open, onClose }: { open: boolean; onClose: () =
         return <div key={i}><p className={styles.userBubble}>{message.user}</p><p className={styles.bubble}>{t("Sophie AI: ")}{reply}</p></div>;
       })}</div>
       {adviceMode === "workspace" && <details className={styles.assumptions}><summary>{t("Demo limitations")}</summary><p>{t("Analysis uses the shared forecast, saved recipes, and demo inventory as of {1}. Chart filters do not narrow purchasing scope. Expiry during the period is not simulated. Menu plans apply on the snapshot date only. No LLM or real POs.", showDate(analysis.asOf))}</p></details>}
-      {adviceMode === "v4" && <details className={styles.assumptions}><summary>{t("Demo limitations")}</summary><p>{c("Synthetic V4 demo only. Missing values remain unknown. Expiry, waste and daily delivery timing are not modeled. No LLM, live data, saved history or real PO.", "ข้อมูลจำลอง V4 เท่านั้น ค่าที่ขาดยังเป็น Unknown ไม่จำลองหมดอายุ ของเสีย หรือจังหวะรับสินค้า ไม่มี LLM ข้อมูลจริง การบันทึก History หรือ PO จริง")}</p></details>}
+      {adviceMode === "v4" && <details className={styles.assumptions}><summary>{t("Demo limitations")}</summary><p>{c("Synthetic V4 demo only. Missing values remain unknown. Expiry, waste and daily delivery timing are not modeled. No LLM, live data or real PO. Only explicitly saved Demo History is stored locally.", "ข้อมูลจำลอง V4 เท่านั้น ค่าที่ขาดยังเป็น Unknown ไม่จำลองหมดอายุ ของเสีย หรือจังหวะรับสินค้า ไม่มี LLM ข้อมูลจริง หรือ PO จริง เก็บเฉพาะ Demo History ที่กดบันทึกในเครื่อง")}</p></details>}
     </div>
     <form className={styles.composer} onSubmit={send}>
       <label className={styles.inputLabel} htmlFor="sophie-demo-message">{t("Message Sophie AI")}</label>

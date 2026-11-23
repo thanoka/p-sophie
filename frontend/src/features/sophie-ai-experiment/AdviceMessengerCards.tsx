@@ -5,7 +5,7 @@ import { adviceCopy } from "./adviceMessengerAdapter";
 
 // Reuse the existing Messenger's CSS module and theme via explicit class names.
 type Styles = Partial<Record<"cards" | "card" | "cardHeading" | "count" | "notice" | "topics" | "caption", string>>;
-export function AdviceMessengerCards({ snapshot, topic, styles = {} }: { snapshot: MessengerAdviceSnapshot; topic: AdviceCardKind | "all"; styles?: Styles }) {
+export function AdviceMessengerCards({ snapshot, topic, styles = {}, onSaveAdvice, savedAdviceIds = [] }: { snapshot: MessengerAdviceSnapshot; topic: AdviceCardKind | "all"; styles?: Styles; onSaveAdvice?: (adviceId: string) => void; savedAdviceIds?: readonly string[] }) {
   const c = (en: string, th: string) => adviceCopy(snapshot.locale, en, th);
   const visible = snapshot.cards.filter(card => topic === "all" || card.kind === topic);
   const labels: Record<AdviceCardKind, string> = { shortage: c("Shortage", "วัตถุดิบขาด"), surplus: c("Surplus", "วัตถุดิบส่วนเกิน"), reorder: c("Reorder", "เสนอเติมสต็อก"), warning: c("Warning", "ข้อควรระวัง"), data_quality: c("Data quality", "คุณภาพข้อมูล") };
@@ -16,7 +16,9 @@ export function AdviceMessengerCards({ snapshot, topic, styles = {} }: { snapsho
     {card.certainty !== "exact" && <strong>{card.certainty === "lower_bound" ? c("Lower bound — incomplete data", "ค่าขั้นต่ำ — ข้อมูลยังไม่ครบ") : c("Unavailable / needs data", "ยังสรุปไม่ได้ / ต้องการข้อมูล")}</strong>}
     <p className={styles.caption}>{snapshot.periodStart} – {snapshot.periodEnd}</p>
     {card.limitations.length > 0 && <ul>{card.limitations.map((limit, i) => <li key={i}>{limit}</li>)}</ul>}
-    <details><summary>{c("View details", "ดูรายละเอียด")}: {card.title}</summary><ul>{card.details.map((detail, i) => <li key={i}>{detail}</li>)}</ul></details>
+    <details><summary>{c("View details", "ดูรายละเอียด")}: {card.title}</summary><ul>{card.details.map((detail, i) => <li key={i}>{detail}</li>)}</ul>
+      {onSaveAdvice && <button type="button" disabled={savedAdviceIds.includes(card.adviceId)} onClick={() => onSaveAdvice(card.adviceId)}>{savedAdviceIds.includes(card.adviceId) ? c("Saved to Demo History", "บันทึกในประวัติ Demo แล้ว") : c("Save Viewed to Demo History", "บันทึก Viewed ลง Demo History")}</button>}
+    </details>
   </article>;
   return <div className={styles.cards} aria-label={c("V4 DEMO advice cards", "การ์ดคำแนะนำ V4 DEMO")}>
     {groups.map(kind => { const cards = visible.filter(card => card.kind === kind); return <section className={styles.cards} key={kind} aria-label={labels[kind]}>
