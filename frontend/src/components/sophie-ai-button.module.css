@@ -1,11 +1,13 @@
 .button {
   --button-inset: 20px;
+  --button-size: 64px;
+  --button-expanded-width: 184px;
   position: fixed;
   z-index: 5;
   right: env(safe-area-inset-right, 0px);
   bottom: calc(var(--footer-height) + env(safe-area-inset-bottom) + 18px);
-  width: 64px;
-  height: 64px;
+  width: var(--button-size);
+  height: var(--button-size);
   transform: translateX(20px);
   opacity: 1;
   padding: 0;
@@ -46,7 +48,7 @@
 }
 
 .button:is(:focus-visible, [aria-expanded="true"]) {
-  width: 184px;
+  width: var(--button-expanded-width);
   right: max(var(--button-inset), env(safe-area-inset-right, 0px));
   transform: translateX(0);
   box-shadow: 0 7px 24px #5535a53d;
@@ -56,7 +58,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .button:hover {
-    width: 184px;
+    width: var(--button-expanded-width);
     right: max(var(--button-inset), env(safe-area-inset-right, 0px));
     transform: translateX(0);
     box-shadow: 0 7px 24px #5535a53d;
@@ -64,8 +66,21 @@
   .button:hover .label { opacity: 1; }
 }
 
+:global(html[data-theme="dark"]) .button {
+  border-color: var(--accent-line);
+  background: linear-gradient(110deg, var(--sophie-tint), var(--surface));
+  color: var(--accent-ink);
+  box-shadow: var(--floating-shadow);
+}
+:global(html[data-theme="dark"]) .button:hover { border-color: var(--sophie-accent); }
+:global(html[data-theme="dark"]) .avatar img { filter: var(--sophie-avatar-filter); }
+
 @media (max-width: 600px) {
-  .button { --button-inset: 12px; }
+  .button { --button-inset: 12px; right: max(var(--button-inset), env(safe-area-inset-right, 0px)); }
+  :global(html[data-theme="dark"]) .button { --button-size: 48px; --button-expanded-width: 160px; }
+  :global(html[data-theme="dark"]) .avatar { width: 46px; height: 46px; }
+  :global(html[data-theme="dark"]) .avatar img { width: 32px; height: 32px; }
+  :global(html[data-theme="dark"]) .label { inset-inline-end: 46px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

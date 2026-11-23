@@ -3,9 +3,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { dateLabel, rangeLabel } from "./demo";
 import thai from "./thai.json";
+import { interpolate, type Translate, type TranslationMessage } from "./translation";
 
 type Language = "en" | "th";
-export type Translate = (copy: string, ...values: (string | number)[]) => string;
+export type { Translate } from "./translation";
 const dictionary: Readonly<Record<string, string>> = thai;
 // Stored validation messages keep their original values; translate them at render time.
 const messageTemplates = Object.entries(dictionary).filter(([key]) => /\{\d+\}/.test(key)).map(([key, value]) => {
@@ -71,10 +72,11 @@ export function useLanguage() {
       }
     }
     const template = context.language === "th" ? translated : copy;
-    return values.length ? template.replace(/\{(\d+)\}/g, (token, digit) => String(values[Number(digit) - 1] ?? token)) : template;
+    return interpolate(template, ...values);
   };
   return {
     ...context, locale, t,
+    formatMessage: (message: TranslationMessage) => t(...message),
     formatDate: (date: string, year = false) => dateLabel(date, year, locale),
     formatRange: (from: string, to: string) => rangeLabel(from, to, locale),
   };

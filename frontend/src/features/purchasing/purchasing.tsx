@@ -1,7 +1,5 @@
 "use client";
 
-import { useLanguage } from "@/lib/language";
-
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ChartNoAxesCombined, ClipboardList, FileText, ShoppingCart, Truck } from "lucide-react";
@@ -12,6 +10,7 @@ import { useSharedAnalysis } from "@/features/sophie-ai-experiment/SharedAnalysi
 import { purchaseDocumentKey } from "@/features/sophie-ai-experiment/purchaseDraft";
 import { money } from "@/lib/demo";
 import { SupplierDirectory } from "./suppliers";
+import { useLanguage } from "@/lib/language";
 import styles from "./purchasing.module.css";
 
 const sections = [
@@ -29,8 +28,8 @@ export function Purchasing() {
   return <div className={styles.page}>
     <PageHeading title={t("Orders & Suppliers")} description={t("Plan purchases, review orders, and manage your supplier network.")} actions={<Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>} />
     <div className="metrics three">
-      <Metric label={t("Purchase needs")} value={analysis.shortages.length} icon={ShoppingCart}><span>{t("Ingredients at risk over ")}{horizon} {t("days")}</span></Metric>
-      <Metric label={t("Active suppliers")} value={activeSuppliers} icon={Truck}><span>{t("Across ")}{state.suppliers.length} {t("suppliers in your directory")}</span></Metric>
+      <Metric label={t("Purchase needs")} value={analysis.shortages.length} icon={ShoppingCart}><span>{t("Ingredients at risk over {1} days", horizon)}</span></Metric>
+      <Metric label={t("Active suppliers")} value={activeSuppliers} icon={Truck}><span>{t("Across {1} suppliers in your directory", state.suppliers.length)}</span></Metric>
       <Metric label={t("Demo documents")} value={documents.length} icon={FileText}><span>{t("Prepared during this session")}</span></Metric>
     </div>
     <div className={styles.navigation}>
@@ -40,7 +39,7 @@ export function Purchasing() {
     {tab === "recommendations" && <>
       <div className={styles.period}>
         <span><CalendarDays size={16} aria-hidden="true" />{formatRange(window.from, window.to)}</span>
-        <div className="segmented" role="group" aria-label={t("Order planning horizon")}>{([7, 14] as const).map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{days} {t("days")}</button>)}</div>
+        <div className="segmented" role="group" aria-label={t("Order planning horizon")}>{([7, 14] as const).map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{t("{1} days", days)}</button>)}</div>
       </div>
       <PurchaseSuggestions />
     </>}

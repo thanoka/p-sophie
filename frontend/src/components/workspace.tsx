@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, ChartNoAxesCombined, CircleHelp, House, Languages, Monitor, Moon, Sun, Package, Search, Settings, ShoppingCart, Tag, Trash2, Utensils,
+  Bell, ChartNoAxesCombined, CircleHelp, House, Languages, Monitor, Package, Search, Settings, ShoppingCart, Tag, Trash2, Utensils,
 } from "lucide-react";
 import { campaignStatus, daysUntil, demo, number, restockQuantity } from "@/lib/demo";
 import { useDemo } from "./demo-provider";
 import { Badge, Empty, Modal } from "./ui";
+import { WorkspaceAppearance } from "./workspace-appearance";
 import { useLanguage, type Translate } from "@/lib/language";
-import { useTheme } from "@/lib/theme";
 
 const navigation = [
   { label: "Demand Forecast", shortLabel: "Forecast", href: "/forecast/", icon: ChartNoAxesCombined },
@@ -29,7 +29,6 @@ const WorkspaceActions = createContext<(modal: WorkspaceModal) => void>(() => {}
 
 export function WorkspaceTools() {
   const { language, t } = useLanguage();
-  const { theme, setTheme } = useTheme();
   const open = useContext(WorkspaceActions);
   return <div className="workspace-tools panel-form">
     <button type="button" className="button" onClick={() => open("search")}><Search size={17} />{t("Search workspace")}</button>
@@ -38,11 +37,7 @@ export function WorkspaceTools() {
     <button type="button" className="button" aria-haspopup="dialog" onClick={() => open("language")}>
       <Languages size={17} aria-hidden="true" /><span>{t("App language")}<small className="language-current" lang={language}>{language === "en" ? "English" : "ไทย"}</small></span>
     </button>
-    <button type="button" className="button theme-toggle" role="switch" aria-checked={theme === "dark"} aria-label={t("Dark mode")} title={t(theme === "dark" ? "Dark mode" : "Light mode")} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-      {theme === "dark" ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
-      <span>{t("Theme")}</span>
-      <span className="theme-switch" aria-hidden="true"><span /></span>
-    </button>
+    <WorkspaceAppearance />
   </div>;
 }
 

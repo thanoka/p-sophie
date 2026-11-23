@@ -67,7 +67,7 @@ export function Promotions() {
 function PromotionBadge({ campaign }: { campaign: Campaign }) {
   const { t } = useLanguage();
   const status = campaignStatus(campaign);
-  const tone = status === "Active" ? "green" : status === "Coming soon" || status === "Pending" ? "info" : status === "Deleted" ? "red" : "neutral";
+  const tone = status === "Active" ? "green" : status === "Pending" ? "amber" : status === "Coming soon" ? "info" : status === "Deleted" ? "red" : "neutral";
   return <Badge tone={tone}>{t(status === "Pending" ? "Pending approval" : status)}</Badge>;
 }
 
@@ -313,7 +313,7 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
                   if (file) void uploadPhoto(file);
                 }} />
               </Field>
-              {uploading && <p role="status" className="form-hint">{t("Preparing image…")}</p>}
+              {uploading && <p role="status" className="form-hint" data-feedback="loading">{t("Preparing image…")}</p>}
               {imageError && <p role="alert" className="notice warning">{t(imageError)}</p>}
               {image && <button type="button" className="button compact" disabled={uploading} onClick={() => { setImage(undefined); setImageError(""); }}>
                 {t("Use menu photo")}

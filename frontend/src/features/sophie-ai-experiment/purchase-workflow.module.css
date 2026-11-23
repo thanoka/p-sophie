@@ -43,3 +43,16 @@
 .explanation summary { cursor: pointer; color: var(--accent-ink); }
 .explanation p { margin-top: 8px; max-width: 850px; }
 .editor th { white-space: normal; line-height: 1.4; }
+
+:global(html[data-theme="dark"]) .editPopover { box-shadow: var(--floating-shadow); }
+:global(html[data-theme="dark"]) :is(.popoverForm, .dialogForm, .note) :is(input[type="number"], textarea) {
+  border-color: var(--control-line);
+  background: var(--field);
+  color: var(--text);
+}
+:global(html[data-theme="dark"]) .editor tbody tr.selectedRow > td { background: var(--selected-fill); }
+:global(html[data-theme="dark"]) .warning { color: var(--amber); }
+:global(html[data-theme="dark"]) .demo { border-color: var(--amber-line); background: var(--amber-tint); color: var(--amber); }
+:global(html[data-theme="dark"]) .chatActions { border-color: var(--line); }
+:global(html[data-theme="dark"]) .chatActions p, :global(html[data-theme="dark"]) .chatActions small { color: var(--muted); }
+:global(html[data-theme="dark"]) .explanation [role="alert"] { color: var(--red); }

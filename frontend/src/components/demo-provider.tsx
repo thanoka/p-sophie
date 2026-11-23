@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { demo, type Adjustment, type Assumptions, type Batch, type Campaign, type Ingredient, type MenuItem, type Order, type Waste } from "@/lib/demo";
+import type { DailyStockClose } from "@/lib/daily-stock";
 import type { SaleLine } from "@/lib/pos";
 import { useLanguage } from "@/lib/language";
 import { mergeSupplierDirectory, type Supplier } from "@/lib/suppliers";
@@ -18,6 +19,7 @@ type DemoState = {
   adjustments: Adjustment[];
   sales: SaleLine[];
   suppliers: Supplier[];
+  stockCloses: DailyStockClose[];
 };
 
 const initial: DemoState = {
@@ -25,6 +27,7 @@ const initial: DemoState = {
   batches: demo.batches, menu: demo.menu, waste: demo.waste,
   campaigns: demo.campaigns as Campaign[], orders: [], adjustments: [], sales: [],
   suppliers: mergeSupplierDirectory([], demo.ingredients),
+  stockCloses: [],
 };
 const storageKeys = ["stocksophie-demo-v1", "stocksophie-workflows-v1", "stocksophie-forecast-trial-v1"] as const;
 type StorageKey = (typeof storageKeys)[number];
@@ -58,10 +61,12 @@ function readSavedWorkspace() {
   return { saved, key: key ?? defaultKey };
 }
 
+type NoticeTone = "success" | "warning" | "error";
+
 const DemoContext = createContext<{
   state: DemoState;
   update: (operation: (previous: DemoState) => DemoState) => void;
-  notify: (message: string) => void;
+  notify: (message: string, tone?: NoticeTone) => void;
   reset: () => void;
 } | null>(null);
 
@@ -69,7 +74,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
   const [state, setState] = useState(initial);
   const [storageKey, setStorageKey] = useState<StorageKey | null>(null);
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
+
+  function notify(message: string, tone: NoticeTone = "success") {
+    setNotice({ message, tone });
+  }
 
   useEffect(() => {
     try {
@@ -100,24 +109,24 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
-      setMessage("Browser storage is unavailable or full. These changes will be lost on reload.");
+      setNotice({ message: "Browser storage is unavailable or full. These changes will be lost on reload.", tone: "error" });
     }
   }, [storageKey, state]);
 
   useEffect(() => {
-    if (!message) return;
-    const timeout = setTimeout(() => setMessage(""), 4400);
+    if (!notice) return;
+    const timeout = setTimeout(() => setNotice(null), 4400);
     return () => clearTimeout(timeout);
-  }, [message]);
+  }, [notice]);
 
   return (
     <DemoContext.Provider value={{
-      state, update: setState, notify: setMessage,
-      reset: () => { setState(initial); setMessage("Demo data restored."); },
+      state, update: setState, notify,
+      reset: () => { setState(initial); notify("Demo data restored."); },
     }}>
       {children}
-      <div className={message ? "toast visible" : "toast"} role="status">
-        {message && <><span className="toast-mark" aria-hidden="true">✓</span>{t(message)}</>}
+      <div className={notice ? "toast visible" : "toast"} role="status" data-tone={notice?.tone}>
+        {notice && <><span className="toast-mark" aria-hidden="true">{notice.tone === "success" ? "✓" : "!"}</span>{t(notice.message)}</>}
       </div>
     </DemoContext.Provider>
   );

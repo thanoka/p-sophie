@@ -1,5 +1,11 @@
+import type { Translate } from "./translation";
+
 export type Supplier = { id: string; name: string; contact: string; email: string; phone: string; address: string; notes: string; active: boolean };
 type SuppliedIngredient = { id: string; supplier: string };
+
+export function supplierDisplayName(name: string, t: Translate) {
+  return name === "Unassigned" ? t("Unassigned") : name;
+}
 
 export function mergeSupplierDirectory(existing: Supplier[] | undefined, ingredients: SuppliedIngredient[]): Supplier[] {
   const suppliers = [...(existing ?? [])];

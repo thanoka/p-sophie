@@ -1,7 +1,9 @@
+import type { TranslationMessage } from "../../lib/translation";
+
 export type Ingredient = { id: string; name: string; unit: string; leadDays: number; reviewDays: number; safetyDays: number; packSize: number; minimumPacks: number; purchaseLabel?: string };
 export type Batch = { id: string; ingredientId: string; quantity: number; expiry: string };
 export type Menu = { id: string; name: string; complete: boolean; recipe: { ingredientId: string; quantity: number; unit: string }[] };
-export type Snapshot = { asOf: string; horizonDays: number; demandWindow?: "horizon" | "cover"; notes?: string[]; incompleteForecastCoverage?: boolean; ingredients: Ingredient[]; batches: Batch[]; menu: Menu[]; forecast: { menuId: string; plates: number }[] };
+export type Snapshot = { asOf: string; horizonDays: number; demandWindow?: "horizon" | "cover"; notes?: TranslationMessage[]; incompleteForecastCoverage?: boolean; ingredients: Ingredient[]; batches: Batch[]; menu: Menu[]; forecast: { menuId: string; plates: number }[] };
 
 // Independent scenario: never reads or writes DemoProvider, inventory, orders, or model files.
 export const mockData: Snapshot = {

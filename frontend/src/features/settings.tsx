@@ -25,7 +25,7 @@ export function Settings() {
           const role = String(form.get("role")).trim();
           const store = String(form.get("store")).trim();
           if (!name || !role || !store) {
-            notify("Enter a value in each profile field.");
+            notify("Enter a value in each profile field.", "warning");
             return;
           }
           update(previous => ({ ...previous, profile: { name, role, store } }));

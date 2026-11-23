@@ -96,7 +96,7 @@ export function ForecastPreparation() {
       });
       setSources(await listSources());
       setPreview(null);
-      notify(t("Context import archived: {1} accepted, {2} rejected.", entry.records.length, entry.issues.length));
+      notify(t("Context import archived: {1} accepted, {2} rejected.", entry.records.length, entry.issues.length), entry.issues.length ? "warning" : "success");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The file could not be imported.");
     } finally {
