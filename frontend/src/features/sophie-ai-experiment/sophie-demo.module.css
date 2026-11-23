@@ -16,11 +16,37 @@
   background: var(--surface);
   font-size: 13px;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .chat button, .chat select, .chat input { font: inherit; }
 .chat button { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--muted); background: var(--surface); }
 .chat button:hover:not(:disabled) { background: var(--surface-raised); color: var(--text); }
 .chat button:focus-visible, .chat input:focus-visible, .chat select:focus-visible, .chat summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat [hidden] { display: none !important; }
+.mainTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; flex-shrink: 0; margin: 12px 12px 0; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-raised); }
+.mainTabs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; border: 0; border-radius: 10px; padding: 8px 5px; color: var(--muted); background: transparent; font-weight: 600; line-height: 1.4; }
+.mainTabs button[aria-selected="true"] { color: var(--text); background: var(--surface); box-shadow: 0 2px 8px #17212b14; }
+.sourceBar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; padding: 9px 16px 0; font-size: 10px; color: var(--muted); }
+.sourceBadge { border: 1px solid var(--line-strong); border-radius: 6px; padding: 1px 6px; letter-spacing: .08em; font-size: 10px; font-weight: 650; }
+.sourceBar label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.sourceBar select { min-width: 0; max-width: 180px; border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; color: var(--text); background: var(--surface); font-size: 10px; }
+.tabPanel { min-width: 0; outline-offset: -2px; }
+.tabPanel > .summary { margin-bottom: 10px; }
+.ranking { margin-bottom: 10px; }
+.ranking h4 { margin: 8px 0 3px; font-size: 11px; }
+.ranking ol { margin: 0; padding-left: 20px; font-size: 11px; }
+.assistantIntro { padding: 5px 2px 10px; }
+.assistantIntro h3 { margin: 0 0 4px; font-size: 16px; }
+.assistantIntro p { margin: 0; font-size: 12px; color: var(--muted); }
+.suggestedQuestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.suggestedQuestions button { min-width: 0; min-height: 44px; padding: 9px 10px; border-radius: 11px; font-size: 11px; text-align: start; overflow-wrap: anywhere; }
+.developer { margin-top: 16px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 10px; }
+.developer summary { cursor: pointer; }
+.bubble p { margin: 5px 0; white-space: pre-wrap; }
+.bubble button { margin-top: 7px; font-size: 11px; }
+.chat .cardHeading { flex-wrap: wrap; }
+.chat .cardHeading h3 { overflow-wrap: anywhere; }
+.chat .card details button { max-width: 100%; white-space: normal; }
 .header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: linear-gradient(var(--surface), var(--surface-raised)); border-bottom: 1px solid var(--line); }
 .identity { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .identity h2 { font-size: 15px; font-weight: 650; line-height: 1.4; }
@@ -150,9 +176,13 @@
   color: var(--sophie-ink);
 }
 :global(html[data-theme="dark"]) .chat .composer button:disabled { background: var(--field); color: var(--subtle); }
+:global(html[data-theme="dark"]) .chat .mainTabs button { background: transparent; color: var(--muted); }
+:global(html[data-theme="dark"]) .chat .mainTabs button[aria-selected="true"] { background: var(--gold-finish); color: var(--sophie-ink); }
 
 :global(html[data-theme="dark"][lang="th"]) .chat :is(.identity > div > span, .card p, .topics button, .review small, .assumptions) { font-size: 12px; }
 :global(html[data-theme="dark"][lang="th"]) .chat :is(.notice, .metrics span, .amounts dt, .card .caption, .footnote) { font-size: 11px; }
 
 @media (max-width: 600px) { .chat { right: max(12px, env(safe-area-inset-right)); } }
 @media (max-width: 380px) { .amounts dd { font-size: 18px; } .card { padding: 10px; } .thread { padding: 10px; } }
+@media (max-width: 420px) { .suggestedQuestions { grid-template-columns: minmax(0, 1fr); } .mainTabs button { font-size: 12px; } .sourceBar { padding-inline: 12px; } .sourceBar select { max-width: 155px; } }
+@media (max-height: 500px) { .chat { bottom: max(8px, env(safe-area-inset-bottom)); height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } .header { padding-block: 8px; } .mainTabs { margin-top: 7px; } }
