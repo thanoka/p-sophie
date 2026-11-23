@@ -6,6 +6,7 @@ import { useDemo } from "@/components/demo-provider";
 import { Field, Modal, PageHeading, Panel } from "@/components/ui";
 import { WorkspaceTools } from "@/components/workspace";
 import { demo, zones } from "@/lib/demo";
+import { AuthAccountPanel } from "@/components/auth-account-panel";
 import { useLanguage } from "@/lib/language";
 
 export function Settings() {
@@ -16,6 +17,7 @@ export function Settings() {
 
   return <>
     <PageHeading title={t("Settings")} description={t("Manage this restaurant workspace and its operating assumptions.")} />
+    <Panel title={t("Account")}><AuthAccountPanel /></Panel>
     <div className="settings-grid">
       <Panel title={t("Restaurant profile")} description={t("Name and labels shown in the workspace.")}>
         <form className="form-stack panel-form" key={JSON.stringify(profile)} onSubmit={event => {

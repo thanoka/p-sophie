@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run `npm run typecheck` for TypeScript checks or `npm run build` for a static production export in `frontend/out/`.
+Open [http://localhost:3000](http://localhost:3000) and sign in with an existing Supabase account. Run `npm run typecheck` for TypeScript checks and `npm run test:auth` for mocked authentication tests. Production requires a Next.js server: run `npm run build`, then `npm start`. Static hosting of `frontend/out/` no longer supports the server-side authentication checks.
 
 ## Supabase client
 
@@ -27,7 +27,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
 ```
 
-Set the same variables in the build environment for a deployed static export. Call `getSupabaseClient()` from `frontend/src/lib/supabase.ts` in browser code that uses Supabase. The workspace currently saves demo edits in local storage.
+Set the same public variables in the build and server runtime environments. This workspace validates the configured StockSophie project. Call the existing `getSupabaseClient()` from `frontend/src/lib/supabase.ts` in browser code. Request-scoped server clients use the same configuration and the signed-in user's cookies. The workspace still saves demo edits in local storage. See [authentication and manual verification](frontend/AUTHENTICATION.md) for deployment and RLS checks.
 
 From the repository root, run `npm --prefix frontend run test:supabase` to check the Supabase Auth endpoint using `frontend/.env`. A successful check prints `Supabase connection OK (HTTP 200).`
 
@@ -45,14 +45,13 @@ after font loading or PDF generation errors. The PDF library is loaded only when
 exporting. Font sources and redistribution terms are in `frontend/public/fonts/`.
 
 Run `npm run test:pdf` from `frontend/` to generate English, Thai and 100-line
-regression PDFs under `tmp/pdfs/` for visual review. Run `npm run build` before
-deploying `frontend/out/`, including its `fonts/` and `_next/` directories at the
-domain root. The PDF fonts are served by the same host as the application.
+regression PDFs under `tmp/pdfs/` for visual review. Deploy the Next.js server
+with its public assets, including `fonts/`. The PDF fonts are served by the
+same host as the application.
 
-Account authentication and database integration are deferred. Documents are still
-demo snapshots kept in the current session; download PDFs before reloading. This
-static export does not create real supplier orders or provide a production account
-system.
+Account authentication uses Supabase email/password login. Forecast, Sophie AI and
+purchase documents still use Demo data. Documents are demo snapshots kept in the
+current session; download PDFs before reloading. No real supplier orders are created.
 
 ## Project structure
 

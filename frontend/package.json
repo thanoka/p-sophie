@@ -5,13 +5,16 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:auth": "node scripts/check-auth.cjs",
     "test:pdf": "node scripts/check-purchase-pdf.cjs",
     "test:supabase": "node --env-file=.env scripts/check-supabase.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource-variable/playfair-display": "^5.2.0",
+    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^0.577.0",
     "next": "^16.2.0",
