@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ForecastPreparation } from "@/features/forecast-preparation";
+import { ForecastPreparation } from "@/features/intelligence/forecast-preparation";
 
 export const metadata: Metadata = { title: "Forecast Data Preparation | StockSophie" };
 

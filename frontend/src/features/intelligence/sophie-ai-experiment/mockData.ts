@@ -1,4 +1,4 @@
-import type { TranslationMessage } from "../../lib/translation";
+import type { TranslationMessage } from "../../../lib/translation";
 
 export type Ingredient = { id: string; name: string; unit: string; leadDays: number; reviewDays: number; safetyDays: number; packSize: number; minimumPacks: number; purchaseLabel?: string };
 export type Batch = { id: string; ingredientId: string; quantity: number; expiry: string };

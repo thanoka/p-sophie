@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PointOfSale } from "@/features/point-of-sale";
+import { PointOfSale } from "@/features/sales/point-of-sale";
 
 export const metadata: Metadata = { title: "POS Sales | StockSophie" };
 

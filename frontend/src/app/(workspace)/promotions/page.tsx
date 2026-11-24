@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Promotions } from "@/features/promotions";
+import { Promotions } from "@/features/sales/promotions";
 
 export const metadata: Metadata = { title: "Promotions | StockSophie" };
 

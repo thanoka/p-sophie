@@ -4,8 +4,8 @@ import { useLanguage } from "@/lib/language";
 
 import Image from "next/image";
 import { useCallback, useRef } from "react";
-import { useSharedAnalysis } from "@/features/sophie-ai-experiment/SharedAnalysisProvider";
-import { SophieChatDemo } from "@/features/sophie-ai-experiment/SophieChatDemo";
+import { useSharedAnalysis } from "@/features/intelligence/sophie-ai-experiment/SharedAnalysisProvider";
+import { SophieChatDemo } from "@/features/intelligence/sophie-ai-experiment/SophieChatDemo";
 import styles from "./sophie-ai-button.module.css";
 
 export function SophieAiButton() {

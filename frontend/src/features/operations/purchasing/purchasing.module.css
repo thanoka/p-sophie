@@ -11,4 +11,8 @@
 .emptyDocuments h3 { font-size: 1rem; }
 .emptyDocuments p { max-width: 380px; color: var(--muted); font-size: .88rem; }
 .footnote { color: var(--muted); font-size: .78rem; padding: 0 var(--panel-inset) var(--panel-inset); }
+.orderFilters { align-items: end; }
+.orderFilters input { max-width: 100%; }
+.orderPagination { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 12px var(--panel-inset); color: var(--muted); font-size: .8rem; }
+.orderPagination > div { display: flex; gap: 6px; }
 @media (max-width: 540px) { .navigation { padding: 10px; } .sections { width: 100%; } .sections button { flex: 1; justify-content: center; padding-inline: 7px; font-size: .75rem; } .sections svg { display: none; } .source { font-size: .74rem; } }

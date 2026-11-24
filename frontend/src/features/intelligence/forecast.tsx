@@ -7,7 +7,7 @@ import { useDemo } from "@/components/demo-provider";
 import { ChartLegend, TrendChart } from "@/components/trend-chart";
 import { Badge, Empty, Metric, Panel, Select, TableScroll } from "@/components/ui";
 import { change, downloadCsv, number, percent, total } from "@/lib/demo";
-import styles from "./insights.module.css";
+import styles from "@/features/insights.module.css";
 import { useLanguage } from "@/lib/language";
 import { useSharedAnalysis } from "./sophie-ai-experiment/SharedAnalysisProvider";
 
@@ -61,7 +61,7 @@ export function Forecast() {
           <span className={styles.interval}><CalendarDays size={16} aria-hidden="true" />{projectionWindow}</span>
           <Link className="button primary compact" href="/forecast/prepare/">{t("Data preparation")}</Link>
           <button className="button compact" type="button" onClick={exportForecast}><Download size={16} aria-hidden="true" />{t("Export forecast")}</button>
-          <Link className="button compact" href="/purchasing/">{t("Orders & Suppliers")}</Link>
+          <Link className="button compact" href="/purchasing/?view=recommendations">{t("Orders & Suppliers")}</Link>
         </div>
       </div>
       <div className={styles.heroFigure} key={selection}>

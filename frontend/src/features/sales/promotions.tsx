@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Download, Pause, Play, Plus, S
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Empty, Field, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
 import { addDays, campaignEconomics, campaignSchedule, campaignStatus, demo, downloadFeatures, money, number, percent, round, total, type Campaign, type DiscountType } from "@/lib/demo";
+import { localImageAccept } from "@/lib/local-image";
 import { postedSales, withinCampaign } from "@/lib/pos";
 import { preparePromotionImage, promotionImage } from "@/lib/promotion-image";
 import styles from "./promotions.module.css";
@@ -307,7 +308,7 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
             <img className={styles.imagePreview} src={promotionImage({ image, menuIds: selected.map(item => item.id) })} alt={t("Promotion banner preview")} width={680} height={452} />
             {!deleted && <>
               <Field label={t("Upload promotion image")} hint={t("JPG, PNG, or WebP. The image stays in this browser.")}>
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event => {
+                <input type="file" accept={localImageAccept} disabled={uploading} onChange={event => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
                   if (file) void uploadPhoto(file);

@@ -15,9 +15,9 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
 }).outputText, filename);
 
 const { purchasePdfDefinition } = require("../src/lib/purchase-pdf.ts");
-const { analyzeSnapshot } = require("../src/features/sophie-ai-experiment/adviceEngine.ts");
-const { buildWorkspaceSnapshot } = require("../src/features/sophie-ai-experiment/sharedSnapshot.ts");
-const { initialPurchaseRows, preparePurchaseDraft } = require("../src/features/sophie-ai-experiment/purchaseDraft.ts");
+const { analyzeSnapshot } = require("../src/features/intelligence/sophie-ai-experiment/adviceEngine.ts");
+const { buildWorkspaceSnapshot } = require("../src/features/intelligence/sophie-ai-experiment/sharedSnapshot.ts");
+const { initialPurchaseRows, preparePurchaseDraft } = require("../src/features/intelligence/sophie-ai-experiment/purchaseDraft.ts");
 const fixture = require("../src/data/demo.json");
 const thai = require("../src/lib/thai.json");
 const output = path.join(root, "..", "tmp", "pdfs");

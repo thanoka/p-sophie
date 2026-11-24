@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import fixture from "../../data/demo.json";
+import fixture from "../../../data/demo.json";
 import { analyzeSnapshot } from "./adviceEngine";
-import type { SaleLine } from "../../lib/pos";
+import type { SaleLine } from "../../../lib/pos";
 import { buildWorkspaceSnapshot, forecastWindow, selectWorkspaceForecast, type WorkspaceInput } from "./sharedSnapshot";
 
 const original = JSON.stringify(fixture);

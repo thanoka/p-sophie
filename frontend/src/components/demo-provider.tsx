@@ -92,6 +92,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         const campaignIds = new Set(restored.campaigns.map(campaign => campaign.id));
         setState({
           ...restored,
+          profile: { ...initial.profile, ...saved.profile },
           suppliers: mergeSupplierDirectory(saved.suppliers, [...restored.ingredients, ...additions]),
           ingredients: [...restored.ingredients, ...additions],
           batches: [...restored.batches, ...initial.batches.filter(batch => newIngredientIds.has(batch.ingredientId) && !batches.has(batch.id))],

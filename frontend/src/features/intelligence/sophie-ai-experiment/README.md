@@ -25,7 +25,7 @@
 | ตำแหน่ง | ผลตรวจ / สถานะ |
 | --- | --- |
 | `frontend/package.json`, `src/app/` | Next.js + React + TypeScript, static export; มีหน้า Home, Forecast, Inventory, Menu, Waste, Promotions, Settings |
-| `frontend/src/features/forecast.tsx` | หน้า Forecast ใช้งาน UI/ตัวกรอง/ส่งออก CSV ได้ แต่ยอดจาก `src/data/demo.json` เป็น fixture ไม่ได้เรียกโมเดล |
+| `frontend/src/features/intelligence/forecast.tsx` | หน้า Forecast ใช้งาน UI/ตัวกรอง/ส่งออก CSV ได้ แต่ยอดจาก `src/data/demo.json` เป็น fixture ไม่ได้เรียกโมเดล |
 | `frontend/src/data/demo.json` | มี ingredient master, stock batches/expiry, menu recipes (BOM), forecast ตัวอย่าง |
 | `frontend/src/components/demo-provider.tsx` | เก็บการแก้ข้อมูลตัวอย่างใน browser localStorage (`stocksophie-demo-v1`) ไม่ใช่ฐานข้อมูลจริง |
 | `frontend/src/lib/demo.ts` | มีสูตร onHand, restockQuantity, costing และ CSV export ใช้ต่อในงานหลักได้ แต่ยึดวันที่ demo.asOf และไม่ใช่ adapter ผล Notebook |
@@ -109,7 +109,7 @@ npm run build
 
 ```powershell
 $testOutput = Join-Path $env:TEMP 'stocksophie-ai-engine-tests'
-& .\node_modules\.bin\tsc.cmd src/features/sophie-ai-experiment/adviceEngine.test.ts --outDir $testOutput --module commonjs --moduleResolution node --target ES2020 --esModuleInterop --skipLibCheck
+& .\node_modules\.bin\tsc.cmd src/features/intelligence/sophie-ai-experiment/adviceEngine.test.ts --outDir $testOutput --module commonjs --moduleResolution node --target ES2020 --esModuleInterop --skipLibCheck
 if ($LASTEXITCODE -eq 0) { node (Join-Path $testOutput 'adviceEngine.test.js') }
 ```
 

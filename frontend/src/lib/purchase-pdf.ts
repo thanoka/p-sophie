@@ -1,5 +1,5 @@
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
-import type { DemoPurchaseOrder } from "@/features/sophie-ai-experiment/purchaseDraft";
+import type { DemoPurchaseOrder } from "@/features/intelligence/sophie-ai-experiment/purchaseDraft";
 import type { Translate } from "./language";
 
 /** One document definition for both browser downloads and PDF rendering checks. */

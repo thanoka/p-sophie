@@ -1,5 +1,5 @@
 import type { Analysis } from "./adviceEngine";
-import { interpolate, type Translate } from "../../lib/translation";
+import { interpolate, type Translate } from "../../../lib/translation";
 
 export type PurchaseRow = { selected: boolean; quantity: string; rejectionReason: string };
 export type PurchaseRows = Record<string, PurchaseRow>;

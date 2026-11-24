@@ -1,21 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Languages, LockKeyhole, Mail, Moon, Sun, UtensilsCrossed } from "lucide-react";
 import { useLanguage } from "@/lib/language";
+import { getSupabaseClient } from "@/lib/supabase";
 import { useTheme } from "@/lib/use-theme";
 import styles from "./login.module.css";
+
+const signInDestinations = new Set(["/waste/", "/purchasing/", "/purchasing/?view=suppliers"]);
 
 export function Login() {
   const { language, setLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [signInError, setSignInError] = useState<string>();
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const email = event.currentTarget.elements.namedItem("email") as HTMLInputElement;
     const password = event.currentTarget.elements.namedItem("password") as HTMLInputElement;
     const next = {
@@ -23,13 +30,25 @@ export function Login() {
       password: !password.value ? "Enter your password." : undefined,
     };
     setErrors(next);
-    setSubmitted(false);
+    setSignInError(undefined);
     if (next.email) { email.focus(); return; }
     if (next.password) { password.focus(); return; }
-    // Account authentication will be connected when a backend is available.
-    // Never persist or send credentials from this demo form.
-    password.value = "";
-    setSubmitted(true);
+    setPending(true);
+    try {
+      const { data, error } = await getSupabaseClient().auth.signInWithPassword({ email: email.value.trim(), password: password.value });
+      if (error || !data.session) {
+        setSignInError(error?.code === "email_not_confirmed" ? "Confirm your email before signing in." :
+          error?.code === "invalid_credentials" ? "Email or password is incorrect." : "Unable to sign in. Try again.");
+        return;
+      }
+      password.value = "";
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(next && signInDestinations.has(next) ? next : "/inventory/");
+    } catch {
+      setSignInError("Unable to sign in. Try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return <div className={styles.page}>
@@ -56,7 +75,7 @@ export function Login() {
           <p>{t("A little clarity for your busy kitchen.")}</p>
         </div>
 
-        <form className={styles.form} noValidate onSubmit={submit} onChange={() => setSubmitted(false)}>
+        <form className={styles.form} noValidate onSubmit={submit} onChange={() => setSignInError(undefined)}>
           <div className={styles.field}>
             <label htmlFor="login-email">{t("Email address")}</label>
             <div className={styles.inputWrap}>
@@ -80,13 +99,12 @@ export function Login() {
             </div>
             {errors.password && <p id="login-password-error" className={styles.error} role="alert">{t(errors.password)}</p>}
           </div>
-          <button type="submit" className={`button primary ${styles.signIn}`}>{t("Sign in")}<ArrowRight size={17} aria-hidden="true" /></button>
-          {submitted && <p className={styles.notice} role="status">{t("Account sign-in is not available in this demo. Open the demo workspace below to continue.")}</p>}
+          <button type="submit" disabled={pending} className={`button primary ${styles.signIn}`}>{t(pending ? "Signing in…" : "Sign in")}<ArrowRight size={17} aria-hidden="true" /></button>
+          {signInError && <p className={styles.error} role="alert">{t(signInError)}</p>}
         </form>
 
         <div className={styles.divider}><span>{t("or explore first")}</span></div>
         <Link href="/" className={`button ${styles.demo}`}>{t("Explore demo workspace")}<ArrowRight size={16} aria-hidden="true" /></Link>
-        <p className={styles.demoNote}>{t("Try the demo without an account. Account sign-in is coming soon.")}</p>
       </section>
       <p className={styles.tagline}>{t("Less guesswork. More room to create.")}</p>
     </main>

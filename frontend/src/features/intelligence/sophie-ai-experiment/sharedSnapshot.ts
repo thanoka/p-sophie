@@ -1,6 +1,6 @@
-import fixture from "../../data/demo.json";
-import { addDays, total } from "../../lib/demo";
-import { forecastFromSales, type SaleLine } from "../../lib/pos";
+import fixture from "../../../data/demo.json";
+import { addDays, total } from "../../../lib/demo";
+import { forecastFromSales, type SaleLine } from "../../../lib/pos";
 import type { Snapshot } from "./mockData";
 
 export type SharedHorizon = 7 | 14;

@@ -12,7 +12,7 @@ import { buildPreparation, featureCsv, preparationChannels, preparationVersion,
 import { listDatasets, listSources, saveDataset, saveSource } from "@/lib/forecast-storage";
 import { posColumns } from "@/lib/pos";
 import { useLanguage } from "@/lib/language";
-import styles from "./insights.module.css";
+import styles from "@/features/insights.module.css";
 
 function downloadHistory(menuId: string) {
   const rows = Array.from({ length: 42 }, (_, index) => {

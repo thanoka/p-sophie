@@ -1,6 +1,6 @@
 # Shared Mock — Forecast / BOM / Inventory / Sophie AI
 
-> Current navigation update: purchase recommendations have moved from Forecast to `/purchasing/`, alongside Suppliers and Documents. Forecast retains a “Review purchasing” link. All built-in website/chat/document text is now English. Older Thai labels and Forecast-table instructions below describe prior versions. Supplier records and ingredient assignments persist in `stocksophie-demo-v1`; purchase workflow decisions and documents remain session-only. See `../purchasing/README.md` for the current page.
+> Current navigation update: purchase recommendations have moved from Forecast to `/purchasing/`, alongside Suppliers and Documents. Forecast retains a “Review purchasing” link. All built-in website/chat/document text is now English. Older Thai labels and Forecast-table instructions below describe prior versions. Supplier records and ingredient assignments persist in `stocksophie-demo-v1`; purchase workflow decisions and documents remain session-only. See `../../operations/purchasing/README.md` for the current page.
 
 ## เลือกซื้อ / แก้จำนวน / ปฏิเสธพร้อมเหตุผล / ใบคำสั่งซื้อจำลอง
 
@@ -68,7 +68,7 @@ Ground Beef ใน 7 วันใช้รวมจาก Burger และ Ragu 
 | `src/app/layout.tsx` | ครอบ DemoProvider + analysis provider ส่วนกลาง เพื่อให้ปุ่มแชทใน root เข้าถึง state เดียวกับหน้าเว็บ |
 | `src/components/workspace.tsx` | เอา DemoProvider ที่ซ้อนเดิมออก ให้ WorkspaceFrame อ่าน provider จาก root ไม่มี migration/localStorage key ใหม่ |
 | `src/components/sophie-ai-button.tsx` | อ่านสถานะเปิดแชทจาก context เพื่อให้เปิดจากตารางได้ |
-| `src/features/forecast.tsx` | ใช้ horizon ร่วมและแทรกตารางจัดซื้อ ไม่เปลี่ยน forecast values/กราฟ/ตัวกรองเดิม |
+| `src/features/intelligence/forecast.tsx` | ใช้ horizon ร่วมและแทรกตารางจัดซื้อ ไม่เปลี่ยน forecast values/กราฟ/ตัวกรองเดิม |
 | ไฟล์แชท/engine ในโฟลเดอร์ทดลอง | รับ shared analysis, แยกหน่วยฐานจากแพ็กซัพพลายเออร์, รองรับ demand ทั้ง horizon และสถานะร่วม |
 
 ไม่มี dependency ใหม่, route ใหม่, DB migration หรือ model rewrite
@@ -96,11 +96,11 @@ npm run dev
 npm run typecheck
 npm run build
 $testOutput = Join-Path $env:TEMP 'stocksophie-shared-tests'
-& .\node_modules\.bin\tsc.cmd src/features/sophie-ai-experiment/adviceEngine.test.ts src/features/sophie-ai-experiment/sharedSnapshot.test.ts src/features/sophie-ai-experiment/purchaseDraft.test.ts --rootDir src --outDir $testOutput --module commonjs --moduleResolution node --target ES2020 --esModuleInterop --resolveJsonModule --skipLibCheck
+& .\node_modules\.bin\tsc.cmd src/features/intelligence/sophie-ai-experiment/adviceEngine.test.ts src/features/intelligence/sophie-ai-experiment/sharedSnapshot.test.ts src/features/intelligence/sophie-ai-experiment/purchaseDraft.test.ts --rootDir src --outDir $testOutput --module commonjs --moduleResolution node --target ES2020 --esModuleInterop --resolveJsonModule --skipLibCheck
 if ($LASTEXITCODE -eq 0) {
-  node (Join-Path $testOutput 'features/sophie-ai-experiment/adviceEngine.test.js')
-  node (Join-Path $testOutput 'features/sophie-ai-experiment/sharedSnapshot.test.js')
-  node (Join-Path $testOutput 'features/sophie-ai-experiment/purchaseDraft.test.js')
+  node (Join-Path $testOutput 'features/intelligence/sophie-ai-experiment/adviceEngine.test.js')
+  node (Join-Path $testOutput 'features/intelligence/sophie-ai-experiment/sharedSnapshot.test.js')
+  node (Join-Path $testOutput 'features/intelligence/sophie-ai-experiment/purchaseDraft.test.js')
 }
 ```
 
