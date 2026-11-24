@@ -5,7 +5,7 @@ import { adviceCopy } from "./adviceMessengerAdapter";
 
 // Reuse the existing Messenger's CSS module and theme via explicit class names.
 type Styles = Partial<Record<"cards" | "card" | "cardHeading" | "count" | "notice" | "topics" | "caption", string>>;
-export function AdviceMessengerCards({ snapshot, topic, styles = {}, onSaveAdvice, savedAdviceIds = [] }: { snapshot: MessengerAdviceSnapshot; topic: AdviceCardKind | "all"; styles?: Styles; onSaveAdvice?: (adviceId: string) => void; savedAdviceIds?: readonly string[] }) {
+export function AdviceMessengerCards({ snapshot, topic, styles = {}, onSaveAdvice, savedAdviceIds = [], sourceLabel = "DEMO" }: { snapshot: MessengerAdviceSnapshot; topic: AdviceCardKind | "all"; styles?: Styles; onSaveAdvice?: (adviceId: string) => void; savedAdviceIds?: readonly string[]; sourceLabel?: "DEMO" | "SIMULATION" }) {
   const c = (en: string, th: string) => adviceCopy(snapshot.locale, en, th);
   const visible = snapshot.cards.filter(card => topic === "all" || card.kind === topic);
   const labels: Record<AdviceCardKind, string> = { shortage: c("Shortage", "วัตถุดิบขาด"), surplus: c("Surplus", "วัตถุดิบส่วนเกิน"), reorder: c("Reorder", "เสนอเติมสต็อก"), warning: c("Warning", "ข้อควรระวัง"), data_quality: c("Data quality", "คุณภาพข้อมูล") };
@@ -20,7 +20,7 @@ export function AdviceMessengerCards({ snapshot, topic, styles = {}, onSaveAdvic
       {onSaveAdvice && <button type="button" disabled={savedAdviceIds.includes(card.adviceId)} onClick={() => onSaveAdvice(card.adviceId)}>{savedAdviceIds.includes(card.adviceId) ? c("Saved to Demo History", "บันทึกในประวัติ Demo แล้ว") : c("Save Viewed to Demo History", "บันทึก Viewed ลง Demo History")}</button>}
     </details>
   </article>;
-  return <div className={styles.cards} aria-label={c("V4 DEMO advice cards", "การ์ดคำแนะนำ V4 DEMO")}>
+  return <div className={styles.cards} aria-label={sourceLabel === "SIMULATION" ? "SIMULATION advice cards" : c("V4 DEMO advice cards", "การ์ดคำแนะนำ V4 DEMO")}>
     {groups.map(kind => { const cards = visible.filter(card => card.kind === kind); return <section className={styles.cards} key={kind} aria-label={labels[kind]}>
       <h3>{labels[kind]}</h3>
       {cards.slice(0, 3).map(renderCard)}

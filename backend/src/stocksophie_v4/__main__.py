@@ -23,10 +23,13 @@ def main():
     parser.add_argument("--origin", choices=["historical_simulation", "validated_live"], default="historical_simulation")
     parser.add_argument("--run-id", default="local-v4-offline-reference")
     parser.add_argument("--compare-colab", action="store_true")
+    parser.add_argument("--with-advice-sources", action="store_true")
     args = parser.parse_args()
     try:
         if not 1 <= args.weeks <= 8:
             raise InferenceError("HORIZON_MUST_BE_1_TO_8")
+        if args.with_advice_sources and (not args.reference or args.origin != "historical_simulation"):
+            raise InferenceError("REFERENCE_ADVICE_REQUIRES_SIMULATION")
         model, info, versions = load_model(args.assets_dir)
         if args.reference:
             if args.origin != "historical_simulation":
@@ -44,6 +47,9 @@ def main():
             horizon, run_id, as_of = payload["horizonWeeks"], payload["runId"], payload["dataAsOfDate"]
         frame, as_of = forecast(model, info, history, tables, horizon, as_of=as_of, progress=lambda step, count: print(f"V4 prediction week {step}/{horizon}: {count} menus", file=sys.stderr, flush=True))
         result = envelope(frame, as_of, horizon, run_id, args.origin, versions)
+        if args.with_advice_sources:
+            from .simulation_sources import reference_advice_sources
+            result["simulationSources"] = reference_advice_sources(args.assets_dir, as_of, sorted(frame.menu_id.unique()))
         if args.compare_colab:
             if not args.reference:
                 raise InferenceError("PARITY_REQUIRES_REFERENCE_INPUTS")
