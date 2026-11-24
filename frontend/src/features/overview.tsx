@@ -64,7 +64,10 @@ export function Overview() {
     <section className={styles.hero} aria-label={t("Sales overview")}>
       <div className={styles.heroIntro}>
         <h1>{t("Home")}</h1>
-        <p>{state.profile.store}</p>
+        <div className={styles.restaurantIdentity}>
+          {state.profile.picture && <img src={state.profile.picture} alt="" width={36} height={36} />}
+          <p>{state.profile.store}</p>
+        </div>
         <div className={styles.heroActions}>
           <Select aria-label={t("Reporting period")} icon={CalendarDays} value={days} onChange={event => setDays(Number(event.target.value))}>
             <option value={7}>{t("Last 7 days")}</option><option value={30}>{t("Last 30 days")}</option><option value={90}>{t("Last 90 days")}</option>

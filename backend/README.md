@@ -201,3 +201,22 @@ Phase 5D/6 finalization), branch `feature/atimet-forecast-v4-integration`, HEAD 
 and thirty new files across both phases; staging area was empty. `git diff --check`
 passed. ZIP/model/runtime/output files remain ignored, with no artifact or
 credential added to the index.
+
+
+## Operations integration reference
+
+The following teammate handoff is retained for its module descriptions. This integrated branch uses the SSR Next.js server, not a static export. SQL files are reference-only; none were executed during integration.
+
+# StockSophie Backend
+
+Backend feature code belongs under `modules/sales/`, `modules/operations/`, or `modules/intelligence/`. Shared schemas, database infrastructure, and middleware belong under `shared/`.
+
+The Storage Room access policy lives in [`modules/operations/inventory/storage-room-access.sql`](modules/operations/inventory/storage-room-access.sql).
+
+The Waste Report access policy lives in [`modules/operations/waste/waste-report-access.sql`](modules/operations/waste/waste-report-access.sql).
+
+The **Log Waste** database function and writer allowlist live in [`modules/operations/waste/waste-report-logging.sql`](modules/operations/waste/waste-report-logging.sql).
+
+The waste edit and delete functions are installed by [`modules/operations/waste/waste-report-editing.sql`](modules/operations/waste/waste-report-editing.sql) after logging is enabled.
+
+The frontend runs independently from `frontend/`.

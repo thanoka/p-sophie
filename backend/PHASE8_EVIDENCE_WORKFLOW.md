@@ -158,3 +158,10 @@ console.log(preflightResponse.status, await preflightResponse.json());
 
 งานที่ยังรอ: actual SQL results, business-rule sign-off, fresh Auth scope/coverage,
 source revisions/availability และ eligible Live model provenance
+
+## Owner answers received — 2026-11-25 (Asia/Bangkok)
+
+- Confirmed: SKU Closing Stock is the end-of-day balance manually verified by the manager every night before closing. This resolves the stated stock meaning question only; snapshot keys, complete scope, revision/confirmation timing, receipt reconciliation and RLS checks remain separate.
+- Not decided: Handling Loss, Safety Stock and Review Period. Owner asked for a recommendation. The proposed policy is recorded under `Owner clarification — 2026-11-25` in `backend/INVENTORY_ADVICE_INTEGRATION_NOTES.md`; no numeric defaults or calculation changes are approved or applied.
+- Current-account browser checks passed login, refresh, logout and sample reads of all eight tables. Sample reads do not establish cross-account RLS isolation or write permissions.
+- No runtime evidence gate is opened by these documentation updates. Eligible model provenance/cutoff, schema/keys/coverage, POS net/refund semantics and PO/BOM/unit mappings still require the existing evidence workflow.

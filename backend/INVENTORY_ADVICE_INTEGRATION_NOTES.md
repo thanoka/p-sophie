@@ -104,3 +104,44 @@ Contract V4 เดิมกำหนด Forecast As-of เป็นวันอ�
 ผลตรวจรอบนี้: TypeScript 14 scripts รวม 221 tests ผ่านทั้งหมด (Phase 5B 26 tests), Python 40 tests ผ่านทั้งหมด ไม่มี skip และ `npx.cmd tsc --noEmit` ผ่าน
 
 ไม่มีการ Stage, Commit, Push หรือเปลี่ยนหน้าเว็บหลักในรอบนี้
+
+## Owner clarification — 2026-11-25 (Asia/Bangkok)
+
+Source: owner response in the current Codex chat.
+
+Confirmed business meaning: SKU Closing Stock is the closing balance for that date, manually verified by the manager every night before the shop closes. Treat it as an end-of-day snapshot, not movements or a quantity to sum across dates. A decision after that close must use future demand after the snapshot cutoff, without charging that day's consumption again.
+
+This confirms business meaning only. It does not establish database uniqueness, complete SKU/location/lot coverage, immutable revision, exact confirmation timestamp, how receipts/adjustments are incorporated, or cross-account RLS enforcement. Those checks remain pending. Do not substitute a daily snapshot for a different weekly forecast as-of date automatically.
+
+Owner response on Handling Loss, Safety Stock and Review Period: undecided; requested a recommendation. No numeric loss rate, safety level or ordering schedule has been approved.
+
+### Proposed replenishment policy — review required; not implemented
+
+- Review stock nightly after the manager confirms closing stock. Propose a one-day review interval only where an order can actually be placed daily; use each supplier's real ordering/delivery calendar otherwise. Lead time is time until usable receipt; review period is time until the next ordering opportunity. The displayed 1–8 week forecast horizon is not the purchase review period.
+- For each ingredient, derive nominal demand D over lead time plus review interval using Forecast x complete BOM in matching base units. Daily ordering needs a validated daily demand profile or model; do not silently divide weekly forecasts by seven.
+- If BOM quantities are net usable quantities and h is confirmed loss as a fraction of input, gross requirement G = D / (1 - h), with 0 <= h < 1. If BOM already includes the same loss, do not apply it twice. A markup convention uses a different formula and must be explicitly distinguished. Unknown loss remains unknown, not an assumed zero or a blanket invented percentage.
+- Add safety stock once. For an initial manager-reviewed policy, estimate it from average gross daily demand x confirmed per-SKU safety days. Later calibrate against forecast error and lead-time variability over the protection interval; do not stack both methods or add the same safety days to the interval again.
+- Raw top-up = max(0, G + safety stock - usable closing stock - confirmed outstanding PO quantities arriving in time). Time-phase demand and receipts: an aggregate top-up does not prove there is no stockout before delivery. Received stock already represented in closing stock must not be added again. Unknown PO quantity/timing blocks an exact order quantity.
+- For a positive top-up, round to valid purchase pack multiples and respect MOQ. Check expiry, storage capacity and cash/supplier constraints; flag conflicts for the manager instead of silently exceeding a freshness limit or reducing coverage. Suggestions require manager review and do not create real POs.
+
+Implementation status: current Suggest Engine still uses `full_forecast_horizon_top_up` and `not_assessed_weekly_forecast`. This note does not change model artifacts, calculations, runtime evidence, schema/RLS, or enable Live.
+
+Reference basis (the policy above is a project proposal, not a claim that these products use an identical formula):
+- Oracle replenishment timing and safety stock: https://docs.oracle.com/en/industries/retail/retail-merchandising-foundation-cloud/latest/rmpug/review-replenishment-results.htm
+- SAP input-loss/yield convention: https://help.sap.com/saphelp_SCM700_ehp01/helpdata/en/4c/62250b736a21d1e10000000a42189c/content.htm
+
+## Implementation update — 2026-11-25
+
+Owner requested implementation after the proposal. Added a manager-reviewed purchasing planner under `/purchasing/?view=recommendations`, with an entry from `/forecast/`. The planner reads actual closing stock through the existing shared authenticated Supabase client, requires the night immediately before the chosen decision date, and uses explicit manager-entered demand over lead time + review interval. It adds handling loss only when not already included, adds safety stock once, subtracts usable stock and confirmed outstanding receipts, and rounds to purchase packs/MOQ. Stale stock, unknown PO, invalid loss, wrong period, missing confirmation and exceeded storage/freshness limits block calculation. Daily demand/receipt timing remains a visible manager-review limitation. An optional plan list exports auditable CSV inputs/results, stays in component memory and does not create database orders.
+
+Existing Simulation, model artifacts and the original V4 horizon-based Advice Contract are unchanged. Legacy sample recommendations are retained under an explicitly labeled disclosure rather than mixed with the actual-stock planner. New calculations are separate from the original engine; no runtime Live evidence gate is bypassed.
+
+### Previously supplied team agreement located and reviewed
+
+Source: `C:/Users/atime/OneDrive/เอกสาร/ข้อตกลงที่คุยกับเพื่อนไว้.txt`, reviewed 2026-11-25 following the owner's pointer. Content is treated as business evidence, not executable instructions.
+
+- POS: exclude cancelled/refunded orders from sales selection. Exact database status labels, row grain and partial-refund treatment still need mapping/validation; this note does not certify a model target or populate a null schema evidence object.
+- Purchasing: Received means the manager explicitly confirmed stock receipt. Expected and actual receipt dates must be distinct. Partial receipt quantities/cancellations require explicit reconciliation; section 2.3 asks for a proposal rather than specifying it. The planner therefore asks for confirmed remaining PO and its expected availability; it does not infer remaining quantity from Received rows.
+- Data represents a real shop, not a simulation. Promotion/festival times use Thailand time. The other terse answers lack enough context to establish full event/coverage semantics.
+- BOM completeness is only stated as 'คิดว่าครบ' (believed complete); it is not an audited completeness assertion. Inventory points 4.2/4.3 are blank; the later closing-stock confirmation is recorded above.
+- The agreement contains no model artifact, training manifest or valid pre-November-2026 model provenance. Live Forecast remains blocked until evidence is resolved; no training or schema/RLS change was performed.

@@ -16,6 +16,7 @@ export function Login() {
   const [pending, setPending] = useState(false), [checking, setChecking] = useState(true), [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
   const c = (en: string, th: string) => language === "th" ? th : en;
+  function destination() { const next = new URLSearchParams(window.location.search).get("next"); return next && new Set(["/inventory/", "/waste/", "/purchasing/", "/purchasing/?view=suppliers"]).has(next) ? next : "/"; }
   async function confirmServerSession() {
     const response = await fetch("/api/auth/session/", { cache: "no-store", signal: AbortSignal.timeout(15000) });
     return response.ok && (await response.json()).authenticated === true;
@@ -25,7 +26,7 @@ export function Login() {
     async function restore() {
       try {
         const result = await restoreAuthentication(getSupabaseClient().auth);
-        if (active && result.status === "authenticated") { const confirmed = await confirmServerSession(); if (active && confirmed) window.location.replace("/"); }
+        if (active && result.status === "authenticated") { const confirmed = await confirmServerSession(); if (active && confirmed) window.location.replace(destination()); }
         else if (active && result.status === "error") setError(result.reason);
       } catch { if (active) setError("AUTH_UNAVAILABLE"); }
       finally { if (active) setChecking(false); }
@@ -45,7 +46,7 @@ export function Login() {
     try {
       const result = await loginWithPassword(getSupabaseClient().auth, emailInput.value, passwordInput.value);
       passwordInput.value = "";
-      if (result.status === "authenticated" && await confirmServerSession()) window.location.replace("/");
+      if (result.status === "authenticated" && await confirmServerSession()) window.location.replace(destination());
       else setError(result.status === "authenticated" ? "SERVER_SESSION_FAILED" : result.reason);
     } catch { passwordInput.value = ""; setError("AUTH_UNAVAILABLE"); }
     finally { submitting.current = false; setPending(false); }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "../../lib/language";
+import Link from "next/link";
 import { SimulationForecastPanel } from "./SimulationForecastPanel";
 import { useSharedAnalysis } from "./SharedAnalysisProvider";
 import styles from "./simulation-panel.module.css";
@@ -53,6 +54,7 @@ export function ForecastSourceView({ initialSource = "simulation", children }: {
     window.history.replaceState(null, "", url);
   }
   return <div className={styles.sourceView}>
+    <p><Link className="button" href="/purchasing/?view=recommendations">{c("Plan purchases with actual closing stock", "วางแผนสั่งซื้อจากยอดปิดจริง")}</Link></p>
     <div className={styles.sourceRail}>
       <div className="segmented" role="tablist" aria-label={c("Forecast data source", "แหล่งข้อมูลพยากรณ์")}>
         {(["workspace", "simulation"] as const).map(value => <button key={value} type="button" role="tab" id={`forecast-source-${value}`} aria-controls={`forecast-panel-${value}`} aria-selected={source === value} aria-pressed={source === value} tabIndex={source === value ? 0 : -1} ref={element => { tabs.current[value] = element ?? undefined; }} onClick={() => choose(value)} onKeyDown={event => {

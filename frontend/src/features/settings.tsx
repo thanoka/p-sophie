@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { RotateCcw, Store } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Field, Modal, PageHeading, Panel } from "@/components/ui";
 import { WorkspaceTools } from "@/components/workspace";
 import { demo, zones } from "@/lib/demo";
-import { AuthAccountPanel } from "@/components/auth-account-panel";
 import { useLanguage } from "@/lib/language";
+import { localImageAccept, prepareLocalImage } from "@/lib/local-image";
+import styles from "./settings.module.css";
+import { AuthAccountPanel } from "@/components/auth-account-panel";
 
 export function Settings() {
   const { formatDate, t } = useLanguage();
@@ -19,26 +21,7 @@ export function Settings() {
     <PageHeading title={t("Settings")} description={t("Manage this restaurant workspace and its operating assumptions.")} />
     <Panel title={t("Account")}><AuthAccountPanel /></Panel>
     <div className="settings-grid">
-      <Panel title={t("Restaurant profile")} description={t("Name and labels shown in the workspace.")}>
-        <form className="form-stack panel-form" key={JSON.stringify(profile)} onSubmit={event => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          const name = String(form.get("name")).trim();
-          const role = String(form.get("role")).trim();
-          const store = String(form.get("store")).trim();
-          if (!name || !role || !store) {
-            notify("Enter a value in each profile field.", "warning");
-            return;
-          }
-          update(previous => ({ ...previous, profile: { name, role, store } }));
-          notify("Profile settings saved.");
-        }}>
-          <Field label={t("Restaurant name")}><input name="store" required maxLength={50} defaultValue={profile.store} /></Field>
-          <Field label={t("Display name")}><input name="name" required maxLength={40} defaultValue={profile.name} /></Field>
-          <Field label={t("Role")}><input name="role" required maxLength={40} defaultValue={profile.role} /></Field>
-          <div className="form-end"><button type="submit" className="button primary">{t("Save profile")}</button></div>
-        </form>
-      </Panel>
+      <RestaurantProfileForm key={JSON.stringify(profile)} profile={profile} />
       <Panel title={t("Operating assumptions")} description={t("Used in pricing, promotion checks, and stock capacity.")}>
         <form className="form-stack panel-form" key={JSON.stringify(assumptions)} onSubmit={event => {
           event.preventDefault();
@@ -80,4 +63,81 @@ export function Settings() {
       <div className="dialog-actions"><button type="button" className="button" onClick={() => setConfirm(false)}>{t("Cancel")}</button><button type="button" className="button primary" onClick={() => { reset(); setConfirm(false); }}>{t("Restore sample data")}</button></div>
     </Modal>}
   </>;
+}
+
+function RestaurantProfileForm({ profile }: { profile: typeof demo.profile }) {
+  const { t } = useLanguage();
+  const { update, notify } = useDemo();
+  const [picture, setPicture] = useState(profile.picture);
+  const [preparing, setPreparing] = useState(false);
+  const [pictureError, setPictureError] = useState("");
+
+  async function selectPicture(file: File) {
+    setPreparing(true);
+    setPictureError("");
+    try {
+      setPicture(await prepareLocalImage(file, [384, 256, 192], 120_000));
+    } catch (error) {
+      setPictureError(error instanceof Error && !(error instanceof DOMException) ? error.message : "This image could not be opened.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (preparing) return;
+    const form = new FormData(event.currentTarget);
+    const next = {
+      store: String(form.get("store") ?? "").trim(),
+      name: String(form.get("name") ?? "").trim(),
+      role: String(form.get("role") ?? "").trim(),
+      email: String(form.get("email") ?? "").trim(),
+      phone: String(form.get("phone") ?? "").trim(),
+      address: String(form.get("address") ?? "").trim(),
+      picture,
+    };
+    if (!next.store || !next.name || !next.role) {
+      notify("Enter the restaurant name, display name, and role.", "warning");
+      return;
+    }
+    update(previous => ({ ...previous, profile: { ...previous.profile, ...next } }));
+    notify("Profile settings saved.");
+  }
+
+  return <Panel title="Restaurant profile" description="Edit your restaurant details and workspace labels.">
+    <form className="form-stack panel-form" onSubmit={saveProfile}>
+      <div className={styles.pictureField}>
+        <span className={styles.picturePreview}>
+          {picture ? <img src={picture} alt={t("Profile picture preview")} width={64} height={64} /> : <Store size={24} aria-hidden="true" />}
+        </span>
+        <div className={styles.pictureControls}>
+          <Field label="Profile picture" hint="JPG, PNG, or WebP. The image stays in this browser.">
+            <input type="file" aria-label={t("Profile picture")} accept={localImageAccept} disabled={preparing} onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void selectPicture(file);
+            }} />
+          </Field>
+          {picture && <button type="button" className="button compact" disabled={preparing} onClick={() => {
+            setPicture("");
+            setPictureError("");
+          }}>{t("Remove picture")}</button>}
+        </div>
+      </div>
+      {preparing && <p className="form-hint" role="status">{t("Preparing image…")}</p>}
+      {pictureError && <p className="notice warning" role="alert">{t(pictureError)}</p>}
+      <Field label="Restaurant name"><input name="store" autoComplete="organization" required maxLength={50} defaultValue={profile.store} /></Field>
+      <div className="field-grid">
+        <Field label="Display name"><input name="name" autoComplete="name" required maxLength={40} defaultValue={profile.name} /></Field>
+        <Field label="Role"><input name="role" autoComplete="organization-title" required maxLength={40} defaultValue={profile.role} /></Field>
+      </div>
+      <div className="field-grid">
+        <Field label="Restaurant email"><input name="email" type="email" autoComplete="email" maxLength={254} defaultValue={profile.email} /></Field>
+        <Field label="Restaurant phone"><input name="phone" type="tel" autoComplete="tel" maxLength={40} defaultValue={profile.phone} /></Field>
+      </div>
+      <Field label="Restaurant address"><textarea name="address" aria-label={t("Restaurant address")} autoComplete="street-address" rows={2} maxLength={300} defaultValue={profile.address} /></Field>
+      <div className="form-end"><button type="submit" className="button primary" disabled={preparing}>{t("Save profile")}</button></div>
+    </form>
+  </Panel>;
 }

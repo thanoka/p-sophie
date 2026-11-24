@@ -1,6 +1,6 @@
 {
   "asOf": "2026-06-30",
-  "profile": { "name": "Sophie Morgan", "role": "Restaurant Manager", "store": "The Sophie Steakhouse" },
+  "profile": { "name": "Sophie Morgan", "role": "Restaurant Manager", "store": "The Sophie Steakhouse", "email": "", "phone": "", "address": "", "picture": "" },
   "assumptions": { "overhead": 1.35, "foodCostLimit": 35, "minimumPromoMargin": 55, "capacities": { "Chilled": 3.9, "Dry": 4.2, "Frozen": 1.6 } },
   "ingredients": [
     { "id": "ribeye", "name": "Rib Eye", "unit": "kg", "cost": 29.6, "zone": "Chilled", "leadDays": 2, "minimumOrder": 5, "dailyUse": 2.4, "area": 0.043, "supplier": "Heritage Meats" },
