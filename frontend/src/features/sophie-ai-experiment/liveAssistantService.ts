@@ -1,6 +1,6 @@
 import { verifyAuthenticatedUser } from "../../lib/auth";
 import { routeLiveAssistantIntent } from "./liveAssistantIntent";
-import { addDays, calendarEvent, dateOnly, inventoryRecord, inventorySnapshot, knownMappings, mapColumns, menuRecord, requiredNumber, saleRecord, text, type Row } from "./supabaseDataAdapter";
+import { addDays, calendarEvent, dateOnly, inventoryRecord, inventorySnapshot, knownMappings, mapColumns, menuRecord, normalizeUnit, requiredNumber, saleRecord, text, type Row } from "./supabaseDataAdapter";
 import { createSupabaseForecastRepository, SupabaseReadError, type ReadQuery } from "./supabaseForecastRepository";
 import { requireVerifiedPaginationKeys } from "./supabaseSchemaValidation";
 import { classifyReadError } from "./supabaseLiveAccess";
@@ -65,7 +65,7 @@ export async function answerLiveAssistant(input: { request: LiveAssistantRequest
       if (snapshot.status !== "ready") result.quality.codes.push("MISSING_MASTER_SKUS_IN_SNAPSHOT_NO_ZERO_FILL");
       return snapshot.items.map(item => {
         const master = masters.find(row => row.ingredientSkuId === item.ingredientSkuId);
-        check(master && text(master.baseUnit) === item.baseUnit, "UNKNOWN_SKU_OR_UNIT_MISMATCH", "invalid_data");
+        check(master && normalizeUnit(master.baseUnit) === item.baseUnit, "UNKNOWN_SKU_OR_UNIT_MISMATCH", "invalid_data");
         check(item.date === request.asOfDate, "ASOF_SNAPSHOT_MISMATCH", "invalid_data");
         return { id: item.ingredientSkuId, name: text(master.name), quantity: item.closingStock, unit: item.baseUnit };
       });
@@ -134,7 +134,7 @@ export async function answerLiveAssistant(input: { request: LiveAssistantRequest
     if (result.intent === "inventory" || result.intent === "high_stock" || result.intent === "shortage") {
       const items = await inventory();
       if (result.intent === "shortage") {
-        check(evidence.thresholds && items.every(item => { const rule = evidence.thresholds![item.id]; return rule && rule.reference.trim() && dateOnly(rule.knownOn) <= request.asOfDate && rule.unit === item.unit && typeof rule.minimum === "number" && Number.isFinite(rule.minimum) && rule.minimum >= 0; }), "LOW_STOCK_THRESHOLDS_NOT_VERIFIED");
+        check(evidence.thresholds && items.every(item => { const rule = evidence.thresholds![item.id]; return rule && rule.reference.trim() && dateOnly(rule.knownOn) <= request.asOfDate && typeof rule.unit === "string" && rule.unit.trim() && normalizeUnit(rule.unit) === item.unit && typeof rule.minimum === "number" && Number.isFinite(rule.minimum) && rule.minimum >= 0; }), "LOW_STOCK_THRESHOLDS_NOT_VERIFIED");
         result.rows = items.filter(item => item.quantity < evidence.thresholds![item.id].minimum!).slice(0, 20).map(item => ({ ...item, details: [`Verified minimum: ${evidence.thresholds![item.id].minimum} ${item.unit}`, `Known on: ${evidence.thresholds![item.id].knownOn}`] })); result.aggregation = "closing_stock_below_verified_per_sku_threshold";
       } else if (result.intent === "high_stock") {
         result.rows = [...new Set(items.map(item => item.unit))].sort().flatMap(unit => items.filter(item => item.unit === unit).sort((a, b) => b.quantity - a.quantity || a.id.localeCompare(b.id)).slice(0, 5)).slice(0, 20);

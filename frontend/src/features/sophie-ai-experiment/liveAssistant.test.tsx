@@ -57,6 +57,27 @@ test("authenticated exact-day inventory is source-verified without POS keys or f
   assert.equal(reply.status, "success"); assert.equal(reply.quality.status, "live_verified"); assert.deepEqual(reply.rows.map(row => row.quantity), [8, 900]); assert.equal(reply.unit, "per_item_base_unit");
   assert.ok(calls.every(call => ["SKU", "SKU_Master"].includes(call.table))); assert.equal(reply.read.complete, true); assert.doesNotMatch(JSON.stringify(reply), /777|999|fixture-user|DO_NOT_RETURN/);
 });
+
+test("11-SKU count aliases pass existing authenticated inventory path without a multiplier", async () => {
+  const fixture = fixtures(); fixture.evidence.preparation = null;
+  const quantities = [0, 1, 2.5, 7, 11, 12, 31.25, 100, 250, 999, 21601.88];
+  fixture.rows.SKU = quantities.map((quantity, index) => ({ Date: "2026-11-23", SKU_ID: `TEST-COUNT-${index + 1}`, Closing_Stock: quantity, Base_Unit: "piece", Multiplier_To_Base: 1000 }));
+  fixture.rows.SKU_Master = quantities.map((_, index) => ({ SKU_ID: `TEST-COUNT-${index + 1}`, SKU_Name: "Fixture count ingredient", Base_Unit: "pcs.", Multiplier_To_Base: 12 }));
+  const before = structuredClone(fixture.rows);
+  const { reply, calls } = await run(request(), fixture);
+  assert.equal(reply.status, "success"); assert.equal(reply.rows.length, 11);
+  for (let index = 0; index < quantities.length; index++) {
+    const row = reply.rows.find(item => item.id === `TEST-COUNT-${index + 1}`)!;
+    assert.equal(row.unit, "pcs"); assert.ok(Object.is(row.quantity, quantities[index]));
+  }
+  assert.ok(calls.every(call => ["SKU", "SKU_Master"].includes(call.table)));
+  assert.deepEqual(fixture.rows, before);
+  fixture.evidence.thresholds = Object.fromEntries(quantities.map((quantity, index) => [`TEST-COUNT-${index + 1}`, { minimum: quantity + 1, unit: ["pcs.", "piece", "pcs"][index % 3], knownOn: "2026-11-01", reference: "TEST ONLY" }]));
+  const low = (await run(request("low stock"), fixture)).reply;
+  assert.equal(low.status, "success"); assert.equal(low.rows.length, 11);
+  assert.ok(low.rows.every(row => row.unit === "pcs"));
+  for (let index = 0; index < quantities.length; index++) assert.equal(low.rows.find(row => row.id === `TEST-COUNT-${index + 1}`)!.quantity, quantities[index]);
+});
 test("unauthenticated, unavailable Auth and RLS permission errors never expose quantities", async () => {
   for (const options of [{ unauthenticated: true }, { authError: true }, { permission: "SKU" }]) { const { reply, calls } = await run(request(), fixtures(), options); assert.equal(reply.rows.length, 0); assert.equal(reply.quality.status, "blocked"); if (!options.permission) assert.equal(calls.length, 0); }
 });

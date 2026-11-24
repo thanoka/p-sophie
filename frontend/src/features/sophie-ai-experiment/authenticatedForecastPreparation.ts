@@ -2,7 +2,7 @@ import { verifyAuthenticatedUser, type AuthPort } from "../../lib/auth";
 import { createSupabaseForecastRepository, SupabaseReadError, type ReadClient } from "./supabaseForecastRepository";
 import { requireVerifiedPaginationKeys } from "./supabaseSchemaValidation";
 import { classifyReadError, liveReadTables } from "./supabaseLiveAccess";
-import { addDays, contextFeatures, dateOnly, inventorySnapshot, prepareAdvice, requiredNumber, text, validateScope, weeklySales, type BomRecord, type Row, type TableName } from "./supabaseDataAdapter";
+import { addDays, contextFeatures, dateOnly, inventorySnapshot, normalizeUnit, prepareAdvice, requiredNumber, text, validateScope, weeklySales, type BomRecord, type Row, type TableName } from "./supabaseDataAdapter";
 import type { PreparationEvidence, PreparationRequest, QualityIssue, WeeklyInputDraft } from "./authenticatedPreparationContract";
 
 export class PreparationValidationError extends Error {
@@ -108,6 +108,7 @@ export async function prepareAuthenticatedForecastData(input: {
     audit.snapshotRows = stock.items.length;
     if (stock.status !== "ready") issues.push({ code: "MISSING_EXACT_ASOF_INVENTORY", severity: "blocker", table: "SKU", count: stock.missingSkuIds.length });
     const factor = (from: string, to: string) => {
+      from = normalizeUnit(from); to = normalizeUnit(to);
       if (from === to) return 1;
       const matches = (evidence.conversions ?? []).filter(row => row.fromUnit === from && row.toUnit === to && strictDay(row.knownOn) <= scope.asOfDate);
       requireCondition(matches.length === 1 && matches[0].reference.trim() && Number.isFinite(matches[0].factor) && matches[0].factor > 0, "UNIT_CONVERSION_MISSING_OR_AMBIGUOUS");
@@ -162,7 +163,7 @@ export async function prepareAuthenticatedForecastData(input: {
     if ([...pending.values()].some(row => row.status === "unknown")) issues.push({ code: "PENDING_PO_UNKNOWN", severity: "warning", table: "Purchase_Orders" });
     const advice = normalizedStock.status === "ready" ? prepareAdvice(normalizedBom, masters, normalizedStock).map(row => {
       const pack = evidence.packs?.[row.ingredientSkuId];
-      const validPack = pack && strictDay(pack.knownOn) <= scope.asOfDate && pack.reference.trim() && pack.baseUnit === row.baseUnit && pack.purchaseUnit.trim() && Number.isFinite(pack.baseUnitsPerPurchaseUnit) && pack.baseUnitsPerPurchaseUnit > 0 && pack.baseUnitsPerPurchaseUnit <= Number.MAX_SAFE_INTEGER;
+      const validPack = pack && strictDay(pack.knownOn) <= scope.asOfDate && pack.reference.trim() && typeof pack.baseUnit === "string" && pack.baseUnit.trim() && normalizeUnit(pack.baseUnit) === row.baseUnit && pack.purchaseUnit.trim() && Number.isFinite(pack.baseUnitsPerPurchaseUnit) && pack.baseUnitsPerPurchaseUnit > 0 && pack.baseUnitsPerPurchaseUnit <= Number.MAX_SAFE_INTEGER;
       if (!validPack) issues.push({ code: "PACK_SIZE_UNKNOWN", severity: "warning", table: "SKU_Master" });
       const po = pending.get(row.ingredientSkuId)!;
       return { ...row, pendingPurchaseOrderStatus: po.status, pendingPurchaseOrderQuantity: po.quantity, purchaseUnit: validPack ? pack.purchaseUnit : null, baseUnitsPerPurchaseUnit: validPack ? pack.baseUnitsPerPurchaseUnit : null };

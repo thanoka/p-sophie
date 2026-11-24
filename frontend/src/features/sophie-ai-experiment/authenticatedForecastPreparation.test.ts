@@ -86,6 +86,32 @@ test("verified request streams POS into the existing weekly contract, excludes c
   assert.equal(result.context.promotions.length, 1); assert.equal(result.context.festivals.length, 0);
   assert.ok(calls.some(call => call.table === "POS" && call.cursor === "mock_id.gt.2")); assert.ok(calls.every(call => call.range?.[0] === 0));
 });
+
+test("11-SKU count aliases bypass numeric conversion rules and preserve Closing Stock", async () => {
+  const fixture = fixtures();
+  const quantities = [0, 1, 2.5, 7, 11, 12, 31.25, 100, 250, 999, 21601.88];
+  const ids = quantities.map((_, index) => `TEST-COUNT-${index + 1}`);
+  fixture.rows.SKU = ids.map((id, index) => ({ mock_id: index + 1, Date: request.asOfDate, SKU_ID: id, Closing_Stock: quantities[index], Base_Unit: "piece", Multiplier_To_Base: 1000 }));
+  fixture.rows.SKU_Master = ids.map((id, index) => ({ mock_id: index + 1, SKU_ID: id, SKU_Name: "Fixture count ingredient", Base_Unit: "pcs.", Lead_Time_Days: 2, Safety_Days_Assumed: 1, Min_Order_Purchase_Units: 1, Multiplier_To_Base: 12 }));
+  fixture.rows.BOM = ids.flatMap((id, index) => ["SKU-M-A", "SKU-M-B"].map((menu, offset) => ({ mock_id: index * 2 + offset + 1, Menu_SKU_ID: menu, Ingredient_SKU_ID: id, Quantity: 0.25, UOM: ["piece", "pcs.", "pcs"][index % 3], "Unit_Cost ($)": 2, "Extended_Cost ($)": 0.5 })));
+  fixture.rows.Purchase_Orders = [];
+  // An erroneous scaling entry must never be applied to equivalent spellings.
+  fixture.evidence.conversions = [{ fromUnit: "piece", toUnit: "pcs.", factor: 1000, knownOn: "2026-11-01", reference: "TEST ONLY — MUST NOT APPLY" }];
+  fixture.evidence.packs = Object.fromEntries(ids.map(id => [id, { purchaseUnit: "pack", baseUnit: "pcs.", baseUnitsPerPurchaseUnit: 5, knownOn: "2026-11-01", reference: "TEST ONLY" }]));
+  const before = structuredClone(fixture.rows);
+  const { result } = await prepare(fixture);
+  assert.equal(result.validation.forecastSourcesReady, true);
+  assert.ok("inventory" in result && "advice" in result && "normalizedBom" in result);
+  assert.equal(result.inventory.items.length, 11);
+  for (let index = 0; index < ids.length; index++) {
+    const stock: { baseUnit: string; closingStock: number } = result.inventory.items.find(row => row.ingredientSkuId === ids[index])!;
+    assert.equal(stock.baseUnit, "pcs"); assert.ok(Object.is(stock.closingStock, quantities[index]));
+    const advice: { availableStock: number; baseUnitsPerPurchaseUnit: number | null } = result.advice!.find(row => row.ingredientSkuId === ids[index])!;
+    assert.equal(advice.availableStock, quantities[index]); assert.equal(advice.baseUnitsPerPurchaseUnit, 5);
+  }
+  assert.ok(result.normalizedBom.every(row => row.unit === "pcs" && row.quantity === 0.25 && row.unitCost === 2));
+  assert.deepEqual(fixture.rows, before);
+});
 test("unauthenticated access and absent authoritative schema fail before any data reads", async () => {
   const fixture = fixtures(), mock = reader(fixture.rows, { authenticated: false });
   assert.equal((await prepareAuthenticatedForecastData({ client: mock.client, evidence: fixture.evidence, request, today: "2026-11-24" })).status, "authentication_required"); assert.equal(mock.calls.length, 0);

@@ -24,6 +24,11 @@ export function text(value: unknown): string {
   if (typeof value !== "string" || !value.trim()) throw new Error("Missing text");
   return value.trim();
 }
+/** Count-unit spelling aliases only. No quantity, pack or physical conversion. */
+export function normalizeUnit(value: unknown): string {
+  const unit = text(value);
+  return ["piece", "pcs.", "pcs"].includes(unit.toLowerCase()) ? "pcs" : unit;
+}
 export function dateOnly(value: unknown): string {
   if (value instanceof Date) {
     if (!Number.isFinite(value.valueOf())) throw new Error("Invalid date");
@@ -73,10 +78,10 @@ export type BomRecord = { menuSkuId: string; ingredientSkuId: string; quantity: 
 export function bomRecord(row: Row): BomRecord {
   const menuSkuId = text(row.menuSkuId); validateForecastSkuMenuId(menuSkuId);
   const quantity = requiredNumber(row.quantity, "BOM quantity"); if (!quantity) throw new Error("BOM quantity must be positive");
-  return { menuSkuId, ingredientSkuId: text(row.ingredientSkuId), quantity, unit: text(row.unit), unitCost: row.unitCost == null ? null : requiredNumber(row.unitCost, "unitCost"), extendedCost: row.extendedCost == null ? null : requiredNumber(row.extendedCost, "extendedCost") };
+  return { menuSkuId, ingredientSkuId: text(row.ingredientSkuId), quantity, unit: normalizeUnit(row.unit), unitCost: row.unitCost == null ? null : requiredNumber(row.unitCost, "unitCost"), extendedCost: row.extendedCost == null ? null : requiredNumber(row.extendedCost, "extendedCost") };
 }
 export type InventoryRecord = { date: string; ingredientSkuId: string; closingStock: number; baseUnit: string };
-export function inventoryRecord(row: Row): InventoryRecord { return { date: dateOnly(row.date), ingredientSkuId: text(row.ingredientSkuId), closingStock: requiredNumber(row.closingStock, "closingStock"), baseUnit: text(row.baseUnit) }; }
+export function inventoryRecord(row: Row): InventoryRecord { return { date: dateOnly(row.date), ingredientSkuId: text(row.ingredientSkuId), closingStock: requiredNumber(row.closingStock, "closingStock"), baseUnit: normalizeUnit(row.baseUnit) }; }
 export type Snapshot = { asOfDate: string; status: "ready" | "missing" | "stale"; items: InventoryRecord[]; missingSkuIds: string[] };
 export function inventorySnapshot(rows: InventoryRecord[], scope: DataScope, expectedSkuIds: readonly string[]): Snapshot {
   validateScope(scope);
@@ -89,12 +94,12 @@ export function inventorySnapshot(rows: InventoryRecord[], scope: DataScope, exp
     if (seen.has(key)) throw new Error("Duplicate SKU/day: batch structure must be verified; stock was not summed");
     seen.add(key);
   }
-  const items = rows.filter(row => row.date === scope.asOfDate);
+  const items = rows.filter(row => row.date === scope.asOfDate).map(row => ({ ...row, baseUnit: normalizeUnit(row.baseUnit) }));
   const missingSkuIds = expectedSkuIds.filter(id => !items.some(row => row.ingredientSkuId === id));
   return { asOfDate: scope.asOfDate, items, missingSkuIds, status: !missingSkuIds.length ? "ready" : rows.some(row => row.date < scope.asOfDate) ? "stale" : "missing" };
 }
 export type SkuMasterRecord = { ingredientSkuId: string; name: string; baseUnit: string; leadDays: number; safetyDays: number; minimumPurchaseUnits: number };
-export function skuMasterRecord(row: Row): SkuMasterRecord { return { ingredientSkuId: text(row.ingredientSkuId), name: text(row.name), baseUnit: text(row.baseUnit), leadDays: requiredNumber(row.leadDays, "leadDays"), safetyDays: requiredNumber(row.safetyDays, "safetyDays"), minimumPurchaseUnits: requiredNumber(row.minimumPurchaseUnits, "MOQ") }; }
+export function skuMasterRecord(row: Row): SkuMasterRecord { return { ingredientSkuId: text(row.ingredientSkuId), name: text(row.name), baseUnit: normalizeUnit(row.baseUnit), leadDays: requiredNumber(row.leadDays, "leadDays"), safetyDays: requiredNumber(row.safetyDays, "safetyDays"), minimumPurchaseUnits: requiredNumber(row.minimumPurchaseUnits, "MOQ") }; }
 export function purchaseOrderRecord(row: Row) { return { batchId: text(row.batchId), ingredientSkuId: text(row.ingredientSkuId), orderDate: dateOnly(row.orderDate), receiptDate: row.receiptDate == null || row.receiptDate === "" ? null : dateOnly(row.receiptDate), quantityBase: requiredNumber(row.quantityBase, "PO quantity"), status: row.status == null ? null : text(row.status) }; }
 export function weeklySummaryRecord(row: Row) { return { weekStart: dateOnly(row.weekStart), netUsd: numeric(row.netUsd) }; }
 // Promotion/Festival column names are not yet verified. Bind these semantic fields
