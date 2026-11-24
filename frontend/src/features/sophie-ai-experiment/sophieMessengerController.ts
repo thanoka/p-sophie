@@ -5,6 +5,7 @@ import { adviceCopy } from "./adviceMessengerAdapter";
 import type { Analysis } from "./adviceEngine";
 import type { Topic } from "./NotificationCards";
 import { addDays, dateOnly, requiredNumber } from "./supabaseDataAdapter";
+import type { LiveAssistantRequest } from "./liveAssistantContract";
 
 export type MessengerTab = "forecast" | "assistant";
 export type MessengerMode = SourceRequest["mode"];
@@ -124,16 +125,16 @@ export function answerSophieQuestion(question: string, context: { locale: Advice
   }
   return missing();
 }
-export type MessengerMessage = { id: number; user: string };
+export type MessengerMessage = { id: number; user: string; liveRequest?: LiveAssistantRequest };
 export type MessengerState = { tab: MessengerTab; draft: string; threads: Record<string, MessengerMessage[]>; sequence: number };
 export const initialMessengerState: MessengerState = { tab: "forecast", draft: "", threads: {}, sequence: 0 };
-export function messengerReducer(state: MessengerState, action: { type: "tab"; tab: MessengerTab } | { type: "draft"; value: string } | { type: "ask"; contextKey: string; question: string }): MessengerState {
+export function messengerReducer(state: MessengerState, action: { type: "tab"; tab: MessengerTab } | { type: "draft"; value: string } | { type: "ask"; contextKey: string; question: string; liveRequest?: LiveAssistantRequest }): MessengerState {
   if (action.type === "tab") return { ...state, tab: action.tab };
   if (action.type === "draft") return { ...state, draft: action.value.slice(0, 300) };
   const question = action.question.trim().slice(0, 300);
   if (!question) return state;
   const sequence = state.sequence + 1;
-  const threads = { ...state.threads, [action.contextKey]: [...(state.threads[action.contextKey] ?? []).slice(-11), { id: sequence, user: question }] };
+  const threads = { ...state.threads, [action.contextKey]: [...(state.threads[action.contextKey] ?? []).slice(-11), { id: sequence, user: question, ...(action.liveRequest ? { liveRequest: action.liveRequest } : {}) }] };
   // Bound session memory while retaining independent source/run conversations.
   const retained = Object.keys(threads).sort((a, b) => (threads[b].at(-1)?.id ?? 0) - (threads[a].at(-1)?.id ?? 0)).slice(0, 12);
   return { ...state, draft: "", sequence, threads: Object.fromEntries(retained.map(key => [key, threads[key]])) };
