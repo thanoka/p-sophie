@@ -77,10 +77,17 @@ test("live additionally requires verified model training cutoff before as-of", a
     if (result.status === "blocked") assert.ok(result.blockers.includes("MODEL_TRAINING_CUTOFF_NOT_VERIFIED_ASOF"));
   }
 });
-test("verified Live input stays model source, never converted into simulation", async () => {
+test("mock post-training Live input stays model source, never converted into simulation", async () => {
   const prepared = preparation();
-  prepared.audit.modelTrainingThrough = "2026-09-01"; prepared.audit.modelTrainingCutoffReference = "TEST ONLY";
-  const result = await executeAuthenticatedLocalV4({ auth, mode: "live", today: "2026-11-24", prepare: async () => prepared, predict: async (_input, origin) => output(origin) });
+  prepared.audit.modelTrainingThrough = "2027-05-23"; prepared.audit.modelTrainingCutoffReference = "TEST ONLY";
+  prepared.input!.dataAsOfDate = "2027-12-26";
+  prepared.input!.historyWeekly = prepared.input!.historyWeekly.map((row, index) => ({ ...row, week_start: addDays("2027-12-20", -7 * index) }));
+  prepared.input!.contextTables.menu = [{ sku_id: "SKU-M-TEST", known_on: "2027-01-01" }];
+  prepared.input!.dataPreparation = { mode: "live", dataSource: "supabase", quantityMeaning: "team-confirmed-net-nonnegative", rulesReference: "TEST ONLY", dataAvailabilityDate: "2027-12-26", trainingDataThrough: "2027-05-23", trainingReference: "TEST ONLY", contextReference: "TEST ONLY", knownOnColumns: { menu: "known_on", promotion: "known_on", promotion_items: "known_on", promotion_archive: "known_on", promo_archive_items: "known_on", festival_calendar: "known_on" } };
+  const afterTraining = output("validated_live");
+  Object.assign(afterTraining.manifest, { stock_as_of_date: "2027-12-26", last_observed_week: "2027-12-20", first_forecast_week: "2027-12-27", forecast_end_date: "2028-01-02" });
+  afterTraining.csv = afterTraining.csv.replace("2026-11-23", "2027-12-27");
+  const result = await executeAuthenticatedLocalV4({ auth, mode: "live", today: "2027-12-27", prepare: async () => prepared, predict: async () => afterTraining });
   assert.equal(result.status, "ready");
   if (result.status === "ready") assert.equal(result.forecast.run.sourceType, "model");
 });

@@ -135,16 +135,27 @@ test("source/Python failures return safe explicit errors without fallback or raw
   assert.equal(result.status, "error"); assert.ok(result.blockers.includes("PYTHON_INFERENCE_FAILED"));
   assert.equal(JSON.stringify(result).includes("private-raw-record"), false);
 });
-test("mock verified Live bundle retains model/Supabase origin and uses isolated memory History", async () => {
+test("mock post-training Live bundle retains model/Supabase origin and uses isolated memory History", async () => {
   const s = sources(), r = request(); r.mode = "live"; delete r.simulationId;
   s.mode = "live"; s.simulationId = null; s.dataSource = "supabase";
   s.advice!.dataSource = "supabase"; s.advice!.inventory.sourceType = "model";
-  const result = await run(s, r, async () => ({ ...output(), origin: "validated_live" }));
+  Object.assign(r, { asOfDate: "2027-12-26", historyStart: "2027-11-01" });
+  s.inference.audit.modelTrainingThrough = "2027-05-23";
+  s.inference.input!.dataAsOfDate = r.asOfDate;
+  s.inference.input!.historyWeekly = s.inference.input!.historyWeekly.map((row, index) => ({ ...row, week_start: addDays("2027-12-20", -(index % 8) * 7) }));
+  s.inference.input!.contextTables.menu = s.inference.input!.contextTables.menu.map(row => ({ ...row, known_on: "2027-01-01" }));
+  s.inference.input!.dataPreparation = { mode: "live", dataSource: "supabase", quantityMeaning: "team-confirmed-net-nonnegative", rulesReference: "TEST ONLY", dataAvailabilityDate: "2027-12-26", trainingDataThrough: "2027-05-23", trainingReference: "TEST ONLY", contextReference: "TEST ONLY", knownOnColumns: { menu: "known_on", promotion: "known_on", promotion_items: "known_on", promotion_archive: "known_on", promo_archive_items: "known_on", festival_calendar: "known_on" } };
+  s.advice!.inventory.asOfDate = r.asOfDate;
+  s.advice!.inventory.items = s.advice!.inventory.items.map(row => ({ ...row, date: r.asOfDate }));
+  const afterTraining = output(); afterTraining.origin = "validated_live";
+  Object.assign(afterTraining.manifest, { stock_as_of_date: r.asOfDate, last_observed_week: "2027-12-20", first_forecast_week: "2027-12-27", forecast_end_date: "2028-01-02" });
+  afterTraining.csv = afterTraining.csv.replaceAll("2026-11-23", "2027-12-27");
+  const result = await runLiveForecastPipeline({ auth, request: r, today: "2027-12-27", analysisId: "test-post-training-only", generatedAt: "2027-12-27T12:00:00+07:00", locale: "en", prepare: async () => s, predict: async () => afterTraining });
   assert.equal(result.status, "ready"); assert.ok(result.history);
   assert.equal(result.forecast?.run.sourceType, "model"); assert.equal(result.messenger?.demo, false);
   const repo = asAsyncAdviceHistoryRepository(createAdviceHistoryRepository("live"));
   assert.equal((await repo.list()).length, 0);
-  const saved = await repo.create(result.history.snapshot, result.history.adviceIds[0], "2026-11-24T12:00:00+07:00", null, result.history.origin);
+  const saved = await repo.create(result.history.snapshot, result.history.adviceIds[0], "2027-12-27T12:00:00+07:00", null, result.history.origin);
   assert.equal(saved.mode, "live"); assert.equal(result.liveEnabled, false);
 });
 test("training cutoff and future observed history stay blocked in the full pipeline", async () => {

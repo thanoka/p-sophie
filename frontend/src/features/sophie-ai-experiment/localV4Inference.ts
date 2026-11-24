@@ -2,6 +2,7 @@ import { verifyAuthenticatedUser, type AuthPort } from "../../lib/auth";
 import type { ForecastV4ModelInput, ForecastV4Manifest } from "./forecastV4Model";
 import { adaptForecastFutureWeeklyCsv, type ForecastSkuCatalog } from "./forecastV4Adapter";
 import { inspectV4InferenceReadiness, v4ArtifactInspection } from "./v4InferenceReadiness";
+import { artifactTrainingDataThrough, buildColabModelInput } from "./colabPreparationBridge";
 
 export type LocalV4Origin = "historical_simulation" | "validated_live";
 export const localV4ModelVersion = `sha256:${v4ArtifactInspection.modelSHA256}`;
@@ -67,6 +68,10 @@ export async function executeAuthenticatedLocalV4(options: {
     // This Phase 6 function connects the process. All data-quality blockers stay.
     for (const blocker of readiness.blockers) if (blocker !== "PYTHON_INFERENCE_RUNNER_NOT_CONNECTED") blockers.add(blocker);
     if (options.mode === "live") {
+      const joined = buildColabModelInput({ preparation: { modelInputDraft: prepared.input, validation: { forecastSourcesReady: true } }, runId: prepared.input.runId, horizonWeeks: prepared.input.horizonWeeks, mode: "live", context: prepared.input.contextTables, evidence: prepared.input.dataPreparation ?? null });
+      for (const blocker of joined.blockers) blockers.add(blocker);
+      if (joined.input) prepared.input = joined.input;
+      if (prepared.input.dataAsOfDate < artifactTrainingDataThrough || prepared.audit.modelTrainingThrough !== artifactTrainingDataThrough) blockers.add("ARTIFACT_TRAINING_PERIOD_NOT_VALID_FOR_ASOF");
       const cutoff = prepared.audit.modelTrainingThrough;
       if (!cutoff || !/^\d{4}-\d{2}-\d{2}$/.test(cutoff) || !Number.isFinite(Date.parse(cutoff)) ||
           new Date(cutoff).toISOString().slice(0, 10) !== cutoff || cutoff > prepared.input.dataAsOfDate ||

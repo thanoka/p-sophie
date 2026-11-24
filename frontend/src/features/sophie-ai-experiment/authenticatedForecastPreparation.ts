@@ -17,7 +17,10 @@ export function validatePreparationRequest(request: PreparationRequest, today: s
   requireCondition(request.mode === "simulation" ? typeof request.simulationId === "string" && !!request.simulationId.trim() && request.simulationId === request.simulationId.trim() && request.simulationId.length <= 100 : request.simulationId === undefined, "INVALID_SIMULATION_NAMESPACE");
   const scope = { asOfDate: request.asOfDate, today, mode: request.mode === "live" ? "live" as const : "historical_simulation" as const };
   validateScope(scope);
-  requireCondition(request.historyStart <= request.asOfDate && (Date.parse(request.asOfDate) - Date.parse(request.historyStart)) / 86400000 < 56, "WINDOW_EXCEEDS_EIGHT_WEEKS");
+  // Explicit feature-dependent history may exceed eight weeks (pre-promotion
+  // baselines). Never silently expand a requested range. Existing row/page/read
+  // budgets, schema evidence and complete coverage still apply server-side.
+  requireCondition(request.historyStart <= request.asOfDate && (Date.parse(request.asOfDate) - Date.parse(request.historyStart)) / 86400000 <= 1827, "FEATURE_HISTORY_WINDOW_EXCEEDS_FIVE_YEARS");
   requireCondition(new Date(request.historyStart).getUTCDay() === 1 && new Date(request.asOfDate).getUTCDay() === 0, "COMPLETE_MONDAY_SUNDAY_WINDOW_REQUIRED");
   return scope;
 }
@@ -170,6 +173,7 @@ export async function prepareAuthenticatedForecastData(input: {
       ...base, status: ready && !uniqueIssues.length ? "ready" : "incomplete", audit, issues: uniqueIssues,
       coverage: { declared: evidence.coverage, observedSales: { from: audit.salesMin, through: audit.salesMax }, observedInventory: { asOfDate: scope.asOfDate, status: normalizedStock.status, expectedSkus: masterIds.size, visibleSkus: normalizedStock.items.length } },
       modelInputDraft: { dataAsOfDate: scope.asOfDate, historyWeekly: [...weekly.values()].sort((a, b) => a.week_start.localeCompare(b.week_start) || a.sku_id.localeCompare(b.sku_id)) } satisfies WeeklyInputDraft,
+      cleaningAudit: { mode: input.request.mode, quantityMeaning: "team-confirmed-net-nonnegative" as const, rulesReference: evidence.pos.reference, sourceRowsRead: audit.posRowsRead, cancelledRowsExcluded: audit.cancelledRowsExcluded, refundRowsBlocked: audit.refundsBlocked, duplicateLines: audit.duplicateLines, missingSkuWeeks: audit.missingSkuWeeks, historyStart: input.request.historyStart, rowsSilentlyDiscarded: 0 },
       inventory: normalizedStock, normalizedBom, advice,
       context: { promotions: contextFeatures(promotions, addDays(scope.asOfDate, 1), scope), festivals: contextFeatures(festivals, addDays(scope.asOfDate, 1), scope) },
       validation: { forecastSourcesReady: ready, adviceSourcesReady: ready && advice !== null && !uniqueIssues.length, inferenceReady: false, inferenceBlocker: "PYTHON_FEATURE_BUILDER_MODEL_METADATA_AND_SIX_RAW_CONTEXT_TABLES_REQUIRED" },

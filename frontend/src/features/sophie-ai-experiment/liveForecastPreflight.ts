@@ -5,6 +5,7 @@ import { PreparationValidationError, validatePreparationRequest } from "./authen
 import type { PreparationRequest } from "./authenticatedPreparationContract";
 import { localV4ModelVersion } from "./localV4Inference";
 import { v4ArtifactInspection } from "./v4InferenceReadiness";
+import { artifactTrainingDataThrough } from "./colabPreparationBridge";
 
 /** Bounded inspection through the existing authenticated client. Samples cannot
  * establish SQL constraints, business semantics, full coverage or readiness. */
@@ -25,9 +26,10 @@ export async function inspectLiveForecastPreflight(options: {
     "MODEL_TRAINING_CUTOFF_NOT_VERIFIED_ASOF", "FULL_VALIDATED_SOURCE_BUNDLE_REQUIRED",
   ];
   if (!inspection.access.authenticated) blockers.unshift("AUTHENTICATION_REQUIRED");
+  if (options.request.mode === "live" && options.request.asOfDate < artifactTrainingDataThrough) blockers.push("ARTIFACT_TRAINING_PERIOD_NOT_VALID_FOR_ASOF");
   for (const report of inspection.access.reports) if (report.status !== "success") blockers.push(`READ_${report.table}_${report.status.toUpperCase()}`);
   return { ...base, status: inspection.access.authenticated ? "blocked" : "authentication_required", blockers,
     inspection, futureRecordsPresent: inspection.ranges.some(range => range.maximum.day !== null && range.maximum.day > options.today), inspectedRowsUsedForInference: false as const,
-    model: { modelVersion: localV4ModelVersion, featureCount: v4ArtifactInspection.featureColumns.length, featureOrderReference: "approved model_info.json / existing V4 contract", liveFeatureParityVerified: false },
+    model: { modelVersion: localV4ModelVersion, featureCount: v4ArtifactInspection.featureColumns.length, trainingDataThroughDerived: artifactTrainingDataThrough, featureOrderReference: "approved model_info.json / existing V4 contract", liveFeatureParityVerified: false },
   };
 }

@@ -11,6 +11,7 @@ from zipfile import ZipFile
 from .artifacts import InferenceError, REFERENCE_SHA256, checked_bytes, load_model
 from .features import load_reference_data
 from .inference import envelope, forecast, validate_model_input
+from .preparation import validate_live_preparation
 
 
 def main():
@@ -38,6 +39,8 @@ def main():
                 raise InferenceError("INPUT_TOO_LARGE")
             payload = json.loads(raw)
             history, tables = validate_model_input(payload, info)
+            if args.origin == "validated_live":
+                tables, _ = validate_live_preparation(payload, info, history, tables)
             horizon, run_id, as_of = payload["horizonWeeks"], payload["runId"], payload["dataAsOfDate"]
         frame, as_of = forecast(model, info, history, tables, horizon, as_of=as_of, progress=lambda step, count: print(f"V4 prediction week {step}/{horizon}: {count} menus", file=sys.stderr, flush=True))
         result = envelope(frame, as_of, horizon, run_id, args.origin, versions)

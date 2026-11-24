@@ -11,6 +11,15 @@ export interface ForecastV4ModelInput {
   // Raw source tables consumed by the existing Python feature builder.
   contextTables: Record<"promotion" | "promotion_items" | "promotion_archive" | "promo_archive_items" |
     "festival_calendar" | "menu", readonly Record<string, unknown>[]>;
+  /** Server-owned preparation evidence, never browser readiness assertions. */
+  dataPreparation?: {
+    mode: "live" | "simulation"; dataSource: "supabase";
+    quantityMeaning: "team-confirmed-net-nonnegative" | "raw-colab-quantity";
+    rulesReference: string | null; dataAvailabilityDate: string | null;
+    trainingDataThrough: string | null; trainingReference: string | null;
+    knownOnColumns: Partial<Record<keyof ForecastV4ModelInput["contextTables"], string>>;
+    contextReference: string | null;
+  };
 }
 
 export interface ForecastV4ModelInfo {

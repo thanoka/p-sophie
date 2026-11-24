@@ -1,5 +1,11 @@
 # StockSophie local LightGBM V4 inference — Phase 6
 
+Phase 7.5 adds a raw-source cleaning/parity audit; see
+[COLAB_PARITY_PHASE75.md](COLAB_PARITY_PHASE75.md). Run
+`backend/audit_preparation.py` with this project's venv Python from the project root.
+The approved artifact's source-derived training period ends 2027-05-23; it must
+not be relabeled as a model trained by a November 2026 Live as-of date.
+
 Prediction-only local process; no training, database writes or HTTP listener.
 Before this phase, backend contained placeholders only. No existing Python
 inference process was found; port 3000 was the existing Next.js application.
