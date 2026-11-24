@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import fixture from "../../data/demo.json";
-import thai from "../../lib/thai.json";
+import fixture from "../../../data/demo.json";
+import thai from "../../../lib/thai.json";
 import { analyzeSnapshot } from "./adviceEngine";
 import { buildWorkspaceSnapshot } from "./sharedSnapshot";
 import { initialPurchaseRows, preparePurchaseDraft, purchaseDocumentKey, purchaseOrderHtml, quantityError } from "./purchaseDraft";

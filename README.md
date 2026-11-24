@@ -2,9 +2,9 @@
 
 StockSophie is a Next.js and TypeScript demo for a steakhouse manager. Home shows sales, category, and waste charts. Storage offers rack and table views. The separate Waste Report tracks discarded stock. The menu includes meal photography, recipe editing, and pricing tools.
 
-Orders & Suppliers (`/purchasing/`) contains shared Forecast/BOM/Inventory purchase recommendations, an editable supplier directory, and demo purchase documents. Forecast links to Orders & Suppliers instead of duplicating its table. The interface and exported PDF documents support English and Thai.
+Orders & Suppliers (`/purchasing/`) shows purchase orders and the supplier directory from Supabase. The Recommendations tab contains shared Forecast/BOM/Inventory demo recommendations. The interface and exported PDF documents support English and Thai.
 
-Supplier contacts and ingredient assignments are saved with the existing browser demo data. Purchase selections, rejection reasons, and generated demo documents remain session-only. No orders are sent to suppliers and no real purchase orders are created.
+Demo supplier contacts and ingredient assignments are saved with the existing browser demo data. Purchase selections, rejection reasons, and generated demo documents remain session-only.
 
 ## Run locally
 
@@ -20,6 +20,8 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run typecheck` for
 
 ## Supabase client
 
+See the [Supabase handoff](docs/supabase-handoff.md) for the shared login, connected pages, and steps to connect another page.
+
 To configure access to a Supabase project, copy its Project URL and publishable key from the dashboard's **Connect** dialog into `frontend/.env`.
 
 ```dotenv
@@ -27,9 +29,33 @@ NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
 ```
 
-Set the same variables in the build environment for a deployed static export. Call `getSupabaseClient()` from `frontend/src/lib/supabase.ts` in browser code that uses Supabase. The workspace currently saves demo edits in local storage.
+Set the same variables in the build environment for a deployed static export.
 
 From the repository root, run `npm --prefix frontend run test:supabase` to check the Supabase Auth endpoint using `frontend/.env`. A successful check prints `Supabase connection OK (HTTP 200).`
+
+### Storage Room
+
+The Storage Room at `/inventory/` reads snapshots from `public."SKU"` and storage zones and supplier names from `public."SKU_Master"`. It defaults to the latest snapshot on or before today. The rack shows one box per SKU with positive closing stock. Each SKU can show its oldest FIFO batch as additional detail.
+
+1. Create or confirm an email-and-password account in your project's **Authentication → Users**.
+2. Open [storage-room-access.sql](backend/modules/operations/inventory/storage-room-access.sql), replace the example email with the accounts that should see stock, and run the script in the Supabase SQL Editor. Include every allowed email each time you run it.
+3. Open `/login/` in StockSophie and sign in with that account. The app opens the Storage Room and shows the snapshot date.
+
+The Rack, Table, and Daily stock views use the same read-only snapshot. Demo edits elsewhere in the workspace are stored in the browser.
+
+### Waste Report
+
+The Waste Report at `/waste/` reads recorded losses from `public."WasteReport"` and ingredient names from `public."SKU_Master"`. It opens on the most recent 30 days and supports earlier date ranges, reason and ingredient filters, and CSV export.
+
+After setting up Storage Room access, run [waste-report-access.sql](backend/modules/operations/waste/waste-report-access.sql) in the Supabase SQL Editor. The policy lets signed-in users read waste records for SKUs they can already read in `SKU_Master`. Open **Waste** in the workspace with the same login.
+
+To enable **Log Waste**, add the confirmed Auth emails of the permitted writers to [waste-report-logging.sql](backend/modules/operations/waste/waste-report-logging.sql) and run it in the SQL Editor. Include every writer each time you run it. Refresh the Waste page while signed in. A successful save adds one `WasteReport` row for the selected date, SKU, and batch. Supabase calculates the loss using that batch's purchase cost and base quantity.
+
+Run [waste-report-editing.sql](backend/modules/operations/waste/waste-report-editing.sql) after the logging setup to enable edits and deletions for the same writers. Open **Edit** on a row in **Waste log** to change its details. Deletion requires selecting **Continue** and then **Delete permanently**.
+
+### Orders & Suppliers
+
+Sign in as a Supabase operations viewer or operator and open **Orders & Suppliers**. The **Orders** tab reads `Purchase_Orders` with ingredient names and units from `SKU_Master`. Filter by batch, order date, supplier, or status. The **Suppliers** tab groups `Supplier` rows by name and shows the supplies, minimum orders, and lead times for each supplier. Both tabs are read-only.
 
 ## Purchase PDF export
 
@@ -49,10 +75,7 @@ regression PDFs under `tmp/pdfs/` for visual review. Run `npm run build` before
 deploying `frontend/out/`, including its `fonts/` and `_next/` directories at the
 domain root. The PDF fonts are served by the same host as the application.
 
-Account authentication and database integration are deferred. Documents are still
-demo snapshots kept in the current session; download PDFs before reloading. This
-static export does not create real supplier orders or provide a production account
-system.
+Purchase documents are demo snapshots kept in the current session. Download PDFs before reloading. Purchase flows stay local to the demo workspace.
 
 ## Project structure
 
@@ -63,11 +86,15 @@ frontend/
     app/          Next.js routes, shared layouts, and theme styles
     components/   Workspace shell, chart, and interface components
     data/         Editable JSON fixtures for sales and restaurant operations
-    features/     Home, forecast, storage, waste, menu, promotions, and settings
+    features/
+      sales/         POS, menu, promotions, and calendar
+      operations/    Inventory, waste, purchasing, and suppliers
+      intelligence/  Forecast and Sophie AI
     lib/          Frontend calculations, formatting, and CSV exports
 backend/
-  src/            Reserved for future backend code
-  tests/          Reserved for future backend tests
+  modules/
+    operations/inventory/  Storage Room database access policy
+    operations/waste/      Waste Report database access policy
   README.md       Backend folder guide
 ```
 

@@ -62,9 +62,10 @@ export function Empty({ message }: { message: string }) {
   return <p className="empty">{t(message)}</p>;
 }
 
-export function useRevealRow(prefix: string, reveal: () => void) {
+export function useRevealRow(prefix: string, reveal: () => void, enabled = true) {
   const resetFilters = useEffectEvent(reveal);
   useEffect(() => {
+    if (!enabled) return;
     let frame: number;
     function scrollToRow() {
       const id = window.location.hash.slice(1);
@@ -79,7 +80,7 @@ export function useRevealRow(prefix: string, reveal: () => void) {
       cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", scrollToRow);
     };
-  }, [prefix]);
+  }, [enabled, prefix]);
 }
 
 export function Modal({ title, description, children, onClose }: {

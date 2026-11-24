@@ -9,7 +9,7 @@ import { downloadCsv, downloadFeatures, localDate, money, number, round, total }
 import { newSaleLines, reviewPosCsv, posColumns, readSaleForm, salesByDay, salesFeatureRows, saleStatuses } from "@/lib/pos";
 import { salesFromSources, sourceMetadata } from "@/lib/forecast-input";
 import { saveSource } from "@/lib/forecast-storage";
-import styles from "./insights.module.css";
+import styles from "@/features/insights.module.css";
 import posStyles from "./point-of-sale.module.css";
 import { useLanguage, type Translate } from "@/lib/language";
 

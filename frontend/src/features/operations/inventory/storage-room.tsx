@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, ChevronLeft, ChevronRight, Download, Refrigerator, Snowflake, Warehouse } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
-import { Badge } from "@/components/ui";
-import { daysUntil, downloadCsv, incomingSpace, number, storageUsed, type Batch, type Ingredient, type Zone } from "@/lib/demo";
+import { daysBetween, downloadCsv, number, type Zone } from "@/lib/demo";
+import type { StockItem, StockSnapshot } from "./data";
 import styles from "./storage-room.module.css";
 import { useLanguage } from "@/lib/language";
 
@@ -16,30 +16,22 @@ const rooms = [
 ] as const;
 const boxesPerShelf = 4;
 
-type StoredBatch = { batch: Batch; ingredient: Ingredient };
-type BoxTooltip = { entry: StoredBatch; left: number; top: number; above: boolean; source: "pointer" | "focus" };
+type BoxTooltip = { entry: StockItem; left: number; top: number; above: boolean; source: "pointer" | "focus" };
 
-export function StorageRoom({ zone, onZone, onOpenBatch }: {
-  zone: Zone; onZone: (zone: Zone) => void; onOpenBatch: (entry: StoredBatch) => void;
+export function StorageRoom({ snapshot, zone, onZone, onOpenItem }: {
+  snapshot: StockSnapshot; zone: Zone; onZone: (zone: Zone) => void; onOpenItem: (entry: StockItem) => void;
 }) {
-  const { formatDate, t } = useLanguage();
-  const { state, notify } = useDemo();
+  const { t } = useLanguage();
+  const { notify } = useDemo();
   const roomIndex = rooms.findIndex(room => room.zone === zone);
   const room = rooms[roomIndex];
   const Icon = room.icon;
   const [tooltip, setTooltip] = useState<BoxTooltip | null>(null);
   const tooltipId = useId();
   const closeTimer = useRef<number>(undefined);
-  const ingredients = new Map(state.ingredients.filter(item => item.zone === zone).map(item => [item.id, item]));
-  const stock = state.batches.flatMap(batch => {
-    const ingredient = ingredients.get(batch.ingredientId);
-    return ingredient && batch.quantity > 0 ? [{ batch, ingredient }] : [];
-  }).sort((a, b) => a.batch.expiry.localeCompare(b.batch.expiry));
+  const stock = snapshot.items.filter(item => item.zone === zone && item.closing > 0)
+    .sort((a, b) => (a.fifoExpiry ?? "9999").localeCompare(b.fifoExpiry ?? "9999") || a.name.localeCompare(b.name));
   const rows = Math.max(4, Math.ceil(stock.length / boxesPerShelf));
-  const used = storageUsed(zone, state.ingredients, state.batches);
-  const reserved = incomingSpace(zone, state.ingredients, state.orders);
-  const capacity = state.assumptions.capacities[zone];
-  const occupancy = (used + reserved) / capacity * 100;
 
   useEffect(() => {
     if (!tooltip) return;
@@ -73,20 +65,20 @@ export function StorageRoom({ zone, onZone, onOpenBatch }: {
     onZone(value);
   }
 
-  function showTooltip(entry: StoredBatch, trigger: HTMLButtonElement, source: BoxTooltip["source"]) {
+  function showTooltip(entry: StockItem, trigger: HTMLButtonElement, source: BoxTooltip["source"]) {
     keepTooltipOpen();
     const rect = trigger.getBoundingClientRect();
     const half = Math.min(125, (window.innerWidth - 24) / 2);
     const left = Math.max(half + 12, Math.min(window.innerWidth - half - 12, rect.left + rect.width / 2));
     const above = rect.top >= 185;
-    setTooltip(current => source === "pointer" && current?.source === "focus" && current.entry.batch.id === entry.batch.id
+    setTooltip(current => source === "pointer" && current?.source === "focus" && current.entry.id === entry.id
       ? current : { entry, left, top: above ? rect.top - 9 : rect.bottom + 9, above, source });
   }
 
   function exportRoom() {
-    downloadCsv(`stocksophie-${zone.toLowerCase()}-storage.csv`, [
-      ["Zone", "Batch", "Ingredient", "Quantity", "Unit", "Expiry"],
-      ...stock.map(({ batch, ingredient }) => [zone, batch.id, ingredient.name, batch.quantity, ingredient.unit, batch.expiry]),
+    downloadCsv(`stocksophie-${zone.toLowerCase()}-storage-${snapshot.date}.csv`, [
+      ["Date", "Zone", "SKU", "Ingredient", "Closing stock", "Unit", "FIFO batch", "FIFO expiry"],
+      ...stock.map(item => [snapshot.date, zone, item.id, item.name, item.closing, item.unit, item.fifoBatchId ?? "", item.fifoExpiry ?? ""]),
     ]);
     notify(t("{1} inventory downloaded.", t(room.name)));
   }
@@ -96,32 +88,23 @@ export function StorageRoom({ zone, onZone, onOpenBatch }: {
       <div className={`segmented ${styles.rooms}`} role="group" aria-label={t("Storage rooms")}>
         {rooms.map(({ zone: value, name, icon: RoomIcon }) => <button key={value} type="button" aria-pressed={value === zone} onClick={() => changeZone(value)}><RoomIcon size={17} aria-hidden="true" />{t(name)}</button>)}
       </div>
-      <div className={styles.roomTools}>
-        <div className={styles.capacity}>
-          <progress max={100} value={Math.min(100, occupancy)} className={occupancy >= 85 ? "near-limit" : ""} aria-label={t("{1} used and reserved capacity", t(room.name))} />
-          <small>{number(used, 2)} {t("m² used")}{reserved > 0 && t(" + {1} m² reserved", number(reserved, 2))} / {number(capacity, 2)} {t("m²")}</small>
-        </div>
-        <button type="button" className="icon-button outline" aria-label={t("Download storage room CSV")} title={t("Download storage room CSV")} onClick={exportRoom}><Download size={17} /></button>
-      </div>
+      <button type="button" className="icon-button outline" aria-label={t("Download storage room CSV")} title={t("Download storage room CSV")} onClick={exportRoom} disabled={!stock.length}><Download size={17} /></button>
     </div>
     <div className={styles.stage} data-zone={zone}>
       <button type="button" className={`icon-button ${styles.roomArrow}`} aria-label={t("Previous storage zone")}
         onClick={() => changeZone(rooms[(roomIndex + rooms.length - 1) % rooms.length].zone)}><ChevronLeft size={26} aria-hidden="true" /></button>
       <div className={styles.cabinet}>
-        <div className={styles.cabinetHeader}><Icon size={17} aria-hidden="true" /><h2>{t(room.fixture)}</h2><span>{stock.length} {t(stock.length === 1 ? "batch" : "batches")}</span></div>
+        <div className={styles.cabinetHeader}><Icon size={17} aria-hidden="true" /><h2>{t(room.fixture)}</h2><span>{t("{1} SKUs with stock", stock.length)}</span></div>
         <div key={zone} className={styles.shelves} role="region" tabIndex={0} aria-label={t("{1} shelves", t(room.fixture))} onScroll={() => setTooltip(null)}>
           <div className={styles.rackFrame}>
             {Array.from({ length: rows }, (_, row) => <ul key={row} className={styles.shelf} aria-label={t("Shelf {1}", row + 1)}>
               {Array.from({ length: boxesPerShelf }, (_, column) => {
                 const entry = stock[row * boxesPerShelf + column];
                 if (!entry) return <li key={column} className={styles.slot} aria-label={t("Empty box slot")} />;
-                const { batch, ingredient } = entry;
-                const expiresIn = daysUntil(batch.expiry);
-                const expiry = expiresIn < 0 ? t("Expired") : expiresIn === 0 ? t("Due today") : t("expires {1}", formatDate(batch.expiry));
-                return <li key={batch.id} className={styles.slot}>
+                return <li key={entry.id} className={styles.slot}>
                   <button type="button" className={styles.box}
-                    aria-describedby={tooltip?.entry.batch.id === batch.id ? tooltipId : undefined}
-                    onClick={() => { setTooltip(null); onOpenBatch(entry); }}
+                    aria-describedby={tooltip?.entry.id === entry.id ? tooltipId : undefined}
+                    onClick={() => { setTooltip(null); onOpenItem(entry); }}
                     onPointerEnter={event => {
                       if (event.pointerType !== "touch") showTooltip(entry, event.currentTarget, "pointer");
                     }}
@@ -130,8 +113,8 @@ export function StorageRoom({ zone, onZone, onOpenBatch }: {
                       if (event.currentTarget.matches(":focus-visible")) showTooltip(entry, event.currentTarget, "focus");
                     }}
                     onBlur={() => setTooltip(current => current?.source === "focus" ? null : current)}
-                    aria-label={t("{1}, batch {2}, {3} {4}, {5}", ingredient.name, batch.id, number(batch.quantity, 2), t(ingredient.unit), expiry)}>
-                    <span className={styles.boxLabel} aria-hidden="true">{ingredient.name}</span>
+                    aria-label={t("{1}, {2} {3} in stock", entry.name, number(entry.closing, 6), t(entry.unit))}>
+                    <span className={styles.boxLabel} aria-hidden="true">{entry.name}</span>
                     <span className={styles.shippingMark} aria-hidden="true"><ArrowUp /><ArrowUp /></span>
                   </button>
                 </li>;
@@ -143,26 +126,25 @@ export function StorageRoom({ zone, onZone, onOpenBatch }: {
       <button type="button" className={`icon-button ${styles.roomArrow}`} aria-label={t("Next storage zone")}
         onClick={() => changeZone(rooms[(roomIndex + 1) % rooms.length].zone)}><ChevronRight size={26} aria-hidden="true" /></button>
     </div>
-    {tooltip && createPortal(<BatchTooltip id={tooltipId} tooltip={tooltip}
+    {tooltip && createPortal(<StockTooltip id={tooltipId} date={snapshot.date} tooltip={tooltip}
       onEnter={keepTooltipOpen} onLeave={closePointerTooltip} />, document.body)}
   </div>;
 }
 
-function BatchTooltip({ id, tooltip, onEnter, onLeave }: { id: string; tooltip: BoxTooltip; onEnter: () => void; onLeave: () => void }) {
+function StockTooltip({ id, date, tooltip, onEnter, onLeave }: { id: string; date: string; tooltip: BoxTooltip; onEnter: () => void; onLeave: () => void }) {
   const { formatDate, t } = useLanguage();
-  const { entry: { batch, ingredient }, left, top, above } = tooltip;
-  const days = daysUntil(batch.expiry);
+  const { entry, left, top, above } = tooltip;
+  const expiresOn = entry.fifoExpiry;
   return <div className={styles.tooltip} role="tooltip" id={id} data-above={above} style={{ left, top }}
     onPointerEnter={onEnter} onPointerLeave={onLeave}>
     <div className={styles.tooltipHeading}>
-      <strong>{ingredient.name}</strong>
-      <Badge tone={days <= 0 ? "red" : days <= 2 ? "info" : "neutral"}>{days < 0 ? t("Expired") : days === 0 ? t("Due today") : t(ingredient.zone)}</Badge>
+      <strong>{entry.name}</strong>
     </div>
     <dl>
-      <div><dt>{t("Batch")}</dt><dd>{batch.id}</dd></div>
-      <div><dt>{t("Quantity")}</dt><dd>{number(batch.quantity, 2)} {t(ingredient.unit)}</dd></div>
-      <div><dt>{t("Expiry date")}</dt><dd>{formatDate(batch.expiry, true)}</dd></div>
+      <div><dt>SKU</dt><dd>{entry.id}</dd></div>
+      <div><dt>{t("Closing stock")}</dt><dd>{number(entry.closing, 6)} {t(entry.unit)}</dd></div>
+      {entry.fifoBatchId && <div><dt>{t("Oldest batch")}</dt><dd>{entry.fifoBatchId}</dd></div>}
+      {expiresOn && <div><dt>{t("Oldest batch expiry")}</dt><dd>{daysBetween(date, expiresOn) < 0 ? t("Expired") + " · " : ""}{formatDate(expiresOn, true)}</dd></div>}
     </dl>
-    <p>{t("Open box for batch details")}</p>
   </div>;
 }

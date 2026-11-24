@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inventory } from "@/features/inventory";
+import { Inventory } from "@/features/operations/inventory/inventory";
 
 export const metadata: Metadata = { title: "Storage Room | StockSophie" };
 
