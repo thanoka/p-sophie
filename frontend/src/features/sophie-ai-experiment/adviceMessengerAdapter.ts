@@ -30,10 +30,10 @@ export interface MessengerAdviceSnapshot {
   engineResult: SuggestAdviceResult;
 }
 export const adviceCopy = (locale: AdviceLocale, en: string, th: string) => locale === "th" ? th : en;
-export function adaptAdviceForMessenger(result: SuggestAdviceResult, locale: AdviceLocale): MessengerAdviceSnapshot {
+export function adaptAdviceForMessenger(result: SuggestAdviceResult, locale: AdviceLocale, maximumFractionDigits = 20): MessengerAdviceSnapshot {
   const copy = (en: string, th: string) => adviceCopy(locale, en, th);
   const snapshotKey = JSON.stringify([result.forecastRunId, result.inventorySnapshotId, result.algorithmVersion, result.asOfDate, result.periodStart, result.periodEnd, result.sourceType, result.dataSource, [...result.menuScope].sort()]);
-  const q = (value: number | null, unit = "") => value === null ? copy("Unknown", "ยังไม่ทราบ") : `${new Intl.NumberFormat(locale === "th" ? "th-TH" : "en-US", { maximumFractionDigits: 20 }).format(value)}${unit ? ` ${unit}` : ""}`;
+  const q = (value: number | null, unit = "") => value === null ? copy("Unknown", "ยังไม่ทราบ") : `${new Intl.NumberFormat(locale === "th" ? "th-TH" : "en-US", { maximumFractionDigits }).format(value)}${unit ? ` ${unit}` : ""}`;
   const cards: MessengerAdviceCard[] = [];
   const add = (kind: AdviceCardKind, ingredientSkuId: string | null, key: string, title: string, message: string, certainty: CalculationStatus, limitations: string[], details: string[]) => cards.push({ adviceId: JSON.stringify([snapshotKey, kind, key]), forecastRunId: result.forecastRunId, kind, ingredientSkuId, title, message, certainty, limitations, details: [`${copy("Period", "ช่วงเวลา")}: ${result.periodStart} – ${result.periodEnd}`, `${copy("Stock as of", "สต็อก ณ")}: ${result.asOfDate}`, ...details] });
   for (const item of result.ingredients) {

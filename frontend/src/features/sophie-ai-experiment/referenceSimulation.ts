@@ -75,11 +75,11 @@ export function answerSimulationQuestion(result: SimulationResult | null, questi
   const prefix = "SIMULATION · prepared Colab archive · local LightGBM V4 · nominal BOM advice";
   if (!result || result.mode !== "simulation" || result.liveEnabled !== false) return { intent, available: false, lines: [prefix, missing] };
   if (intent === "forecast") return { intent, available: true, adviceTopic: "all", lines: [prefix, `${result.forecast.run.horizonWeeks} weeks · 43 menus · ${result.forecast.forecasts.length} rows`, `${result.forecast.run.firstForecastWeek} – ${result.forecast.run.forecastEndDate}`] };
-  const snapshot = result.advice ? adaptAdviceForMessenger(result.advice, locale) : null;
+  const snapshot = result.advice ? adaptAdviceForMessenger(result.advice, locale, 2) : null;
   if (snapshot && (intent === "shortage" || intent === "surplus" || intent === "reorder")) {
     const cards = snapshot.cards.filter(card => card.kind === intent);
     return { intent, available: cards.some(card => card.certainty !== "unavailable"), adviceTopic: intent, lines: [prefix, ...(!cards.length ? [missing] : cards.slice(0, 5).flatMap(card => [`${card.title}: ${card.message}`, ...card.limitations]))] };
   }
-  if (intent === "inventory" && result.advice) return { intent, available: true, lines: [prefix, `Snapshot ${result.advice.asOfDate}`, ...result.advice.ingredients.slice(0, 6).map(row => `${row.ingredientName ?? row.ingredientSkuId}: ${row.availableStock === null ? missing : row.availableStock} ${row.baseUnit ?? ""}`)] };
+  if (intent === "inventory" && result.advice) return { intent, available: true, lines: [prefix, `Snapshot ${result.advice.asOfDate}`, ...result.advice.ingredients.slice(0, 6).map(row => `${row.ingredientName ?? row.ingredientSkuId}: ${row.availableStock === null ? missing : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(row.availableStock)} ${row.baseUnit ?? ""}`)] };
   return { intent, available: false, lines: [prefix, missing] };
 }
