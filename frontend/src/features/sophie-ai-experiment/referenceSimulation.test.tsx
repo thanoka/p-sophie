@@ -229,3 +229,40 @@ test("one Forecast source panel is active; Workspace remains mounted and is not 
     assert.doesNotMatch(html, /Supabase Live forecast|Live verified/);
   }
 });
+
+test("Forecast page and Messenger presentation retain the same Simulation run, rows and advice IDs", () => {
+  const result = run(), before = JSON.stringify(result);
+  const render = (forecastPage: boolean) => renderToStaticMarkup(<LanguageProvider><SimulationResultsView result={result} locale="en" forecastPage={forecastPage} /></LanguageProvider>);
+  const page = render(true), messenger = render(false);
+  for (const html of [page, messenger]) {
+    assert.ok(html.includes(result.forecast.run.runId));
+    assert.ok(html.includes(result.forecast.run.modelVersion));
+    assert.ok(html.includes(result.forecast.run.dataAsOfDate));
+    assert.ok(html.includes(result.forecast.run.firstForecastWeek));
+    assert.ok(html.includes(result.forecast.run.forecastEndDate));
+    assert.match(html, /menu units/);
+  }
+  assert.equal(page.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0], messenger.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0]);
+  const ids = (html: string) => [...html.matchAll(/data-advice-id="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(ids(page).length > 0); assert.deepEqual(ids(page), ids(messenger));
+  assert.equal(result.advice!.forecastRunId, result.forecast.run.runId);
+  assert.equal(result.advice!.asOfDate, result.forecast.run.dataAsOfDate);
+  assert.equal(JSON.stringify(result), before);
+});
+
+test("new Simulation runs get separate advice identities without replacing unavailable data with Demo answers", () => {
+  const first = run(), value = output(); value.runId = "simulation-verification-second-run";
+  const second = prepareReferenceSimulation(value, 8, value.runId, "2026-11-24T12:00:00Z");
+  const firstCards = adaptAdviceForMessenger(first.advice!, "en", 2).cards;
+  const secondCards = adaptAdviceForMessenger(second.advice!, "en", 2).cards;
+  assert.deepEqual(first.forecast.forecasts, second.forecast.forecasts);
+  assert.ok(firstCards.every(card => card.forecastRunId === first.forecast.run.runId));
+  assert.ok(secondCards.every(card => card.forecastRunId === second.forecast.run.runId));
+  const previousIds = new Set(firstCards.map(card => card.adviceId));
+  assert.ok(secondCards.every(card => !previousIds.has(card.adviceId)));
+  for (const source of [null, { ...second, mode: "live" } as unknown as typeof second]) {
+    const answer = answerSimulationQuestion(source, "inventory", "en");
+    assert.equal(answer.available, false);
+    assert.doesNotMatch(answer.lines.join(" "), /Fixture Beef|Brioche Buns|LIVE VERIFIED/);
+  }
+});

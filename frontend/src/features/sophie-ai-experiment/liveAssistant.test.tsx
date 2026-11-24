@@ -78,6 +78,32 @@ test("11-SKU count aliases pass existing authenticated inventory path without a 
   assert.ok(low.rows.every(row => row.unit === "pcs"));
   for (let index = 0; index < quantities.length; index++) assert.equal(low.rows.find(row => row.id === `TEST-COUNT-${index + 1}`)!.quantity, quantities[index]);
 });
+
+test("inventory answers reconcile to exact-day source rows without carrying stock across dates or zero-filling", async () => {
+  const fixture = fixtures(); fixture.evidence.preparation = null;
+  const asOfDate = "2026-11-22";
+  const { reply, calls } = await run(request("inventory", { asOfDate, range: { from: asOfDate, through: asOfDate } }), fixture);
+  assert.equal(reply.status, "partial");
+  assert.ok(reply.quality.codes.includes("MISSING_MASTER_SKUS_IN_SNAPSHOT_NO_ZERO_FILL"));
+  assert.equal(reply.rows.length, 1);
+  for (const item of reply.rows) {
+    const raw = fixture.rows.SKU.find(row => row.Date === asOfDate && row.SKU_ID === item.id)!;
+    assert.ok(raw); assert.equal(item.quantity, Number(raw.Closing_Stock)); assert.equal(item.unit, raw.Base_Unit);
+  }
+  assert.equal(reply.rows[0].quantity, 999);
+  assert.ok(calls.find(call => call.table === "SKU")!.filters.some(([column, value]) => column === "Date" && value === asOfDate));
+  assert.ok(!reply.rows.some(row => row.id === "I2"));
+});
+
+test("Live response validation rejects cross-source, cross-date and cross-Simulation replies", async () => {
+  const req = request(), { reply } = await run(req);
+  for (const patch of [{ dataSource: "fixture" }, { mode: "simulation" }, { simulationId: "other-run" }, { asOfDate: "2027-12-26" }, { range: { from: "2026-11-22", through: "2026-11-22" } }, { quality: { ...reply.quality, status: "simulation" } }]) {
+    assert.equal(isMatchingAssistantReply({ ...reply, ...patch }, req), false);
+  }
+  const future = { ...req, mode: "simulation" as const, simulationId: "verified-test-simulation" };
+  assert.equal(isMatchingAssistantReply(reply, future), false);
+  assert.equal(isMatchingAssistantReply(reply, req), true);
+});
 test("unauthenticated, unavailable Auth and RLS permission errors never expose quantities", async () => {
   for (const options of [{ unauthenticated: true }, { authError: true }, { permission: "SKU" }]) { const { reply, calls } = await run(request(), fixtures(), options); assert.equal(reply.rows.length, 0); assert.equal(reply.quality.status, "blocked"); if (!options.permission) assert.equal(calls.length, 0); }
 });
