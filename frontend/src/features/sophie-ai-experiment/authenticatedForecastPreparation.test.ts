@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareAuthenticatedForecastData, bangkokToday } from "./authenticatedForecastPreparation";
+import { prepareAuthenticatedForecastData, bangkokToday, validatePurchaseOrdersAsOf } from "./authenticatedForecastPreparation";
 import { inspectAuthenticatedData } from "./authenticatedDataInspection";
 import { createSupabaseForecastRepository, type ReadClient, type ReadQuery, type VerifiedSchema } from "./supabaseForecastRepository";
 import { knownMappings, type Row, type TableName } from "./supabaseDataAdapter";
@@ -8,6 +8,8 @@ import { liveReadTables } from "./supabaseLiveAccess";
 import type { PreparationEvidence, PreparationRequest } from "./authenticatedPreparationContract";
 import type { AuthPort } from "../../lib/auth";
 import { createClient } from "@supabase/supabase-js";
+import { analyzeForecastV4 } from "./suggestAdviceEngine";
+import { createSuggestAdviceFixture } from "./suggestAdviceFixtures";
 
 // Entirely synthetic fixtures. No production keys, statuses, packs or calendar names asserted.
 const request: PreparationRequest = { mode: "live", historyStart: "2026-11-16", asOfDate: "2026-11-22" };
@@ -77,6 +79,141 @@ async function prepare(fixture = fixtures(), options: Parameters<typeof reader>[
   const mock = reader(fixture.rows, options);
   return { result: await prepareAuthenticatedForecastData({ client: mock.client, evidence: fixture.evidence, request: scope, today: "2026-11-24" }), calls: mock.calls };
 }
+
+function poFixture() {
+  const mapping = { ingredientSkuId: "TEST_SKU", orderDate: "TEST_ORDER_DATE", receiptDate: "TEST_RECEIPT", status: "TEST_STATUS", remaining: "TEST_REMAINING", knownOn: "TEST_KNOWN_ON", lineId: "TEST_LINE", expected: "TEST_EXPECTED" };
+  const rule: NonNullable<PreparationEvidence["pendingPO"]> = { statusField: "status", pendingQuantityField: "remaining", knownOnField: "knownOn", lineIdentityFields: ["lineId"], expectedAvailabilityField: "expected", quantityMeaning: "remaining-in-sku-master-base-unit", statusMeaning: { OPEN: "pending", Received: "closed", CANCELLED: "cancelled" }, completeAsOf: "2026-11-24", reference: "FIXTURE ONLY — NOT ACTUAL PO SEMANTICS" };
+  const row: Row = { ingredientSkuId: "I1", orderDate: "2026-11-20", receiptDate: null, status: "OPEN", quantityBase: 999, remaining: 2, knownOn: "2026-11-23", lineId: "TEST-LINE-1", expected: "2026-11-25" };
+  return { mapping, rule, row };
+}
+function checkPO(rows: Row[], patch: Partial<Parameters<typeof validatePurchaseOrdersAsOf>[0]> = {}) {
+  const fixture = poFixture();
+  return validatePurchaseOrdersAsOf({ rows, mapping: fixture.mapping, rule: fixture.rule, asOfDate: "2026-11-24", ingredientSkuIds: ["I1", "I2"], ...patch });
+}
+
+test("28 synthetic Received rows dated Nov 25–26 stay Unknown at Nov 24, never pending or on-hand", () => {
+  // Reproduces the owner's aggregate finding, not a fresh Supabase read.
+  const rows = Array.from({ length: 28 }, (_, i) => ({ ...poFixture().row, ingredientSkuId: i % 2 ? "I1" : "I2", lineId: `TEST-LINE-${i}`, status: "Received", remaining: 0, receiptDate: i % 2 ? "2026-11-25" : "2026-11-26" }));
+  const before = structuredClone(rows);
+  for (const rule of [poFixture().rule, undefined]) {
+    const result = checkPO(rows, { rule });
+    assert.equal(result.audit.futureReceiptRows, 28);
+    for (const pending of Object.values(result.pendingPurchaseOrders)) assert.deepEqual(pending, { status: "unknown", quantityBase: null });
+    assert.equal(result.issues.find(row => row.code === "PO_RECEIPT_DATE_AFTER_ASOF")?.count, 28);
+    if (rule) assert.equal(result.issues.find(row => row.code === "PO_CLOSED_RECEIPT_NOT_VERIFIED_ASOF")?.count, 28);
+  }
+  assert.deepEqual(rows, before);
+});
+
+test("verified remaining quantity and availability are independent of ordered Qty_Base and Receipt_Date", () => {
+  const row = poFixture().row;
+  const result = checkPO([row]);
+  assert.deepEqual(result.pendingPurchaseOrders.I1, { status: "known", quantityBase: 2, availableBy: "2026-11-25" });
+  assert.deepEqual(result.pendingPurchaseOrders.I2, { status: "known", quantityBase: 0, availableBy: null });
+  assert.equal(row.quantityBase, 999);
+  const missingTiming = checkPO([{ ...row, expected: null, receiptDate: "2026-11-25" }]);
+  assert.deepEqual(missingTiming.pendingPurchaseOrders.I1, { status: "known", quantityBase: 2, availableBy: null });
+  assert.ok(missingTiming.issues.some(row => row.code === "PO_PENDING_AVAILABILITY_NOT_VERIFIED"));
+});
+
+test("closed receipts require a real as-of receipt and zero verified remaining; stock is never incremented", () => {
+  const row = { ...poFixture().row, status: "Received", remaining: 0, receiptDate: "2026-11-23T18:00:00Z" };
+  assert.deepEqual(checkPO([row]).pendingPurchaseOrders.I1, { status: "known", quantityBase: 0, availableBy: null });
+  for (const patch of [{ receiptDate: null }, { receiptDate: "bad" }, { receiptDate: "2026-11-19" }, { remaining: 1 }, { knownOn: "2026-11-25" }]) {
+    const result = checkPO([{ ...row, ...patch }]);
+    assert.deepEqual(result.pendingPurchaseOrders.I1, { status: "unknown", quantityBase: null });
+  }
+});
+
+test("invalid/missing pending values and unknown status stay localized Unknown, never zero", () => {
+  const row = poFixture().row;
+  for (const patch of [{ remaining: null }, { remaining: "" }, { remaining: "bad" }, { remaining: -1 }, { remaining: Infinity }, { status: "UNCONFIRMED" }, { knownOn: null }]) {
+    const result = checkPO([{ ...row, ...patch }]);
+    assert.deepEqual(result.pendingPurchaseOrders.I1, { status: "unknown", quantityBase: null });
+    assert.equal(result.pendingPurchaseOrders.I2.status, "known");
+    assert.ok(result.issues.some(row => row.code === "PENDING_PO_UNKNOWN"));
+  }
+});
+
+test("PO aggregation requires verified line grain; duplicates and unknown rows cannot be repaired by a later row", () => {
+  const { rule, row } = poFixture();
+  const noGrain = checkPO([], { rule: { ...rule, lineIdentityFields: undefined } });
+  assert.equal(noGrain.pendingPurchaseOrders.I1.status, "unknown");
+  assert.ok(noGrain.issues.some(row => row.code === "PO_LINE_GRAIN_NOT_VERIFIED"));
+  const duplicate = checkPO([row, { ...row }]);
+  assert.equal(duplicate.audit.duplicateLines, 1); assert.equal(duplicate.pendingPurchaseOrders.I1.status, "unknown");
+  for (const rows of [[{ ...row, status: "?" }, { ...row, lineId: "TEST-LINE-2" }], [{ ...row, lineId: "TEST-LINE-2" }, { ...row, status: "?" }]]) assert.equal(checkPO(rows).pendingPurchaseOrders.I1.status, "unknown");
+  const valid = checkPO([row, { ...row, lineId: "TEST-LINE-2", remaining: 3, expected: "2026-11-26" }]);
+  assert.deepEqual(valid.pendingPurchaseOrders.I1, { status: "known", quantityBase: 5, availableBy: "2026-11-26" });
+});
+
+test("missing or invalid PO as-of evidence cannot establish a zero pending balance", () => {
+  assert.equal(checkPO([], { rule: undefined }).pendingPurchaseOrders.I1.status, "unknown");
+  const fixture = poFixture();
+  assert.throws(() => checkPO([fixture.row], { rule: { ...fixture.rule, completeAsOf: "2026-11-23" } }), /PO_ASOF/);
+  assert.throws(() => checkPO([fixture.row], { mapping: {} }), /PO_ASOF/);
+});
+
+async function preparedAdviceFixture(options: { bomVerified?: boolean; receivedFuture?: boolean; receivedPast?: boolean; pendingVerified?: boolean; availability?: string } = {}) {
+  const fixture = fixtures(); fixture.evidence.datasetClassification = "simulation";
+  if (options.bomVerified !== false) fixture.evidence.bomCompleteness = { menuSkuIds: ["SKU-M-A", "SKU-M-B"], knownOn: "2026-11-21", reference: "FIXTURE ONLY" };
+  const meta = fixture.evidence.schema.Purchase_Orders!;
+  meta.mapping = { ...meta.mapping, pendingQuantity: "TEST_REMAINING", statusKnownOn: "TEST_KNOWN", lineIdentity: "TEST_LINE", availability: "TEST_EXPECTED" };
+  meta.columns = [...meta.columns, "TEST_REMAINING", "TEST_KNOWN", "TEST_LINE", "TEST_EXPECTED"];
+  Object.assign(fixture.evidence.columnTypes.Purchase_Orders!, { TEST_REMAINING: "numeric", TEST_KNOWN: "date", TEST_LINE: "text", TEST_EXPECTED: "date" });
+  Object.assign(fixture.rows.Purchase_Orders![0], { TEST_REMAINING: options.receivedFuture || options.receivedPast ? 0 : 2, TEST_KNOWN: "2026-11-21", TEST_LINE: "TEST-PO-LINE", TEST_EXPECTED: options.availability ?? null, ...(options.receivedFuture ? { Status: "Received", Receipt_Date: "2026-11-25" } : options.receivedPast ? { Status: "Received", Receipt_Date: "2026-11-21" } : {}) });
+  if (options.pendingVerified) fixture.evidence.pendingPO = { statusField: "status", pendingQuantityField: "pendingQuantity", knownOnField: "statusKnownOn", lineIdentityFields: ["lineIdentity"], expectedAvailabilityField: "availability", quantityMeaning: "remaining-in-sku-master-base-unit", statusMeaning: { OPEN: "pending", Received: "closed" }, completeAsOf: request.asOfDate, reference: "FIXTURE ONLY" };
+  const before = structuredClone(fixture.rows);
+  const prepared = (await prepare(fixture, {}, { ...request, mode: "simulation", simulationId: "inventory-advice-test-only" })).result;
+  assert.ok("suggestAdviceSources" in prepared && prepared.suggestAdviceSources);
+  const forecast = createSuggestAdviceFixture().forecast;
+  forecast.forecasts = forecast.forecasts.map(row => ({ ...row, menuSkuId: row.menuSkuId === "SKU-M-STEAK" ? "SKU-M-A" : "SKU-M-B" }));
+  const advice = analyzeForecastV4({ ...prepared.suggestAdviceSources, forecast, analysisId: "TEST-ONLY-INTEGRATION", generatedAt: "2026-11-24T12:00:00+07:00" });
+  assert.deepEqual(fixture.rows, before);
+  return { prepared, advice };
+}
+
+test("existing authenticated inventory flows to the existing Suggest Engine while future Received PO stays Unknown", async () => {
+  const { prepared, advice } = await preparedAdviceFixture({ receivedFuture: true, pendingVerified: true });
+  assert.equal(prepared.inventory.items[0].closingStock, 5);
+  assert.equal(prepared.purchaseOrderValidation.audit.futureReceiptRows, 1);
+  assert.equal(prepared.validation.adviceSourcesReady, false);
+  const ingredient = advice.ingredients[0];
+  assert.equal(ingredient.availableStock, 5); assert.equal(ingredient.demand.quantity, 35);
+  assert.equal(ingredient.shortage.quantity, 30); assert.equal(ingredient.shortage.status, "exact");
+  assert.equal(ingredient.pendingPurchaseOrder.status, "unknown");
+  assert.equal(ingredient.reorder.quantityBase, null); assert.equal(ingredient.reorder.netShortage, null);
+  assert.ok(ingredient.reorder.blockers.includes("UNKNOWN_PO"));
+});
+
+test("unverified BOM completeness yields lower-bound shortage and suppresses surplus and exact reorder", async () => {
+  const { advice } = await preparedAdviceFixture({ bomVerified: false });
+  assert.equal(advice.completeDemand, false);
+  assert.equal(advice.ingredients[0].demand.status, "lower_bound");
+  assert.equal(advice.ingredients[0].surplus.quantity, null);
+  assert.equal(advice.ingredients[0].reorder.quantityBase, null);
+});
+
+test("a valid past Received PO is not added again to Closing Stock or deducted as pending", async () => {
+  const { prepared, advice } = await preparedAdviceFixture({ receivedPast: true, pendingVerified: true });
+  assert.equal(prepared.inventory.items[0].closingStock, 5);
+  assert.equal(advice.ingredients[0].availableStock, 5);
+  assert.equal(advice.ingredients[0].pendingPurchaseOrder.quantityBase, 0);
+  assert.equal(advice.ingredients[0].reorder.netShortage, 30);
+});
+
+test("only verified timely pending quantity reduces reorder; late or unknown availability does not", async () => {
+  const timely = await preparedAdviceFixture({ pendingVerified: true, availability: "2026-11-23" });
+  assert.equal(timely.advice.ingredients[0].reorder.netShortage, 28);
+  assert.equal(timely.advice.ingredients[0].reorder.quantityBase, 30);
+  for (const availability of [undefined, "2026-11-25"]) {
+    const { advice, prepared } = await preparedAdviceFixture({ pendingVerified: true, availability });
+    assert.equal(prepared.validation.adviceSourcesReady, false);
+    assert.equal(advice.ingredients[0].shortage.quantity, 30);
+    assert.equal(advice.ingredients[0].reorder.quantityBase, null);
+    assert.ok(advice.ingredients[0].reorder.blockers.includes("PO_TIMING"));
+  }
+});
 test("verified request streams POS into the existing weekly contract, excludes cancellations and preserves unknown PO", async () => {
   const { result, calls } = await prepare();
   assert.ok(result.modelInputDraft); assert.deepEqual(result.modelInputDraft.historyWeekly, [{ week_start: "2026-11-16", sku_id: "SKU-M-A", target_qty: 10 }, { week_start: "2026-11-16", sku_id: "SKU-M-B", target_qty: 4 }]);
@@ -166,7 +303,7 @@ test("verified PO uses remaining quantity rather than ordered quantity; future s
     meta.mapping = { ...meta.mapping, pendingQuantity: "mock_remaining", statusKnownOn: "mock_known" }; meta.columns = [...meta.columns, "mock_remaining", "mock_known"];
     Object.assign(fixture.evidence.columnTypes.Purchase_Orders!, { mock_remaining: "numeric", mock_known: "date" });
     Object.assign(fixture.rows.Purchase_Orders![0], { mock_remaining: 2, mock_known: future ? "2026-11-23" : "2026-11-21" });
-    fixture.evidence.pendingPO = { statusField: "status", pendingQuantityField: "pendingQuantity", knownOnField: "statusKnownOn", quantityMeaning: "remaining-in-sku-master-base-unit", statusMeaning: { OPEN: "pending" }, completeAsOf: request.asOfDate, reference: "FIXTURE ONLY" };
+    fixture.evidence.pendingPO = { statusField: "status", pendingQuantityField: "pendingQuantity", knownOnField: "statusKnownOn", lineIdentityFields: ["batchId"], quantityMeaning: "remaining-in-sku-master-base-unit", statusMeaning: { OPEN: "pending" }, completeAsOf: request.asOfDate, reference: "FIXTURE ONLY" };
     const { result } = await prepare(fixture); assert.ok("advice" in result); assert.equal(result.advice![0].pendingPurchaseOrderQuantity, future ? null : 2);
   }
 });
