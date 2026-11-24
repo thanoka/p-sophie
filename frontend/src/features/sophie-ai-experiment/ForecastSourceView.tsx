@@ -4,10 +4,11 @@ import { useLanguage } from "../../lib/language";
 import { SimulationForecastPanel } from "./SimulationForecastPanel";
 import { useSharedAnalysis } from "./SharedAnalysisProvider";
 import styles from "./simulation-panel.module.css";
+import { useForecastOutputMode } from "./forecastOutputSelection";
 
 export type ForecastViewSource = "workspace" | "simulation";
 export function forecastSource(value: string | string[] | undefined): ForecastViewSource {
-  return value === "simulation" ? "simulation" : "workspace";
+  return value === "workspace" ? "workspace" : "simulation";
 }
 export function forecastSourceKey(key: string, current: ForecastViewSource): ForecastViewSource | null {
   if (key === "Home") return "workspace";
@@ -24,16 +25,19 @@ function WorkspaceSourceNote() {
 }
 
 /** Presentation selection only: neither source feeds or overwrites the other. */
-export function ForecastSourceView({ initialSource = "workspace", children }: { initialSource?: ForecastViewSource; children: ReactNode }) {
+export function ForecastSourceView({ initialSource = "simulation", children }: { initialSource?: ForecastViewSource; children: ReactNode }) {
   const { language } = useLanguage();
   const c = (en: string, th: string) => language === "th" ? th : en;
-  const [source, setSource] = useState(initialSource);
+  const [mode, setMode] = useForecastOutputMode(initialSource === "workspace" ? "demo" : "simulation");
+  const source = mode === "demo" ? "workspace" : mode;
+  const setSource = (next: ForecastViewSource) => setMode(next === "workspace" ? "demo" : "simulation");
   const [visitedSimulation, setVisitedSimulation] = useState(initialSource === "simulation");
   const tabs = useRef<Partial<Record<ForecastViewSource, HTMLButtonElement>>>({});
+  useEffect(() => { if (mode === "simulation") setVisitedSimulation(true); }, [mode]);
   useEffect(() => {
     setSource(initialSource);
     if (initialSource === "simulation") setVisitedSimulation(true);
-  }, [initialSource]);
+  }, [initialSource, setMode]);
   useEffect(() => {
     const restore = () => {
       const next = forecastSource(new URLSearchParams(window.location.search).get("source") ?? undefined);
@@ -45,7 +49,7 @@ export function ForecastSourceView({ initialSource = "workspace", children }: { 
   function choose(next: ForecastViewSource) {
     setSource(next); if (next === "simulation") setVisitedSimulation(true);
     const url = new URL(window.location.href);
-    if (next === "simulation") url.searchParams.set("source", next); else url.searchParams.delete("source");
+    url.searchParams.set("source", next);
     window.history.replaceState(null, "", url);
   }
   return <div className={styles.sourceView}>
@@ -63,7 +67,8 @@ export function ForecastSourceView({ initialSource = "workspace", children }: { 
       {children}
     </section>
     <section id="forecast-panel-simulation" role="tabpanel" aria-labelledby="forecast-source-simulation" hidden={source !== "simulation"} className={styles.sourcePanel}>
-      {visitedSimulation && <SimulationForecastPanel forecastPage />}
+      {(visitedSimulation || source === "simulation") && <SimulationForecastPanel forecastPage />}
     </section>
+    {mode === "live" && <p role="status" className={styles.sourceNote}>{c("LIVE FORECAST DISABLED — model and input validation are not ready. Live Assistant reads remain separate. Select Simulation or Workspace DEMO explicitly.", "ยังไม่เปิด Live Forecast ต้องผ่านการตรวจโมเดลและข้อมูลก่อน Live Assistant อ่านข้อมูลแยกต่างหาก กรุณาเลือก Simulation หรือ Workspace DEMO")}</p>}
   </div>;
 }

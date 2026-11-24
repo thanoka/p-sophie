@@ -12,6 +12,8 @@ import { formatSimulationQuantity, simulationForecastView } from "./simulationPr
 import { AdviceMessengerCards } from "./AdviceMessengerCards";
 import { ForecastSourceView, forecastSource, forecastSourceKey } from "./ForecastSourceView";
 import { SharedSophieWorkspace } from "./SharedAnalysisProvider";
+import { getForecastOutputMode, selectForecastOutputMode } from "./forecastOutputSelection";
+import { SophieChatDemo } from "./SophieChatDemo";
 
 const directory = resolve("../backend/runs/simulation-e2e-8w");
 function output(): ReferenceSimulationOutput {
@@ -146,6 +148,8 @@ test("display quantities use at most two decimals and leave raw forecasts/advice
 test("menu filter projects eight raw weekly points without narrowing the original advice scope", () => {
   const result = run(), before = JSON.stringify(result), menuId = result.forecast.forecasts[0].menuSkuId;
   const view = simulationForecastView(result.forecast, menuId);
+  assert.strictEqual(view, simulationForecastView(result.forecast, menuId));
+  assert.strictEqual(simulationForecastView(result.forecast), simulationForecastView(result.forecast));
   assert.equal(view.rows.length, 8); assert.equal(view.points.length, 8); assert.equal(view.menus.length, 43);
   assert.equal(view.total, result.forecast.forecasts.filter(row => row.menuSkuId === menuId).reduce((sum, row) => sum + row.forecastQuantity, 0));
   assert.equal(result.advice!.menuScope.length, 43);
@@ -183,13 +187,35 @@ test("integrated Forecast retains original layout classes and raw ranking totals
 });
 
 test("Forecast source selection defaults safely and supports tab keyboard navigation", () => {
-  for (const value of [undefined, "live", "demo", ["simulation"]]) assert.equal(forecastSource(value), "workspace");
+  for (const value of [undefined, "live", "demo", ["simulation"]]) assert.equal(forecastSource(value), "simulation");
+  assert.equal(forecastSource("workspace"), "workspace");
   assert.equal(forecastSource("simulation"), "simulation");
   assert.equal(forecastSourceKey("ArrowRight", "workspace"), "simulation");
   assert.equal(forecastSourceKey("ArrowLeft", "simulation"), "workspace");
   assert.equal(forecastSourceKey("Home", "simulation"), "workspace");
   assert.equal(forecastSourceKey("End", "workspace"), "simulation");
   assert.equal(forecastSourceKey("Tab", "workspace"), null);
+});
+
+test("one output selection defaults to Simulation and requires explicit Demo or Live selection", () => {
+  assert.equal(getForecastOutputMode(), "simulation");
+  selectForecastOutputMode("demo"); assert.equal(getForecastOutputMode(), "demo");
+  selectForecastOutputMode("live"); assert.equal(getForecastOutputMode(), "live");
+  assert.throws(() => selectForecastOutputMode("unknown" as "demo"));
+  assert.equal(getForecastOutputMode(), "live");
+  selectForecastOutputMode("simulation"); assert.equal(getForecastOutputMode(), "simulation");
+});
+
+test("Forecast Output and Messenger default to the same Simulation source without loading sample advice", () => {
+  const render = (children: React.ReactNode) => renderToStaticMarkup(<LanguageProvider><SharedSophieWorkspace>{children}</SharedSophieWorkspace></LanguageProvider>);
+  const page = render(<ForecastSourceView><span>EXPLICIT WORKSPACE DEMO</span></ForecastSourceView>);
+  const messenger = render(<SophieChatDemo open onClose={() => {}} />);
+  assert.match(page, /id="forecast-source-simulation"[^>]*aria-selected="true"/);
+  assert.match(messenger, /data-source-mode="simulation"/);
+  for (const html of [page, messenger]) {
+    assert.match(html, /Simulation forecast control/);
+    assert.doesNotMatch(html, /DEMO — calculated advice from sample Forecast V4|LIVE VERIFIED/);
+  }
 });
 
 test("one Forecast source panel is active; Workspace remains mounted and is not relabelled as model output", () => {

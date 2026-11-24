@@ -19,6 +19,7 @@ import { LiveAssistantAnswer } from "./LiveAssistantAnswer";
 import { SimulationForecastPanel } from "./SimulationForecastPanel";
 import { useSimulationForecast } from "./useSimulationForecast";
 import { answerSimulationQuestion } from "./referenceSimulation";
+import { useForecastOutputMode } from "./forecastOutputSelection";
 
 export function SophieChatDemo({ open, onClose, history }: { open: boolean; onClose: () => void; history?: VerifiedSalesHistory }) {
   const { t, language, formatDate } = useLanguage();
@@ -26,11 +27,12 @@ export function SophieChatDemo({ open, onClose, history }: { open: boolean; onCl
   const forecastLabel = t(forecast.kind === "pos" ? "POS-based forecast" : "Sample forecast");
   const showDate = (date: string) => language === "th" ? formatDate(date, true) : date;
   const [state, dispatch] = useReducer(messengerReducer, initialMessengerState);
-  const [sourceMode, setSourceMode] = useState<MessengerMode>("demo");
+  const [sourceMode, setSourceMode] = useForecastOutputMode();
   const [liveFilters, setLiveFilters] = useState(defaultAssistantFilters);
-  const [adviceMode, setAdviceMode] = useState<"workspace" | "v4">("v4");
+  const [adviceMode, setAdviceMode] = useState<"workspace" | "v4">("workspace");
   const [scenario, setScenario] = useState<AdviceDemoScenario>("complete");
   const [adviceTopic, setAdviceTopic] = useState<AdviceCardKind | "all">("all");
+  useEffect(() => { if (sourceMode === "demo") setAdviceMode("workspace"); }, [sourceMode]);
   const simulation = useSimulationForecast();
   const sourceGate = messengerSourceGate(sourceMode);
   const adviceSnapshot = useMemo(() => sourceMode === "demo" ? loadMessengerAdviceDemo(scenario, language) : null, [sourceMode, scenario, language]);

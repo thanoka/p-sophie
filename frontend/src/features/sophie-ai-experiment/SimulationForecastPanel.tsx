@@ -73,14 +73,14 @@ export function SimulationResultsView({ result, locale, forecastPage = false }: 
 
 export function SimulationForecastPanel({ forecastPage = false }: { forecastPage?: boolean }) {
   const { language } = useLanguage();
-  const { result, loading, error, run } = useSimulationForecast();
-  const [weeks, setWeeks] = useState(8);
+  const { result, loading, error, run, weeks, setWeeks } = useSimulationForecast();
   const c = (en: string, th: string) => language === "th" ? th : en;
   return <section className={styles.root} aria-label="Simulation forecast control">
     {!forecastPage && <header className={styles.intro}><span className={styles.introIcon}><FlaskConical size={23} aria-hidden="true" /></span><div><div className={styles.eyebrow}><Badge tone="info">SIMULATION</Badge><span>Python · LightGBM V4</span></div><h3>{c("Explore the forecast", "สำรวจผลพยากรณ์")}</h3><p>{c("Replay the original model against the verified prepared dataset. Your live workspace stays unchanged.", "จำลองด้วยโมเดลเดิมและ Prepared Dataset ที่ตรวจแล้ว โดยไม่เปลี่ยนข้อมูลธุรกิจจริง")}</p></div></header>}
     <div className={styles.toolbar}><label className={styles.field}>{c("Forecast horizon", "ช่วงพยากรณ์")}<Select aria-label="Simulation horizon" value={weeks} disabled={loading} onChange={event => setWeeks(Number(event.target.value))}>{Array.from({ length: 8 }, (_, i) => <option key={i} value={i + 1}>{i + 1} {c("weeks", "สัปดาห์")}</option>)}</Select></label><button type="button" className={styles.runButton} disabled={loading} onClick={() => void run(weeks)}><Play size={15} aria-hidden="true" />{loading ? c("Running model…", "กำลังรันโมเดล…") : c("Run Simulation", "รัน Simulation")}</button><Link className={styles.openLink} href="/forecast/simulation/" prefetch={false}>{c("Forecast view", "หน้า Forecast")}<ArrowUpRight size={14} aria-hidden="true" /></Link></div>
     {loading && <div className={styles.notice} role="status">{c("Loading the original model and running recursive inference. This may take several minutes.", "กำลังโหลดโมเดลเดิมและรัน Recursive Inference อาจใช้เวลาหลายนาที")}</div>}
     {error && <div className={styles.notice} role="alert"><AlertTriangle size={17} aria-hidden="true" /><p>{error} · {c("No fallback result is shown. Sign in or retry when the local runtime is available.", "ไม่แสดงผลสำรอง กรุณาเข้าสู่ระบบหรือลองอีกครั้งเมื่อ Runtime พร้อม")}</p></div>}
+    {result && result.forecast.run.horizonWeeks !== weeks && <p role="status" className={styles.caption}>{c(`Showing the completed ${result.forecast.run.horizonWeeks}-week run. Run Simulation to apply ${weeks} weeks.`, `กำลังแสดงผลรอบ ${result.forecast.run.horizonWeeks} สัปดาห์ กดรัน Simulation เพื่อใช้ ${weeks} สัปดาห์`)}</p>}
     {result && <SimulationResultsView result={result} locale={language} forecastPage={forecastPage} />}
     {!result && !loading && <Panel title={c("Ready for a historical replay", "พร้อมจำลองข้อมูลย้อนหลัง")} description={c("Choose 1–8 weeks, then run Simulation.", "เลือก 1–8 สัปดาห์ แล้วกด Run Simulation")}><p className={styles.caption}>{c("The original model and prepared archive stay on the local server. No Supabase rows are loaded.", "โมเดลและ Prepared Archive อยู่บน Server ในเครื่อง ไม่ดึงแถวข้อมูล Supabase")}</p></Panel>}
   </section>;

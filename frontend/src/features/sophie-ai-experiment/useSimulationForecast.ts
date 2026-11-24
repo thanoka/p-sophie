@@ -3,8 +3,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getSupabaseClient } from "../../lib/supabase";
 import type { SimulationResult } from "./referenceSimulation";
 
-type State = { result: SimulationResult | null; loading: boolean; error: string | null };
-const empty: State = { result: null, loading: false, error: null };
+type State = { result: SimulationResult | null; loading: boolean; error: string | null; weeks: number };
+const empty: State = { result: null, loading: false, error: null, weeks: 8 };
 let state = empty, owner: string | null = null, generation = 0;
 let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
@@ -28,8 +28,9 @@ export function useSimulationForecast() {
   }, []);
   async function run(weeks: number) {
     if (state.loading) return;
+    if (!Number.isInteger(weeks) || weeks < 1 || weeks > 8) throw Error("INVALID_SIMULATION_HORIZON");
     const request = ++generation;
-    publish({ result: null, loading: true, error: null });
+    publish({ result: null, loading: true, error: null, weeks });
     try {
       const auth = getSupabaseClient().auth;
       const identity = await auth.getUser();
@@ -40,10 +41,15 @@ export function useSimulationForecast() {
       if (!response.ok) throw Error(response.status === 401 ? "AUTHENTICATION_REQUIRED" : response.status === 429 ? "SIMULATION_BUSY" : "SIMULATION_INFERENCE_UNAVAILABLE");
       const result = await response.json() as SimulationResult;
       if (result.mode !== "simulation" || result.sourceLabel !== "SIMULATION" || result.origin !== "historical_simulation" || result.liveEnabled !== false || result.forecast?.run.horizonWeeks !== weeks || result.forecast.forecasts.length !== 43 * weeks) throw Error("INVALID_SIMULATION_RESPONSE");
-      if (request === generation) publish({ result, loading: false, error: null });
+      if (result.advice && (result.advice.forecastRunId !== result.forecast.run.runId || result.advice.asOfDate !== result.forecast.run.dataAsOfDate)) throw Error("INVALID_SIMULATION_RESPONSE");
+      if (request === generation) publish({ result, loading: false, error: null, weeks });
     } catch (error) {
-      if (request === generation) publish({ result: null, loading: false, error: error instanceof Error && ["AUTHENTICATION_REQUIRED", "SIMULATION_BUSY", "INVALID_SIMULATION_RESPONSE"].includes(error.message) ? error.message : "SIMULATION_INFERENCE_UNAVAILABLE" });
+      if (request === generation) publish({ result: null, loading: false, weeks, error: error instanceof Error && ["AUTHENTICATION_REQUIRED", "SIMULATION_BUSY", "INVALID_SIMULATION_RESPONSE"].includes(error.message) ? error.message : "SIMULATION_INFERENCE_UNAVAILABLE" });
     }
   }
-  return { ...value, run };
+  function setWeeks(weeks: number) {
+    if (!Number.isInteger(weeks) || weeks < 1 || weeks > 8) throw Error("INVALID_SIMULATION_HORIZON");
+    if (!state.loading) publish({ ...state, weeks });
+  }
+  return { ...value, run, setWeeks };
 }
