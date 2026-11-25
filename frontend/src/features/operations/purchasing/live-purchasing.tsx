@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/language";
 import { getSupabaseClient } from "@/lib/supabase";
 import { canReadPurchasing, loadSuppliers, type LiveSupplier } from "./data";
 import { PurchaseOrderList } from "./purchase-orders";
-import { LiveSupplierDirectory } from "./live-suppliers";
+import { SupplierDirectory } from "./suppliers";
 
 export function LivePurchasing({ view }: { view: "orders" | "suppliers" }) {
   const next = view === "suppliers" ? "/purchasing/?view=suppliers" : "/purchasing/";
@@ -46,11 +46,12 @@ function PurchasingRecords({ view }: { view: "orders" | "suppliers" }) {
     return () => controller.abort();
   }, []);
 
+  if (view === "suppliers") {
+    const notice = !access ? t("Checking purchasing access…") : access === "denied" ? t("Your account needs an operations role to view orders and suppliers.") : access === "failed" ? t("Could not check purchasing access. Refresh to try again.") : suppliers === "failed" ? t("Could not load suppliers from Supabase. Refresh to try again.") : !suppliers ? t("Loading suppliers from Supabase…") : suppliers.length === 0 ? t("No supplier records are available.") : undefined;
+    return <SupplierDirectory liveSuppliers={Array.isArray(suppliers) ? suppliers : []} liveNotice={notice} />;
+  }
   if (!access) return <p className="notice" role="status">{t("Checking purchasing access…")}</p>;
   if (access === "denied") return <p className="notice warning" role="alert">{t("Your account needs an operations role to view orders and suppliers.")}</p>;
   if (access === "failed") return <p className="notice warning" role="alert">{t("Could not check purchasing access. Refresh to try again.")}</p>;
-  if (view === "orders") return <PurchaseOrderList suppliers={suppliers === "failed" ? undefined : suppliers} />;
-  if (suppliers === "failed") return <p className="notice warning" role="alert">{t("Could not load suppliers from Supabase. Refresh to try again.")}</p>;
-  if (!suppliers) return <p className="notice" role="status">{t("Loading suppliers from Supabase…")}</p>;
-  return <LiveSupplierDirectory suppliers={suppliers} />;
+  return <PurchaseOrderList suppliers={suppliers === "failed" ? undefined : suppliers} />;
 }

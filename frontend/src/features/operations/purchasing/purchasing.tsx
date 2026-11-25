@@ -12,7 +12,7 @@ import { purchaseDocumentKey } from "@/features/intelligence/sophie-ai-experimen
 import { money } from "@/lib/demo";
 import { LivePurchasing } from "./live-purchasing";
 import { ReplenishmentPlanner } from "./replenishment-planner";
-import { SupplierDirectory } from "./suppliers";
+import { PurchaseLifecycleAvailability } from "./purchase-lifecycle-availability";
 import { useLanguage } from "@/lib/language";
 import styles from "./purchasing.module.css";
 
@@ -54,16 +54,14 @@ function PurchasingContent() {
         <div className="segmented" role="group" aria-label={t("Order planning horizon")}>{([7, 14] as const).map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{t("{1} days", days)}</button>)}</div>
       </div>
       <PurchaseSuggestions />
+      <PurchaseLifecycleAvailability />
       <details id="supabase-purchase-planner" open={query.get("view") === "recommendations"}>
         <summary>{t("Closing stock and manager-reviewed purchase plan")}</summary>
         <ReplenishmentPlanner />
       </details>
     </>}
-    {tab === "orders" && <LivePurchasing view="orders" />}
-    {tab === "suppliers" && <>
-      <LivePurchasing view="suppliers" />
-      <details><summary>{t("Demo supplier settings")}</summary><SupplierDirectory /></details>
-    </>}
+    {tab === "orders" && <><LivePurchasing view="orders" /><PurchaseLifecycleAvailability /></>}
+    {tab === "suppliers" && <LivePurchasing view="suppliers" />}
     {tab === "documents" && <Panel title={t("Purchase documents")} description={t("Demo documents prepared from your selected ingredients and quantities.")}>
       {documents.length ? <TableScroll label={t("Demo purchase documents")}><table><thead><tr><th>{t("Document")}</th><th>{t("Forecast period")}</th><th className="numeric">{t("Items")}</th><th className="numeric">{t("Estimated cost")}</th><th>{t("Actions")}</th></tr></thead><tbody>{documents.map(document => <tr key={document.id}><td><span className="table-link">{document.id}</span></td><td>{formatRange(document.from, document.to)}</td><td className="numeric">{document.lines.length}</td><td className="numeric">{money(document.total)}</td><td><button type="button" className="button compact" onClick={() => setViewDocumentKey(purchaseDocumentKey(document))}>{t("View / download")}</button></td></tr>)}</tbody></table></TableScroll>
         : <div className={styles.emptyDocuments}><span className={styles.emptyIcon}><FileText size={26} aria-hidden="true" /></span><h3>{t("No documents yet")}</h3><p>{t("Select ingredients and review your quantities to prepare a demo purchase document.")}</p><button type="button" className="button" onClick={() => setTab("recommendations")}>{t("Review recommendations")}</button></div>}
