@@ -41,7 +41,12 @@ The Storage Room at `/inventory/` reads snapshots from `public."SKU"` and storag
 2. Open [storage-room-access.sql](backend/modules/operations/inventory/storage-room-access.sql), replace the example email with the accounts that should see stock, and run the script in the Supabase SQL Editor. Include every allowed email each time you run it.
 3. Open `/login/` in StockSophie and sign in with that account. The app opens the Storage Room and shows the snapshot date.
 
-The Rack, Table, and Daily stock views use the same read-only snapshot. Demo edits elsewhere in the workspace are stored in the browser.
+The Rack, Table, and Daily stock views use the same stock snapshot. Run [daily-stock-management.sql](backend/modules/operations/inventory/daily-stock-management.sql) to enable stock writes for accounts with the operations `operator` role.
+
+- Choose the stock date and select **Confirm** beside a SKU. Compare the system quantity with the physical count, enter the actual quantity, and confirm. Supabase updates `SKU.Closing_Stock` and records both quantities in `stock_count_confirmations` for that date and SKU.
+- Select **Confirm all** to review and edit every unconfirmed count for the selected date. Supabase saves the reviewed counts together.
+- Select **Unconfirm** beside a confirmed SKU to reopen it for review using the saved closing quantity.
+- In **Rack**, select **Add SKU to stock** to add an existing catalog SKU to the selected date or create a new SKU. For a new SKU, enter its ID, name, base unit, storage zone, and starting quantity. Supabase creates the `SKU_Master` catalog entry and the dated `SKU` row together. Each other date uses its own snapshot.
 
 ### Waste Report
 

@@ -15,13 +15,13 @@ type StockRow = {
   FIFO_Expiry_Date: string | null;
 };
 
-type CatalogRow = { SKU_ID: string; Supplier_Name: string; Storage_Type: string };
+type CatalogRow = { SKU_ID: string; Supplier_Name: string | null; Storage_Type: string };
 
 export type StockItem = {
   id: string;
   name: string;
   unit: string;
-  supplier: string;
+  supplier: string | null;
   storageType: string;
   zone: Zone | null;
   opening: number;
@@ -35,6 +35,38 @@ export type StockItem = {
 };
 
 export type StockSnapshot = { date: string; items: StockItem[] };
+
+export type StockSkuOption = { SKU_ID: string; SKU_Name: string; Base_Unit: string };
+export const stockBaseUnits = ["g", "ml", "pcs."] as const;
+const pieceUnits = new Set(["each", "piece", "pieces", "pcs", "pcs."]);
+
+export function stockIsCountedByPiece(unit: string) {
+  return pieceUnits.has(unit.trim().toLowerCase());
+}
+
+export async function canManageStock(client: SupabaseClient, signal: AbortSignal) {
+  const { data, error } = await client.rpc("can_manage_daily_stock").abortSignal(signal);
+  return !error && data === true;
+}
+
+export async function loadStockConfirmations(client: SupabaseClient, date: string, signal: AbortSignal) {
+  const { data, error, count } = await client.from("stock_count_confirmations")
+    .select("sku_id,counted_quantity,confirmed_at", { count: "exact" })
+    .eq("stock_date", date).abortSignal(signal).returns<{ sku_id: string; counted_quantity: number | string; confirmed_at: string }[]>();
+  if (error || count !== data.length) return null;
+  return new Map(data.map(row => [row.sku_id, {
+    quantity: stockQuantity(row.counted_quantity), confirmedAt: row.confirmed_at,
+  }]));
+}
+
+export async function loadStockSkuOptions(client: SupabaseClient, signal: AbortSignal) {
+  const { data, count, error } = await client.from("SKU_Master")
+    .select("SKU_ID,SKU_Name,Base_Unit", { count: "exact" }).order("SKU_Name").order("SKU_ID")
+    .abortSignal(signal).returns<StockSkuOption[]>();
+  if (error) throw error;
+  if (count !== data.length) throw new Error("The SKU catalog query returned an incomplete result.");
+  return data.filter(row => row.SKU_Name?.trim() && row.Base_Unit?.trim());
+}
 
 const storageZones: ReadonlyMap<string, Zone> = new Map([
   ["normal temperature", "Dry"], ["dry", "Dry"],

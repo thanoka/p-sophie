@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, Download, LogOut, RefreshCw, Search, Table2, Warehouse } from "lucide-react";
+import { CalendarDays, Download, LogOut, Plus, RefreshCw, Search, Table2, Warehouse } from "lucide-react";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll, useRevealRow } from "@/components/ui";
 import { SupabaseAccountGate } from "@/components/supabase-account-gate";
-import { daysBetween, downloadCsv, isDate, localDate, number, zones, type Zone } from "@/lib/demo";
-import { loadStockSnapshot, type StockItem, type StockSnapshot } from "./data";
+import { daysBetween, downloadCsv, isDate, number, zones, type Zone } from "@/lib/demo";
+import { canManageStock, loadStockSnapshot, type StockItem, type StockSnapshot } from "./data";
 import { useLanguage } from "@/lib/language";
 import { getSupabaseClient } from "@/lib/supabase";
 import { DailyStock } from "./daily-stock";
+import { AddStockSkuDialog } from "./daily-stock-dialogs";
 import { StorageRoom } from "./storage-room";
 
 type View = "rack" | "table" | "daily";
 type StockRequest = { date: string | null };
 type StockResult = { request: StockRequest; snapshot: StockSnapshot | null; failed?: boolean };
+const stockDayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export function Inventory() {
   return <SupabaseAccountGate title="Storage room" description="Stock snapshots from Supabase."
@@ -24,7 +26,7 @@ export function Inventory() {
 
 function InventorySnapshot() {
   const { formatDate, t } = useLanguage();
-  const today = localDate();
+  const today = stockDayFormat.format(new Date());
   const [view, setView] = useState<View>("rack");
   const [rackZone, setRackZone] = useState<Zone>("Dry");
   const [zone, setZone] = useState("all");
@@ -33,10 +35,14 @@ function InventorySnapshot() {
   const [response, setResponse] = useState<StockResult>();
   const [selected, setSelected] = useState<StockItem | null>(null);
   const [signOutState, setSignOutState] = useState<"idle" | "pending" | "error">("idle");
+  const [stockNotice, setStockNotice] = useState("");
+  const [managementRequest, setManagementRequest] = useState<StockRequest>();
+  const [addingSku, setAddingSku] = useState(false);
 
   const result = response?.request === request ? response : undefined;
   const snapshot = result?.snapshot;
   const stockDate = snapshot?.date ?? request.date ?? today;
+  const canManage = managementRequest === request;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,12 +58,32 @@ function InventorySnapshot() {
     return () => controller.abort();
   }, [request, today]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    async function checkAccess() {
+      try {
+        const allowed = await canManageStock(getSupabaseClient(), controller.signal);
+        if (!controller.signal.aborted) setManagementRequest(allowed ? request : undefined);
+      } catch {
+        if (!controller.signal.aborted) setManagementRequest(undefined);
+      }
+    }
+    void checkAccess();
+    return () => controller.abort();
+  }, [request]);
+
   useRevealRow("stock-", () => { setView("table"); setZone("all"); setQuery(""); }, Boolean(snapshot));
-  useRevealRow("daily-stock", () => setView("daily"), Boolean(snapshot));
+  useRevealRow("daily-stock", () => setView("daily"), Boolean(result));
 
   function reload(date = request.date) {
+    setStockNotice("");
     setSelected(null);
     setRequest({ date });
+  }
+
+  function stockChanged(message: string) {
+    reload(stockDate);
+    setStockNotice(message);
   }
 
   async function signOut() {
@@ -78,7 +104,7 @@ function InventorySnapshot() {
   function exportStock() {
     downloadCsv("stocksophie-inventory-" + stockDate + ".csv", [
       ["Date", "SKU", "Ingredient", "Storage", "Closing stock", "Unit", "FIFO batch", "FIFO expiry", "Supplier"],
-      ...filtered.map(item => [stockDate, item.id, item.name, item.zone ?? item.storageType, item.closing, item.unit, item.fifoBatchId ?? "", item.fifoExpiry ?? "", item.supplier]),
+      ...filtered.map(item => [stockDate, item.id, item.name, item.zone ?? item.storageType, item.closing, item.unit, item.fifoBatchId ?? "", item.fifoExpiry ?? "", item.supplier ?? ""]),
     ]);
   }
 
@@ -96,15 +122,21 @@ function InventorySnapshot() {
         if (!isDate(next) || next > today || next === stockDate) return;
         reload(next);
       }} /></Field>
+      {view === "rack" && canManage && result && !result.failed &&
+        <button type="button" className="button primary compact" onClick={() => setAddingSku(true)}>
+          <Plus size={16} aria-hidden="true" />{t("Add SKU to stock")}
+        </button>}
       <button type="button" className="button compact" onClick={() => reload()} disabled={!result}><RefreshCw size={16} aria-hidden="true" />{t("Refresh")}</button>
       <button type="button" className="button compact" onClick={() => void signOut()} disabled={signOutState === "pending"}><LogOut size={16} aria-hidden="true" />{t("Sign out")}</button>
     </div>
     {signOutState === "error" && <p className="notice warning" role="alert">{t("Could not sign out. Try again.")}</p>}
+    {stockNotice && <p className="notice" role="status">{t(stockNotice)}</p>}
     {!result ? <p className="notice" role="status">{t("Loading stock from Supabase…")}</p>
       : result.failed ? <p className="notice warning" role="alert">{t("Could not load stock. Check read access to SKU and SKU_Master, then refresh.")}</p>
+      : view === "daily" ? <DailyStock key={stockDate} date={stockDate} items={snapshot?.items ?? []}
+        canManage={canManage} onChanged={stockChanged} />
       : !snapshot ? <p className="notice" role="status">{t("No stock rows are visible for this date. Choose another date or check your Supabase permissions.")}</p>
       : view === "rack" ? <StorageRoom snapshot={snapshot} zone={rackZone} onZone={setRackZone} onOpenItem={setSelected} />
-      : view === "daily" ? <DailyStock snapshot={snapshot} />
       : <div id="inventory-activity" className="inventory-table-view">
         <Panel title="Stock on hand" actions={<button type="button" className="button compact" onClick={exportStock}>
           <Download size={16} aria-hidden="true" />{t("Download inventory CSV")}
@@ -125,6 +157,8 @@ function InventorySnapshot() {
           </table></TableScroll> : <Empty message="No ingredients match these filters." />}
         </Panel>
       </div>}
+    {addingSku && <AddStockSkuDialog date={stockDate} items={snapshot?.items ?? []} onClose={() => setAddingSku(false)}
+      onSaved={() => { setAddingSku(false); stockChanged("SKU added to stock."); }} />}
     {selected && <Modal title={selected.name} description={selected.id} onClose={() => setSelected(null)}>
       <dl className="stock-item-details">
         <div><dt>{t("Closing stock")}</dt><dd>{number(selected.closing, 6)} {t(selected.unit)}</dd></div>

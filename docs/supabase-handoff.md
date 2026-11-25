@@ -27,7 +27,9 @@ Wrap connected page content in `SupabaseAccountGate` to wait for a session befor
 
 ### Storage Room
 
-`/inventory/` reads daily stock from `public."SKU"` and supplier and storage-zone information from `public."SKU_Master"`. It defaults to the latest snapshot on or before today. Rack, Table, and Daily stock use the same read-only snapshot. The existing storage policy can grant stock access to specific Auth accounts. [Inventory loader](../frontend/src/features/operations/inventory/data.ts) · [Storage access SQL](../backend/modules/operations/inventory/storage-room-access.sql)
+`/inventory/` reads daily stock from `public."SKU"` and supplier and storage-zone information from `public."SKU_Master"`. It defaults to the latest snapshot on or before today. Rack, Table, and Daily stock use the same snapshot. The storage policy can grant stock access to specific Auth accounts. [Inventory loader](../frontend/src/features/operations/inventory/data.ts) · [Storage access SQL](../backend/modules/operations/inventory/storage-room-access.sql)
+
+After installing the stock management SQL, operations operators can confirm one physical count, confirm all remaining counts for the selected date, or add a SKU. Corrections update `SKU.Closing_Stock` and save the system and counted quantities in `stock_count_confirmations`. A catalog SKU appears in Daily stock when it has a dated row in `SKU`. [Daily stock management SQL](../backend/modules/operations/inventory/daily-stock-management.sql)
 
 ### Orders & Suppliers
 
