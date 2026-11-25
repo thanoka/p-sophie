@@ -1,0 +1,10 @@
+const { spawnSync } = require("node:child_process");
+const { resolve, join } = require("node:path");
+const root = resolve(__dirname, "..");
+const out = join(root, "node_modules/.cache/theme-tests");
+const result = spawnSync(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "src/lib/theme.test.ts", "--outDir", out, "--rootDir", "src", "--module", "commonjs", "--moduleResolution", "node", "--target", "ES2022", "--esModuleInterop", "--strict", "--skipLibCheck", "--noEmitOnError"], { cwd: root, stdio: "inherit" });
+if (result.error) throw result.error;
+if (result.status !== 0) process.exit(result.status ?? 1);
+const tests = spawnSync(process.execPath, ["--test", join(out, "lib/theme.test.js")], { cwd: root, stdio: "inherit" });
+if (tests.error) throw tests.error;
+process.exit(tests.status ?? 1);

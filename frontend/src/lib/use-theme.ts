@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { themeStorageKey, type Theme } from "./theme";
+import { defaultTheme, themeStorageKey, type Theme } from "./theme";
 
 function subscribe(listener: () => void) {
   const observer = new MutationObserver(listener);
@@ -10,7 +10,7 @@ function subscribe(listener: () => void) {
 }
 
 function readTheme(): Theme {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return document.documentElement.dataset.theme === "light" ? "light" : defaultTheme;
 }
 
 function setTheme(theme: Theme) {
@@ -23,6 +23,6 @@ function setTheme(theme: Theme) {
 }
 
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "light" as const);
+  const theme = useSyncExternalStore(subscribe, readTheme, () => defaultTheme);
   return { theme, setTheme };
 }
