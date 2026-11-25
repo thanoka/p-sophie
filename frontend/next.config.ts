@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
@@ -5,6 +6,7 @@ const config: NextConfig = {
   trailingSlash: true,
   devIndicators: false,
   agentRules: false,
+  turbopack: { root: path.resolve(__dirname, "..") },
 };
 
 export default config;

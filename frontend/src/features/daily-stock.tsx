@@ -7,7 +7,7 @@ import { Badge, Empty, Field, Panel, TableScroll } from "@/components/ui";
 import { buildDailyStock, stockStartDate } from "@/lib/daily-stock";
 import { addDays, downloadFeatures, isDate, localDate, number } from "@/lib/demo";
 import { useLanguage } from "@/lib/language";
-import styles from "./daily-stock.module.css";
+import styles from "./operations/inventory/daily-stock.module.css";
 
 export function DailyStock() {
   const { state, update } = useDemo();

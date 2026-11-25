@@ -10,6 +10,7 @@ import { PurchaseSuggestions } from "@/features/intelligence/sophie-ai-experimen
 import { useSharedAnalysis } from "@/features/intelligence/sophie-ai-experiment/SharedAnalysisProvider";
 import { purchaseDocumentKey } from "@/features/intelligence/sophie-ai-experiment/purchaseDraft";
 import { money } from "@/lib/demo";
+import { OperationsDatabaseLink } from "../database-link";
 import { LivePurchasing } from "./live-purchasing";
 import { ReplenishmentPlanner } from "./replenishment-planner";
 import { PurchaseLifecycleAvailability } from "./purchase-lifecycle-availability";
@@ -38,7 +39,7 @@ function PurchasingContent() {
   const { analysis, horizon, setHorizon, window, documents, setViewDocumentKey } = useSharedAnalysis();
   const activeSuppliers = state.suppliers.filter(item => item.active).length;
   return <div className={styles.page}>
-    <PageHeading title={t("Orders & Suppliers")} description={t("Plan purchases, review orders, and manage your supplier network.")} actions={<Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>} />
+    <PageHeading title={t("Orders & Suppliers")} description={t("Plan purchases, review orders, and manage your supplier network.")} actions={<><OperationsDatabaseLink section="purchasing" /><Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link></>} />
     <div className="metrics three" role="group" aria-label={t("Demo summary cards")}>
       <Metric label={t("Purchase needs")} value={analysis.shortages.length} icon={ShoppingCart}><span>{t("Ingredients at risk over {1} days", horizon)}</span></Metric>
       <Metric label={t("Active demo suppliers")} value={activeSuppliers} icon={Truck}><span>{t("Across {1} suppliers in your directory", state.suppliers.length)}</span></Metric>

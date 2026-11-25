@@ -1,12 +1,21 @@
 import data from "@/data/demo.json";
 import salesHistory from "@/data/sales.json";
 
+import { outstandingQuantity, type PurchaseOrder } from "../../../backend/modules/operations/purchasing";
+
 export const demo = data;
 export const zones = ["Chilled", "Dry", "Frozen"] as const;
 export type Zone = (typeof zones)[number];
 export type Ingredient = (typeof data.ingredients)[number];
-export type Batch = (typeof data.batches)[number] & { receivedOn?: string; receivedQuantity?: number };
-export type MenuItem = (typeof data.menu)[number];
+export type Batch = (typeof data.batches)[number] & { receivedOn?: string; receivedQuantity?: number; orderId?: string };
+export type MenuItem = (typeof data.menu)[number] & {
+  storedPrice?: number;
+  storedCost?: number;
+  storedIngredientCost?: number;
+  status?: string;
+  availableFrom?: string;
+  availableThrough?: string;
+};
 export type Waste = (typeof data.waste)[number] & { batchExpiry?: string; batchReceivedOn?: string };
 export type Assumptions = typeof data.assumptions;
 export type DiscountType = "percent" | "amount";
@@ -17,6 +26,10 @@ export type Campaign = Omit<(typeof data.campaigns)[number], "status" | "image">
   startTime?: string;
   endTime?: string;
   occasion?: string;
+  weekdays?: string;
+  menuQuantities?: Record<string, number>;
+  minimumBasket?: number;
+  offerScope?: "preset" | "order";
 };
 
 export type Adjustment = {
@@ -28,7 +41,7 @@ export type Adjustment = {
   date: string;
 };
 
-export type Order = { id: string; ingredientId: string; quantity: number; status: "Approved" | "Received" | "Cancelled" };
+export type Order = PurchaseOrder;
 
 export const money = (value: number, digits = 2) => new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits,
@@ -61,23 +74,30 @@ export function rangeLabel(from: string, to: string, locale = "en-US") {
 }
 
 export function priceMenu(item: MenuItem, ingredients: Ingredient[], assumptions: Assumptions, markup = item.markup) {
-  const ingredientCost = total(item.recipe.map(line => line.quantity * (ingredients.find(ingredient => ingredient.id === line.ingredientId)?.cost ?? 0)));
-  const cost = ingredientCost * assumptions.overhead;
+  const useStored = markup === item.markup;
+  const recipeCost = total(item.recipe.map(line => line.quantity * (ingredients.find(ingredient => ingredient.id === line.ingredientId)?.cost ?? 0)));
+  const ingredientCost = item.storedIngredientCost ?? recipeCost;
+  const cost = item.storedCost ?? ingredientCost * assumptions.overhead;
   const calculatedPrice = Math.max(0.99, Math.ceil(cost * (1 + (markup ?? 0) / 100) - 1e-9) - 0.01);
-  const price = item.fixedPrice ?? round(calculatedPrice);
+  const price = (useStored ? item.storedPrice : undefined) ?? item.fixedPrice ?? round(calculatedPrice);
   const profit = price - cost;
   return { ingredientCost, cost, price, profit, margin: profit / price * 100, foodCost: ingredientCost / price * 100 };
 }
 
-export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], assumptions: Assumptions, discount: number, discountType: DiscountType = "percent") {
-  const lines = items.map(item => priceMenu(item, ingredients, assumptions));
+export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], assumptions: Assumptions, discount: number,
+  discountType: DiscountType = "percent", quantities?: Readonly<Record<string, number>>) {
+  const lines = items.map(item => {
+    const { price, ingredientCost, cost } = priceMenu(item, ingredients, assumptions);
+    const units = quantities?.[item.id] ?? 1;
+    return { price: round(price) * units, ingredientCost: ingredientCost * units, cost: cost * units };
+  });
   const regularCents = total(lines.map(line => Math.round(line.price * 100)));
   const regularPrice = regularCents / 100;
   const ingredientCost = total(lines.map(line => line.ingredientCost));
   const cost = total(lines.map(line => line.cost));
   const offerCents = discountType === "amount"
     ? Math.max(0, regularCents - Math.round(discount * 100))
-    : Math.max(0, Math.round(regularCents * (1 - discount / 100) + 1e-9));
+    : Math.max(0, regularCents - Math.round(regularCents * discount / 100 + 1e-9));
   const price = offerCents / 100;
   const profit = price - cost;
   const margin = price > 0 ? profit / price * 100 : 0;
@@ -100,10 +120,10 @@ export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], 
   };
 }
 
-export function campaignStatus(campaign: Campaign) {
+export function campaignStatus(campaign: Campaign, today = demo.asOf) {
   if (campaign.status === "Deleted" || campaign.status === "Pending") return campaign.status;
-  if (campaign.status !== "Approved" || campaign.end < demo.asOf) return "Inactive";
-  return campaign.start > demo.asOf ? "Coming soon" : "Active";
+  if (campaign.status !== "Approved" || campaign.end < today) return "Inactive";
+  return campaign.start > today ? "Coming soon" : "Active";
 }
 
 export function campaignSchedule(campaign: Pick<Campaign, "startTime" | "endTime" | "occasion">, allDay = "All day") {
@@ -124,7 +144,7 @@ export function storageUsed(zone: string, ingredients: Ingredient[], batches: Ba
 export function incomingSpace(zone: string, ingredients: Ingredient[], orders: Order[]) {
   return total(orders.filter(order => order.status === "Approved").map(order => {
     const ingredient = ingredients.find(record => record.id === order.ingredientId && record.zone === zone);
-    return ingredient ? order.quantity * ingredient.area : 0;
+    return ingredient ? outstandingQuantity(order) * ingredient.area : 0;
   }));
 }
 

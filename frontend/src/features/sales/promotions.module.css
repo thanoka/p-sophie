@@ -121,10 +121,29 @@
 
 .preview summary span { float: right; margin-left: 5px; color: var(--accent); }
 .calendarPanel > :global(.panel-heading) { flex-wrap: wrap; align-items: center; }
+.deliveryEvent:global(.calendar-campaign) {
+  cursor: pointer;
+  background: var(--red-tint);
+  color: var(--red);
+  border-color: var(--red-line);
+}
+.deliveryEvent svg { vertical-align: -2px; }
+.deliveryAgenda { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.deliveryHeading, .deliveryDetail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.deliveryHeading h4 { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--red); }
+.deliveryDetail { padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: .88rem; }
+.deliveryDetail strong { overflow-wrap: anywhere; }
 .backLink { justify-self: start; }
 .heading h1:focus { outline: none; }
 .editor { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); align-items: start; gap: var(--layout-gap); }
 .editorSide { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--layout-gap); }
+.saveHint { flex: 1 1 240px; align-self: center; margin: 0; }
 .editorFooter { grid-column: 1 / -1; padding: 10px var(--panel-inset); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .editorFields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0 var(--panel-inset) 18px; border: 0; }
 .editorFields > button { justify-self: start; }
@@ -144,7 +163,8 @@
 .itemPicker legend { padding-inline: 4px; color: var(--muted); font-size: .85rem; }
 .itemPickerControls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
 .selectedDishes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-.selectedDishes li { display: flex; align-items: center; min-width: 0; gap: 3px; padding-left: 7px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: .82rem; overflow-wrap: anywhere; }
+.selectedDishes li { display: flex; align-items: center; min-width: 0; gap: 7px; padding-left: 7px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: .82rem; overflow-wrap: anywhere; }
+.selectedDishes input { width: 65px; padding: 4px 5px; color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: 5px; }
 .selectedDishes button { width: 28px; height: 28px; }
 .preview { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--accent-tint); }
 .preview > :global(.detail-box), .preview > :global(.notice) { margin: 0 8px 8px; }
