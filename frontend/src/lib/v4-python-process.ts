@@ -8,11 +8,20 @@ import type { LocalV4Origin, LocalV4Output } from "../features/sophie-ai-experim
 /** Local Node runtime only. No shell, HTTP listener, browser model or credentials.
  * Call only through executeAuthenticatedLocalV4 with server-owned preparation. */
 export async function predictWithLocalPython(input: ForecastV4ModelInput, origin: LocalV4Origin, signal?: AbortSignal): Promise<LocalV4Output> {
+  return runPython([], JSON.stringify(input), origin, signal);
+}
+
+/** Fixed approved archive replay. No browser-supplied paths, features or Live mode. */
+export async function predictReferenceSimulation(weeks: number, runId: string, signal?: AbortSignal) {
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 8 || !/^[A-Za-z0-9_.:-]{1,120}$/.test(runId)) throw Error("INVALID_SIMULATION_REQUEST");
+  return runPython(["--reference", "--weeks", String(weeks), "--run-id", runId, "--compare-colab", "--with-advice-sources"], "", "historical_simulation", signal);
+}
+
+async function runPython(args: string[], json: string, origin: LocalV4Origin, signal?: AbortSignal): Promise<LocalV4Output> {
   const projectRoot = resolve(process.cwd(), ".."); // Next.js runs from frontend/.
   const python = process.env.STOCKSOPHIE_PYTHON ?? resolve(projectRoot, "backend/.venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
   const assets = process.env.STOCKSOPHIE_V4_ASSETS_DIR ?? resolve(homedir(), "Downloads");
   if (!isAbsolute(python) || !isAbsolute(assets)) throw new Error("ABSOLUTE_LOCAL_RUNTIME_PATHS_REQUIRED");
-  const json = JSON.stringify(input);
   if (Buffer.byteLength(json) > 2_000_000) throw new Error("BOUNDED_MODEL_INPUT_REQUIRED");
   const childEnvironment: NodeJS.ProcessEnv = { NODE_ENV: process.env.NODE_ENV ?? "development" };
   for (const name of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "HOME", "LOCALAPPDATA"]) {
@@ -20,7 +29,8 @@ export async function predictWithLocalPython(input: ForecastV4ModelInput, origin
   }
   childEnvironment.PYTHONIOENCODING = "utf-8";
   return new Promise((done, fail) => {
-    const child = spawn(python, [resolve(projectRoot, "backend/run_v4.py"), "--assets-dir", assets, "--origin", origin], {
+    // External local installation: do not trace/bundle .venv, archives or the project tree.
+    const child = spawn(/* turbopackIgnore: true */ python, [resolve(projectRoot, "backend/run_v4.py"), "--assets-dir", assets, "--origin", origin, ...args], {
       cwd: projectRoot, shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: childEnvironment,
     });
     let stdout = "", bytes = 0, settled = false;

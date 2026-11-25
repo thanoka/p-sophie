@@ -4,12 +4,87 @@ import { requireVerifiedPaginationKeys } from "./supabaseSchemaValidation";
 import { classifyReadError, liveReadTables } from "./supabaseLiveAccess";
 import { addDays, contextFeatures, dateOnly, inventorySnapshot, normalizeUnit, prepareAdvice, requiredNumber, text, validateScope, weeklySales, type BomRecord, type Row, type TableName } from "./supabaseDataAdapter";
 import type { PreparationEvidence, PreparationRequest, QualityIssue, WeeklyInputDraft } from "./authenticatedPreparationContract";
+import type { PendingPurchaseOrder, SuggestAdviceInput } from "./suggestAdviceContract";
 
 export class PreparationValidationError extends Error {
   constructor(public readonly code: string) { super(code); }
 }
 function requireCondition(condition: unknown, code: string): asserts condition { if (!condition) throw new PreparationValidationError(code); }
 function strictDay(day: string) { requireCondition(dateOnly(day) === day, "DATE_ONLY_REQUIRED"); return day; }
+/** Pure as-of validation over the repository's mapped PO rows. No stock changes,
+ * writes or deduction of Qty_Base as an assumed outstanding balance. */
+export function validatePurchaseOrdersAsOf(input: {
+  rows: readonly Row[]; asOfDate: string; ingredientSkuIds: readonly string[];
+  mapping?: Readonly<Record<string, string>>; rule?: PreparationEvidence["pendingPO"];
+}) {
+  const asOf = strictDay(input.asOfDate), rule = input.rule, mapping = input.mapping;
+  const issues = new Map<string, QualityIssue>();
+  const warn = (code: string) => {
+    const previous = issues.get(code);
+    issues.set(code, { code, severity: "warning", table: "Purchase_Orders", count: (previous?.count ?? 0) + 1 });
+  };
+  const totals = new Map(input.ingredientSkuIds.map(id => [id, { unknown: !rule, quantity: 0, dates: [] as string[], timingComplete: true }]));
+  const identities = new Map<string, string>();
+  const audit = { rowsRead: input.rows.length, futureReceiptRows: 0, duplicateLines: 0, unknownSkus: 0 };
+  if (rule) requireCondition(rule.quantityMeaning === "remaining-in-sku-master-base-unit" && rule.reference.trim() && strictDay(rule.completeAsOf) === asOf && mapping && [rule.statusField, rule.pendingQuantityField, rule.knownOnField].every(field => mapping[field]) && (!rule.expectedAvailabilityField || mapping[rule.expectedAvailabilityField]), "PO_ASOF_SEMANTICS_NOT_VERIFIED");
+  const identityFields = rule?.lineIdentityFields;
+  const grainVerified = !!identityFields?.length && new Set(identityFields).size === identityFields.length && identityFields.every(field => mapping?.[field]);
+  if (rule && !grainVerified) {
+    warn("PO_LINE_GRAIN_NOT_VERIFIED");
+    for (const value of totals.values()) value.unknown = true;
+  }
+  for (const row of input.rows) {
+    const id = text(row.ingredientSkuId), total = totals.get(id);
+    requireCondition(total, "PO_REFERENCES_UNKNOWN_INGREDIENT");
+    const unknown = (code: string) => { total.unknown = true; warn(code); };
+    let receipt: string | null = null;
+    try { receipt = row.receiptDate == null || row.receiptDate === "" ? null : dateOnly(row.receiptDate); }
+    catch { unknown("PO_INVALID_RECEIPT_DATE"); continue; }
+    if (receipt !== null && receipt > asOf) { audit.futureReceiptRows++; warn("PO_RECEIPT_DATE_AFTER_ASOF"); }
+    const orderDate = dateOnly(row.orderDate);
+    if (orderDate > asOf) { unknown("FUTURE_PO_ORDER_FACT"); continue; }
+    if (receipt !== null && receipt < orderDate) { unknown("PO_RECEIPT_PRECEDES_ORDER"); continue; }
+    if (!rule || !grainVerified) continue;
+    const identityValues = identityFields!.map(field => row[field]);
+    if (!identityValues.every(value => typeof value === "string" && !!value.trim() || typeof value === "number" && Number.isSafeInteger(value))) { unknown("PO_INVALID_LINE_IDENTITY"); continue; }
+    const key = JSON.stringify(identityValues);
+    if (identities.has(key)) {
+      totals.get(identities.get(key)!)!.unknown = true;
+      audit.duplicateLines++; unknown("DUPLICATE_PO_LINE"); continue;
+    }
+    identities.set(key, id);
+    let knownOn: string, status: string;
+    try { knownOn = dateOnly(row[rule.knownOnField]); status = text(row[rule.statusField]); }
+    catch { unknown("PO_STATUS_OR_KNOWN_ON_INVALID"); continue; }
+    if (knownOn > asOf) { unknown("PO_STATUS_NOT_KNOWN_ASOF"); continue; }
+    const meaning = Object.hasOwn(rule.statusMeaning, status) ? rule.statusMeaning[status] : undefined;
+    if (!meaning || !["pending", "closed", "cancelled"].includes(meaning)) { unknown("PO_STATUS_UNKNOWN"); continue; }
+    // Closed/Received cannot be taken as received before an actual receipt date.
+    // In particular, a future Received row is neither on-hand nor verified pending.
+    if (meaning === "closed" && (receipt === null || receipt > asOf)) { unknown("PO_CLOSED_RECEIPT_NOT_VERIFIED_ASOF"); continue; }
+    let remaining: number;
+    try { remaining = requiredNumber(row[rule.pendingQuantityField], "remaining PO base quantity"); }
+    catch { unknown("PO_PENDING_QUANTITY_INVALID"); continue; }
+    if (meaning !== "pending") {
+      if (remaining !== 0) unknown("PO_CLOSED_OR_CANCELLED_HAS_REMAINING_QUANTITY");
+      continue;
+    }
+    try { total.quantity = requiredNumber(total.quantity + remaining, "total pending PO quantity"); }
+    catch { unknown("PO_PENDING_TOTAL_INVALID"); continue; }
+    if (remaining > 0) {
+      let expected: string | null = null;
+      try { if (rule.expectedAvailabilityField) expected = dateOnly(row[rule.expectedAvailabilityField]); } catch { /* unknown timing remains explicit */ }
+      if (expected === null || expected <= asOf) { total.timingComplete = false; warn("PO_PENDING_AVAILABILITY_NOT_VERIFIED"); }
+      else total.dates.push(expected);
+    }
+  }
+  const pendingPurchaseOrders: Record<string, PendingPurchaseOrder> = Object.fromEntries([...totals].map(([id, total]) => [id, total.unknown
+    ? { status: "unknown", quantityBase: null }
+    : { status: "known", quantityBase: total.quantity, availableBy: total.quantity > 0 && total.timingComplete ? total.dates.sort().at(-1) ?? null : null }]));
+  audit.unknownSkus = Object.values(pendingPurchaseOrders).filter(value => value.status === "unknown").length;
+  if (audit.unknownSkus) issues.set("PENDING_PO_UNKNOWN", { code: "PENDING_PO_UNKNOWN", severity: "warning", table: "Purchase_Orders", count: audit.unknownSkus });
+  return { pendingPurchaseOrders, issues: [...issues.values()], audit };
+}
 export function bangkokToday(now: Date) { return dateOnly(now); }
 export function validatePreparationRequest(request: PreparationRequest, today: string) {
   requireCondition(request.mode === "live" || request.mode === "simulation", "EXPLICIT_LIVE_OR_SIMULATION_REQUIRED");
@@ -141,33 +216,29 @@ export async function prepareAuthenticatedForecastData(input: {
     await repository.getPurchaseOrders(); // Parser validates actual mapped PO rows; additional semantics below remain explicit.
     requireCondition(rawPO.every(row => dateOnly(row.orderDate) <= scope.asOfDate), "FUTURE_PO_ORDER_FACT");
     requireCondition(rawPO.every(row => masterIds.has(text(row.ingredientSkuId))), "PO_REFERENCES_UNKNOWN_INGREDIENT");
-    const pending = new Map<string, { status: "known" | "unknown"; quantity: number | null }>();
-    for (const id of masterIds) pending.set(id, { status: "unknown", quantity: null });
-    const poRule = evidence.pendingPO;
-    if (poRule) {
-      const mapping = evidence.schema.Purchase_Orders!.mapping;
-      requireCondition(poRule.quantityMeaning === "remaining-in-sku-master-base-unit" && poRule.reference.trim() && strictDay(poRule.completeAsOf) === scope.asOfDate && mapping && [poRule.statusField, poRule.pendingQuantityField, poRule.knownOnField].every(field => mapping[field]), "PO_ASOF_SEMANTICS_NOT_VERIFIED");
-      for (const id of masterIds) pending.set(id, { status: "known", quantity: 0 });
-      for (const row of rawPO) {
-        const id = text(row.ingredientSkuId); requireCondition(masterIds.has(id), "PO_REFERENCES_UNKNOWN_INGREDIENT");
-        const knownOn = dateOnly(row[poRule.knownOnField]), status = text(row[poRule.statusField]);
-        const meaning = Object.hasOwn(poRule.statusMeaning, status) ? poRule.statusMeaning[status] : undefined;
-        if (!meaning || !["pending", "closed", "cancelled"].includes(meaning) || knownOn > scope.asOfDate) { pending.set(id, { status: "unknown", quantity: null }); continue; }
-        if (meaning === "pending") {
-          const current = pending.get(id)!;
-          const quantity = requiredNumber(row[poRule.pendingQuantityField], "remaining PO base quantity");
-          if (current.status === "known") current.quantity = requiredNumber(current.quantity! + quantity, "total pending PO quantity");
-        }
-      }
-    }
-    if ([...pending.values()].some(row => row.status === "unknown")) issues.push({ code: "PENDING_PO_UNKNOWN", severity: "warning", table: "Purchase_Orders" });
+    const purchaseOrderValidation = validatePurchaseOrdersAsOf({ rows: rawPO, asOfDate: scope.asOfDate, ingredientSkuIds: [...masterIds], mapping: evidence.schema.Purchase_Orders!.mapping, rule: evidence.pendingPO });
+    issues.push(...purchaseOrderValidation.issues);
+    const latePending = Object.values(purchaseOrderValidation.pendingPurchaseOrders).filter(row => row.status === "known" && row.quantityBase > 0 && row.availableBy !== null && row.availableBy > addDays(scope.asOfDate, 1)).length;
+    if (latePending) issues.push({ code: "PO_AVAILABILITY_AFTER_FORECAST_START", severity: "warning", table: "Purchase_Orders", count: latePending });
     const advice = normalizedStock.status === "ready" ? prepareAdvice(normalizedBom, masters, normalizedStock).map(row => {
       const pack = evidence.packs?.[row.ingredientSkuId];
       const validPack = pack && strictDay(pack.knownOn) <= scope.asOfDate && pack.reference.trim() && typeof pack.baseUnit === "string" && pack.baseUnit.trim() && normalizeUnit(pack.baseUnit) === row.baseUnit && pack.purchaseUnit.trim() && Number.isFinite(pack.baseUnitsPerPurchaseUnit) && pack.baseUnitsPerPurchaseUnit > 0 && pack.baseUnitsPerPurchaseUnit <= Number.MAX_SAFE_INTEGER;
       if (!validPack) issues.push({ code: "PACK_SIZE_UNKNOWN", severity: "warning", table: "SKU_Master" });
-      const po = pending.get(row.ingredientSkuId)!;
-      return { ...row, pendingPurchaseOrderStatus: po.status, pendingPurchaseOrderQuantity: po.quantity, purchaseUnit: validPack ? pack.purchaseUnit : null, baseUnitsPerPurchaseUnit: validPack ? pack.baseUnitsPerPurchaseUnit : null };
+      const po = purchaseOrderValidation.pendingPurchaseOrders[row.ingredientSkuId];
+      return { ...row, pendingPurchaseOrderStatus: po.status, pendingPurchaseOrderQuantity: po.quantityBase, purchaseUnit: validPack ? pack.purchaseUnit : null, baseUnitsPerPurchaseUnit: validPack ? pack.baseUnitsPerPurchaseUnit : null };
     }) : null;
+    const recipeAudit = evidence.bomCompleteness;
+    const completeBomMenuSkuIds = recipeAudit && recipeAudit.reference.trim() && dateOnly(recipeAudit.knownOn) <= scope.asOfDate ? [...recipeAudit.menuSkuIds] : [];
+    requireCondition(new Set(completeBomMenuSkuIds).size === completeBomMenuSkuIds.length && completeBomMenuSkuIds.every(id => menuIds.has(id)), "INVALID_BOM_COMPLETENESS_SCOPE");
+    if (completeBomMenuSkuIds.length !== menus.length) issues.push({ code: "BOM_COMPLETENESS_NOT_VERIFIED", severity: "warning", table: "BOM" });
+    // Reuse the exact Phase 2/7 input shape. Unknown POs preserve on-hand
+    // shortage arithmetic but cannot produce an exact reorder recommendation.
+    const suggestAdviceSources: Omit<SuggestAdviceInput, "forecast" | "analysisId" | "generatedAt"> | null = normalizedStock.status === "ready" ? {
+      menus, bom: normalizedBom, masters, completeBomMenuSkuIds,
+      inventory: { ...normalizedStock, sourceType: scope.mode === "live" ? "model" : "demo", snapshotId: evidence.snapshot.id },
+      packSizesBase: Object.fromEntries([...masterIds].map(id => [id, advice?.find(row => row.ingredientSkuId === id)?.baseUnitsPerPurchaseUnit ?? null])),
+      pendingPurchaseOrders: purchaseOrderValidation.pendingPurchaseOrders, dataSource: "supabase",
+    } : null;
     const uniqueIssues = [...new Map(issues.map(issue => [`${issue.code}:${issue.table ?? ""}`, issue])).values()];
     const ready = !uniqueIssues.some(row => row.severity === "blocker");
     return {
@@ -175,7 +246,7 @@ export async function prepareAuthenticatedForecastData(input: {
       coverage: { declared: evidence.coverage, observedSales: { from: audit.salesMin, through: audit.salesMax }, observedInventory: { asOfDate: scope.asOfDate, status: normalizedStock.status, expectedSkus: masterIds.size, visibleSkus: normalizedStock.items.length } },
       modelInputDraft: { dataAsOfDate: scope.asOfDate, historyWeekly: [...weekly.values()].sort((a, b) => a.week_start.localeCompare(b.week_start) || a.sku_id.localeCompare(b.sku_id)) } satisfies WeeklyInputDraft,
       cleaningAudit: { mode: input.request.mode, quantityMeaning: "team-confirmed-net-nonnegative" as const, rulesReference: evidence.pos.reference, sourceRowsRead: audit.posRowsRead, cancelledRowsExcluded: audit.cancelledRowsExcluded, refundRowsBlocked: audit.refundsBlocked, duplicateLines: audit.duplicateLines, missingSkuWeeks: audit.missingSkuWeeks, historyStart: input.request.historyStart, rowsSilentlyDiscarded: 0 },
-      inventory: normalizedStock, normalizedBom, advice,
+      inventory: normalizedStock, normalizedBom, advice, suggestAdviceSources, purchaseOrderValidation,
       context: { promotions: contextFeatures(promotions, addDays(scope.asOfDate, 1), scope), festivals: contextFeatures(festivals, addDays(scope.asOfDate, 1), scope) },
       validation: { forecastSourcesReady: ready, adviceSourcesReady: ready && advice !== null && !uniqueIssues.length, inferenceReady: false, inferenceBlocker: "PYTHON_FEATURE_BUILDER_MODEL_METADATA_AND_SIX_RAW_CONTEXT_TABLES_REQUIRED" },
     };

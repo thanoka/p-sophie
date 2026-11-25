@@ -11,6 +11,9 @@ import { purchaseDocumentKey } from "@/features/sophie-ai-experiment/purchaseDra
 import { money } from "@/lib/demo";
 import { SupplierDirectory } from "./suppliers";
 import { useLanguage } from "@/lib/language";
+import { useForecastOutputMode } from "@/features/sophie-ai-experiment/forecastOutputSelection";
+import { ForecastPurchasing } from "./forecast-purchasing";
+import { DailyPurchasing } from "./daily-purchasing";
 import styles from "./purchasing.module.css";
 
 const sections = [
@@ -20,6 +23,12 @@ const sections = [
 ] as const;
 
 export function Purchasing() {
+  const [mode] = useForecastOutputMode();
+  if (mode === "live") return <DailyPurchasing />;
+  return mode === "demo" ? <WorkspacePurchasing /> : <ForecastPurchasing mode={mode} />;
+}
+
+function WorkspacePurchasing() {
   const { t, formatRange } = useLanguage();
   const [tab, setTab] = useState<(typeof sections)[number]["id"]>("recommendations");
   const { state } = useDemo();

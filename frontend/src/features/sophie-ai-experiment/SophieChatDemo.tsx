@@ -16,6 +16,12 @@ import { answerSophieQuestion, initialMessengerState, messengerReducer, messenge
 import { buildLiveAssistantRequest, changeAssistantAsOf, defaultAssistantFilters } from "./liveAssistantClient";
 import { useLiveAssistantAnswers } from "./useLiveAssistantAnswers";
 import { LiveAssistantAnswer } from "./LiveAssistantAnswer";
+import { SimulationForecastPanel } from "./SimulationForecastPanel";
+import { useSimulationForecast } from "./useSimulationForecast";
+import { answerSimulationQuestion } from "./referenceSimulation";
+import { useDailyForecast } from "../use-daily-forecast";
+import { DailyForecastSummary, handlesDailyQuestion, answerDailyQuestion } from "../daily-forecast-summary";
+import { useForecastOutputMode } from "./forecastOutputSelection";
 
 export function SophieChatDemo({ open, onClose, history }: { open: boolean; onClose: () => void; history?: VerifiedSalesHistory }) {
   const { t, language, formatDate } = useLanguage();
@@ -23,17 +29,20 @@ export function SophieChatDemo({ open, onClose, history }: { open: boolean; onCl
   const forecastLabel = t(forecast.kind === "pos" ? "POS-based forecast" : "Sample forecast");
   const showDate = (date: string) => language === "th" ? formatDate(date, true) : date;
   const [state, dispatch] = useReducer(messengerReducer, initialMessengerState);
-  const [sourceMode, setSourceMode] = useState<MessengerMode>("demo");
+  const [sourceMode, setSourceMode] = useForecastOutputMode();
   const [liveFilters, setLiveFilters] = useState(defaultAssistantFilters);
-  const [adviceMode, setAdviceMode] = useState<"workspace" | "v4">("v4");
+  const [adviceMode, setAdviceMode] = useState<"workspace" | "v4">("workspace");
   const [scenario, setScenario] = useState<AdviceDemoScenario>("complete");
   const [adviceTopic, setAdviceTopic] = useState<AdviceCardKind | "all">("all");
+  useEffect(() => { if (sourceMode === "demo") setAdviceMode("workspace"); }, [sourceMode]);
+  const simulation = useSimulationForecast();
+  const daily = useDailyForecast();
   const sourceGate = messengerSourceGate(sourceMode);
   const adviceSnapshot = useMemo(() => sourceMode === "demo" ? loadMessengerAdviceDemo(scenario, language) : null, [sourceMode, scenario, language]);
-  const threadVersion = sourceMode === "demo" ? JSON.stringify([sourceMode, adviceMode, adviceMode === "v4" ? adviceSnapshot?.snapshotKey ?? "unavailable" : version]) : JSON.stringify([sourceMode, liveFilters]);
+  const threadVersion = sourceMode === "simulation" ? JSON.stringify([sourceMode, simulation.result?.forecast.run.runId ?? "not-run"]) : sourceMode === "demo" ? JSON.stringify([sourceMode, adviceMode, adviceMode === "v4" ? adviceSnapshot?.snapshotKey ?? "unavailable" : version]) : JSON.stringify([sourceMode, liveFilters, daily.result?.runId]);
   const c = (en: string, th: string) => adviceCopy(language, en, th);
   const currentMessages = state.threads[threadVersion] ?? [];
-  const liveAnswers = useLiveAssistantAnswers(currentMessages, threadVersion, open && sourceMode !== "demo");
+  const liveAnswers = useLiveAssistantAnswers(currentMessages, threadVersion, open && sourceMode === "live");
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -52,8 +61,8 @@ export function SophieChatDemo({ open, onClose, history }: { open: boolean; onCl
     event.preventDefault();
     ask(state.draft);
   }
-  function ask(question: string) { dispatch({ type: "ask", contextKey: threadVersion, question, ...(sourceMode !== "demo" ? { liveRequest: buildLiveAssistantRequest(question, sourceMode, liveFilters) } : {}) }); }
-  function replyFor(question: string) { return answerSophieQuestion(question, { locale: language, mode: sourceMode, snapshot: adviceMode === "v4" ? adviceSnapshot : null, workspace: adviceMode === "workspace" && sourceMode === "demo" ? analysis : undefined, history }); }
+  function ask(question: string) { dispatch({ type: "ask", contextKey: threadVersion, question, ...(sourceMode === "live" && !handlesDailyQuestion(question) ? { liveRequest: buildLiveAssistantRequest(question, sourceMode, liveFilters) } : {}) }); }
+  function replyFor(question: string) { if (sourceMode === "live") return answerDailyQuestion(daily.result, question); return sourceMode === "simulation" ? answerSimulationQuestion(simulation.result, question, language) : answerSophieQuestion(question, { locale: language, mode: sourceMode, snapshot: adviceMode === "v4" ? adviceSnapshot : null, workspace: adviceMode === "workspace" && sourceMode === "demo" ? analysis : undefined, history }); }
   function showReplyDetails(question: string) {
     const reply = replyFor(question);
     if (reply.adviceTopic) setAdviceTopic(reply.adviceTopic);
@@ -76,9 +85,8 @@ export function SophieChatDemo({ open, onClose, history }: { open: boolean; onCl
       </select></label>
     </div>
     <div className={styles.thread} ref={scrollRef}>
-      {!sourceGate.ready && state.tab === "forecast" && <p role="status" className={styles.notice}>{c("Forecast is waiting for verified Python V4 inference. Live Assistant can independently check supported questions. Select DEMO explicitly to view sample forecasts.", "พยากรณ์ยังรอ Python V4 Inference ที่ยืนยันแล้ว ฝั่งผู้ช่วยถามตอบตรวจข้อมูลรายหมวดได้ เลือก DEMO เพื่อดูพยากรณ์ตัวอย่าง")}</p>}
       <div id="sophie-panel-forecast" role="tabpanel" aria-labelledby="sophie-tab-forecast" tabIndex={0} hidden={state.tab !== "forecast"} className={styles.tabPanel}>
-      {sourceGate.ready && adviceMode === "v4" && adviceSnapshot ? <>
+      {sourceMode === "live" ? <DailyForecastSummary /> : sourceMode === "simulation" ? <SimulationForecastPanel /> : sourceGate.ready && adviceMode === "v4" && adviceSnapshot ? <>
         <div className={styles.notice}>
           <strong>{c("DEMO — calculated advice from sample Forecast V4", "DEMO — คำแนะนำคำนวณจาก Forecast V4 ตัวอย่าง")}</strong>
           <span>{c("Synthetic fixture, separate from the main Forecast page. No live Supabase data or real orders.", "ใช้ข้อมูลจำลองแยกจากหน้า Forecast หลัก ไม่ใช่ข้อมูล Supabase จริงและไม่สร้างคำสั่งซื้อ")}</span>
@@ -100,7 +108,7 @@ export function SophieChatDemo({ open, onClose, history }: { open: boolean; onCl
       </div>
       <div id="sophie-panel-assistant" role="tabpanel" aria-labelledby="sophie-tab-assistant" tabIndex={0} hidden={state.tab !== "assistant"} className={styles.tabPanel}>
       <div className={styles.assistantIntro}><h3>{c("Ask Sophie", "ผู้ช่วยถามตอบ")}</h3><p>{c("Ask about the selected source. Answers use existing calculations and verified data only.", "ถามเกี่ยวกับแหล่งข้อมูลที่เลือก คำตอบใช้ผลคำนวณและข้อมูลที่ตรวจสอบได้เท่านั้น")}</p></div>
-      {sourceMode !== "demo" && <>
+      {sourceMode === "live" && <>
         <p className={styles.notice}>{c("Stock snapshots are validated on request. Sales, thresholds and event answers depend on confirmed business rules. Live Verified labels apply only to the returned category. Replies stay in memory; Demo History is separate.", "ตรวจ Snapshot เมื่อส่งคำถาม หมวดยอดขาย เกณฑ์สต็อก และกิจกรรมขึ้นกับกฎที่ยืนยันแล้ว ป้าย Live Verified ใช้เฉพาะหมวดในคำตอบ เก็บคำตอบในหน่วยความจำ แยกจาก Demo History")}</p>
         <div className={styles.liveFilters}>
           <label>{c("Snapshot as of", "Snapshot ณ วันที่")}<input type="date" value={liveFilters.asOfDate} onChange={event => { if (event.target.value) setLiveFilters(previous => changeAssistantAsOf(previous, event.target.value)); }} /></label>
@@ -118,7 +126,7 @@ export function SophieChatDemo({ open, onClose, history }: { open: boolean; onCl
       </div>
       <div className={styles.messages} ref={logRef} role="log" aria-label={t("Chat messages")} aria-live="polite">{currentMessages.map(message => {
         const reply = replyFor(message.user);
-        return <div key={message.id}><p className={styles.userBubble}>{message.user}</p><div className={styles.bubble}><strong>Sophie AI</strong>{sourceMode !== "demo" ? <LiveAssistantAnswer result={liveAnswers[`${threadVersion}:${message.id}`]} locale={language} onRetry={() => ask(message.user)} /> : <>{reply.lines.map((line, index) => <p key={index}>{line}</p>)}{(reply.adviceTopic || reply.workspaceTopic) && <button type="button" onClick={() => showReplyDetails(message.user)}>{c("View cards in Forecast", "ดูการ์ดในแท็บพยากรณ์")}</button>}</>}</div></div>;
+        return <div key={message.id}><p className={styles.userBubble}>{message.user}</p><div className={styles.bubble}><strong>Sophie AI</strong>{sourceMode === "live" && !handlesDailyQuestion(message.user) ? <LiveAssistantAnswer result={liveAnswers[`${threadVersion}:${message.id}`]} locale={language} onRetry={() => ask(message.user)} /> : <>{reply.lines.map((line, index) => <p key={index}>{line}</p>)}{(reply.adviceTopic || reply.workspaceTopic) && <button type="button" onClick={() => showReplyDetails(message.user)}>{c("View cards in Forecast", "ดูการ์ดในแท็บพยากรณ์")}</button>}</>}</div></div>;
       })}</div>
       </div>
       {sourceMode === "demo" && <details className={styles.developer}><summary>{c("Test / Developer options", "ตัวเลือกทดสอบ / นักพัฒนา")}</summary>

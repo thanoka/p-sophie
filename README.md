@@ -1,6 +1,8 @@
 # StockSophie
 
-StockSophie is a Next.js and TypeScript demo for a steakhouse manager. Home shows sales, category, and waste charts. Storage offers rack and table views. The separate Waste Report tracks discarded stock. The menu includes meal photography, recipe editing, and pricing tools.
+StockSophie is a Next.js and TypeScript app for a steakhouse manager. The default Demand Forecast trains a daily LightGBM model from authenticated database sales, with preparation on the application server. Forecast, Orders & Suppliers and Sophie AI share the saved result. The other workspace screens retain their existing data sources.
+
+Daily forecast setup, model limitations, checks and the hosting-independent midnight trigger are documented in [backend/DAILY_FORECAST.md](backend/DAILY_FORECAST.md). Manual forecasting is available through the Forecast button. The external midnight schedule requires hosting and server-only configuration before activation.
 
 Orders & Suppliers (`/purchasing/`) contains shared Forecast/BOM/Inventory purchase recommendations, an editable supplier directory, and demo purchase documents. Forecast links to Orders & Suppliers instead of duplicating its table. The interface and exported PDF documents support English and Thai.
 

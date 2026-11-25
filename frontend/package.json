@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:purchasing": "node scripts/check-forecast-purchasing.cjs",
     "test:auth": "node scripts/check-auth.cjs",
     "test:pdf": "node scripts/check-purchase-pdf.cjs",
     "test:supabase": "node --env-file=.env scripts/check-supabase.mjs"

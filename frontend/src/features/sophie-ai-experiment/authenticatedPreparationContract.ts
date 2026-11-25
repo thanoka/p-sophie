@@ -27,11 +27,17 @@ export interface PreparationEvidence {
   };
   conversions?: readonly { fromUnit: string; toUnit: string; factor: number; knownOn: string; reference: string }[];
   packs?: Readonly<Record<string, { purchaseUnit: string; baseUnit: string; baseUnitsPerPurchaseUnit: number; knownOn: string; reference: string }>>;
+  /** Presence of BOM rows alone does not prove a complete recipe. */
+  bomCompleteness?: { menuSkuIds: readonly string[]; knownOn: string; reference: string };
   pendingPO?: {
     statusField: string;
     pendingQuantityField: string;
-    /** Timestamp at which this row's status AND remaining quantity became known. */
+    /** Timestamp at which status, remaining quantity and any expected receipt became known. */
     knownOnField: string;
+    /** Verified semantic fields identifying a unique outstanding PO line, not a guessed batch/SKU pair. */
+    lineIdentityFields?: readonly string[];
+    /** Owner-confirmed expected availability; Receipt_Date is never repurposed automatically. */
+    expectedAvailabilityField?: string;
     quantityMeaning: "remaining-in-sku-master-base-unit";
     statusMeaning: Readonly<Record<string, "pending" | "closed" | "cancelled">>;
     completeAsOf: string;

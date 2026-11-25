@@ -2,6 +2,14 @@
 
 Open `/purchasing/`, or use **Orders & Suppliers** in the bottom navigation.
 
+By default, Orders & Suppliers reads the same persisted daily database forecast as `/forecast/`. Its ingredient demand, stock snapshot and supplier names come from database BOM, SKU and SKU_Master records. Missing data stays unavailable; no sample suppliers or quantities are substituted. See `backend/DAILY_FORECAST.md` for the daily training, storage and midnight trigger configuration.
+
+Explicit legacy Forecast source selection remains available. LightGBM Simulation reads the completed `useSimulationForecast` result, keeping its full run horizon, ingredient SKU IDs, BOM demand, stock snapshot and shortage quantities. Workspace DEMO retains the older workflow described below.
+
+Simulation supplier contacts and assignments start empty and are saved separately in `stocksophie-forecast-suppliers-v1`, keyed by ingredient SKU. The shared supplier editor supports contact edits, assignment, activation and deletion. Unknown pending orders and incomplete purchasing policies leave order quantities unavailable. Simulation documents remain unavailable because verified supplier pricing and pending orders are absent from this source.
+
+Run `npm run typecheck` and `npm run test:purchasing` to check types and the actual archived eight-week forecast integration, including missing/mismatched runs and unknown PO handling.
+
 - **Recommendations**: the existing shared analysis from original Forecast, BOM, and Inventory demo data. Select items, edit quantities, reject with a reason, and review/issue/download demo documents. The 7/14-day horizon is shared with Forecast and Sophie AI.
 - **Suppliers**: add/edit supplier name, contact, phone, email, address and notes. Activate/deactivate suppliers, assign ingredients, and delete suppliers with no linked ingredients. Renaming synchronizes linked ingredient supplier names; removing an assignment sets it to Unassigned. Assigning an ingredient to another supplier replaces the previous assignment.
 - **Documents**: view/download demo purchase documents issued during this browser session.

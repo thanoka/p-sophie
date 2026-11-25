@@ -8,9 +8,23 @@ import { saveSupplier, supplierDisplayName, supplierError, type Supplier } from 
 import { useLanguage } from "@/lib/language";
 import styles from "./suppliers.module.css";
 
-export function SupplierDirectory() {
+export type SupplierWorkspace = {
+  state: { suppliers: Supplier[]; ingredients: { id: string; name: string; supplier: string }[] };
+  update: (operation: (previous: SupplierWorkspace["state"]) => SupplierWorkspace["state"]) => void;
+  notify: (message: string) => void;
+};
+
+function useSupplierWorkspace(workspace?: SupplierWorkspace): SupplierWorkspace {
+  const demo = useDemo();
+  return workspace ?? { state: demo.state, notify: demo.notify, update: operation => demo.update(previous => {
+    const next = operation(previous);
+    return { ...previous, suppliers: next.suppliers, ingredients: previous.ingredients.map(item => ({ ...item, ...next.ingredients.find(ingredient => ingredient.id === item.id) })) };
+  }) };
+}
+
+export function SupplierDirectory({ workspace }: { workspace?: SupplierWorkspace }) {
   const { t } = useLanguage();
-  const { state, update, notify } = useDemo();
+  const { state, update, notify } = useSupplierWorkspace(workspace);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [edit, setEdit] = useState<Supplier | "new" | null>(null);
@@ -25,14 +39,14 @@ export function SupplierDirectory() {
       })}</tbody></table></TableScroll> : <Empty message={t("No suppliers match your search.")} />}
       <p className={styles.note}>{t("Only active suppliers can be used for new demo documents. Reassign linked ingredients before deleting a supplier.")}</p>
     </Panel>
-    {edit && <SupplierForm supplier={edit === "new" ? undefined : edit} onClose={() => setEdit(null)} />}
+    {edit && <SupplierForm workspace={workspace} supplier={edit === "new" ? undefined : edit} onClose={() => setEdit(null)} />}
     {remove && <Modal title={t("Delete supplier?")} description={t("{1} has no linked ingredients.", remove.name)} onClose={() => setRemove(null)}><p>{t("This removes the unused supplier from this browser's demo directory.")}</p><div className={styles.actions}><button type="button" className="button" onClick={() => setRemove(null)}>{t("Cancel")}</button><button type="button" className="button primary" onClick={() => { update(previous => previous.ingredients.some(item => item.supplier === remove.name) ? previous : { ...previous, suppliers: previous.suppliers.filter(item => item.id !== remove.id) }); setRemove(null); notify("Unused supplier removed."); }}>{t("Delete supplier")}</button></div></Modal>}
   </>;
 }
 
-function SupplierForm({ supplier, onClose }: { supplier?: Supplier; onClose: () => void }) {
+function SupplierForm({ supplier, onClose, workspace }: { supplier?: Supplier; onClose: () => void; workspace?: SupplierWorkspace }) {
   const { t } = useLanguage();
-  const { state, update, notify } = useDemo();
+  const { state, update, notify } = useSupplierWorkspace(workspace);
   const [draft, setDraft] = useState<Supplier>(() => supplier ?? { id: crypto.randomUUID(), name: "", contact: "", email: "", phone: "", address: "", notes: "", active: true });
   const [assigned, setAssigned] = useState(() => state.ingredients.filter(item => supplier && item.supplier === supplier.name).map(item => item.id));
   const [error, setError] = useState("");
