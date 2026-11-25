@@ -1232,5 +1232,8 @@
   "Enter a whole number for items counted by piece.": "กรอกจำนวนเต็มสำหรับวัตถุดิบที่นับเป็นชิ้น",
   "Choose a batch received for this SKU on or before the waste date.": "เลือกล็อตของ SKU นี้ที่รับเข้าภายในวันที่บันทึกของเสีย",
   "This batch is missing a valid purchase quantity or cost.": "ล็อตนี้ไม่มีจำนวนซื้อหรือต้นทุนที่ถูกต้อง",
-  "Total logged waste cannot exceed the quantity received for this batch.": "ของเสียรวมต้องไม่เกินจำนวนที่รับเข้าของล็อตนี้"
+  "Total logged waste cannot exceed the quantity received for this batch.": "ของเสียรวมต้องไม่เกินจำนวนที่รับเข้าของล็อตนี้",
+  "Closing stock and manager-reviewed purchase plan": "วางแผนจัดซื้อจากสต็อก Supabase",
+  "Supabase purchasing records - Demo summary cards stay separate.": "ข้อมูลจัดซื้อจาก Supabase - แยกจากการ์ดสรุป Demo",
+  "Demo summary cards": "การ์ดสรุปข้อมูล Demo"
 }

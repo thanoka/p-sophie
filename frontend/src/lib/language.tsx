@@ -6,6 +6,7 @@ import thai from "./thai.json";
 import { interpolate, type Translate, type TranslationMessage } from "./translation";
 
 type Language = "en" | "th";
+export function languageFromPreference(value: string | null): Language { return value === "en" ? "en" : "th"; }
 export type { Translate } from "./translation";
 const dictionary: Readonly<Record<string, string>> = thai;
 // Stored validation messages keep their original values; translate them at render time.
@@ -20,13 +21,13 @@ const messageTemplates = Object.entries(dictionary).filter(([key]) => /\{\d+\}/.
 const preferenceKey = "stocksophie-language";
 const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => void } | null>(null);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en");
+export function LanguageProvider({ children, initialLanguage = "th" }: { children: ReactNode; initialLanguage?: Language }) {
+  const [language, setLanguage] = useState<Language>(initialLanguage);
 
   useEffect(() => {
     function readPreference() {
       try {
-        setLanguage(localStorage.getItem(preferenceKey) === "th" ? "th" : "en");
+        setLanguage(languageFromPreference(localStorage.getItem(preferenceKey)));
       } catch {
         // Keep the language selectable when browser storage is unavailable.
       }

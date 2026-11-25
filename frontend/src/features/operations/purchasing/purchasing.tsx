@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import Link from "next/link";
+import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { CalendarDays, ChartNoAxesCombined, ClipboardList, FileText, ShoppingCart, Truck } from "lucide-react";
 import { Metric, PageHeading, Panel, TableScroll } from "@/components/ui";
 import { useDemo } from "@/components/demo-provider";
@@ -17,63 +17,58 @@ import { useLanguage } from "@/lib/language";
 import styles from "./purchasing.module.css";
 
 const sections = [
-  { id: "orders", label: "Orders", icon: ShoppingCart },
-  { id: "suppliers", label: "Suppliers", icon: Truck },
   { id: "recommendations", label: "Recommendations", icon: ClipboardList },
+  { id: "suppliers", label: "Suppliers", icon: Truck },
   { id: "documents", label: "Documents", icon: FileText },
+  { id: "orders", label: "Purchase orders", icon: ShoppingCart },
 ] as const;
 
-type Section = (typeof sections)[number]["id"];
-
 export function Purchasing() {
-  const { t } = useLanguage();
-  return <div className={styles.page}>
-    <PageHeading title="Orders & Suppliers" description="Plan purchases, review orders, and manage your supplier network."
-      actions={<Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>} />
-    <Suspense><PurchasingSections /></Suspense>
-  </div>;
+  return <Suspense><PurchasingContent /></Suspense>;
 }
 
-function PurchasingSections() {
+function PurchasingContent() {
   const { t, formatRange } = useLanguage();
-  const router = useRouter();
-  const view = useSearchParams().get("view");
-  const tab = sections.find(({ id }) => id === view)?.id ?? "orders";
-  const [showDemoSuppliers, setShowDemoSuppliers] = useState(false);
+  const router = useRouter(), query = useSearchParams();
+  const tab = sections.find(section => section.id === query.get("view"))?.id ?? "recommendations";
+  function setTab(section: (typeof sections)[number]["id"]) {
+    router.push(section === "recommendations" ? "/purchasing/" : `/purchasing/?view=${section}`, { scroll: false });
+  }
   const { state } = useDemo();
   const { analysis, horizon, setHorizon, window, documents, setViewDocumentKey } = useSharedAnalysis();
   const activeSuppliers = state.suppliers.filter(item => item.active).length;
-  function selectSection(section: Section) {
-    router.push(section === "orders" ? "/purchasing/" : `/purchasing/?view=${section}`, { scroll: false });
-  }
-
-  return <>
-    <div className={styles.navigation}>
-      <div className={`segmented ${styles.sections}`} role="group" aria-label={t("Orders and suppliers sections")}>{sections.map(({ id, label, icon: Icon }) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => selectSection(id)}><Icon size={15} aria-hidden="true" />{t(label)}</button>)}</div>
-      {tab === "recommendations" && <span className={styles.source}>{t("Closing stock and manager-reviewed purchase plan")}</span>}
+  return <div className={styles.page}>
+    <PageHeading title={t("Orders & Suppliers")} description={t("Plan purchases, review orders, and manage your supplier network.")} actions={<Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>} />
+    <div className="metrics three" role="group" aria-label={t("Demo summary cards")}>
+      <Metric label={t("Purchase needs")} value={analysis.shortages.length} icon={ShoppingCart}><span>{t("Ingredients at risk over {1} days", horizon)}</span></Metric>
+      <Metric label={t("Active demo suppliers")} value={activeSuppliers} icon={Truck}><span>{t("Across {1} suppliers in your directory", state.suppliers.length)}</span></Metric>
+      <Metric label={t("Demo documents")} value={documents.length} icon={FileText}><span>{t("Prepared during this session")}</span></Metric>
     </div>
-    {(tab === "orders" || tab === "suppliers") && <LivePurchasing view={tab} />}
+    <div className={styles.navigation}>
+      <div className={`segmented ${styles.sections}`} role="group" aria-label={t("Orders and suppliers sections")}>{sections.map(({ id, label, icon: Icon }) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><Icon size={15} aria-hidden="true" />{t(label)}</button>)}</div>
+      <span className={styles.source}>{tab === "orders" || tab === "suppliers" ? t("Supabase purchasing records - Demo summary cards stay separate.") : <>DEMO - {t("Shared with Forecast & Sophie AI")}</>}</span>
+    </div>
     {tab === "recommendations" && <>
-      <ReplenishmentPlanner />
-      <details><summary>{t("Sample recommendations and demo suppliers")}</summary>
-      <div className="metrics three">
-        <Metric label="Purchase needs" value={analysis.shortages.length} icon={ShoppingCart}><span>{t("Ingredients at risk over {1} days", horizon)}</span></Metric>
-        <Metric label="Active demo suppliers" value={activeSuppliers} icon={Truck}><span>{t("Across {1} suppliers in your directory", state.suppliers.length)}</span></Metric>
-        <Metric label="Demo documents" value={documents.length} icon={FileText}><span>{t("Prepared during this session")}</span></Metric>
-      </div>
       <div className={styles.period}>
         <span><CalendarDays size={16} aria-hidden="true" />{formatRange(window.from, window.to)}</span>
         <div className="segmented" role="group" aria-label={t("Order planning horizon")}>{([7, 14] as const).map(days => <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)}>{t("{1} days", days)}</button>)}</div>
       </div>
       <PurchaseSuggestions />
-      <div><button type="button" className="button" aria-expanded={showDemoSuppliers} onClick={() => setShowDemoSuppliers(current => !current)}>{t("Demo supplier settings")}</button></div>
-      {showDemoSuppliers && <SupplierDirectory />}
+      <details id="supabase-purchase-planner" open={query.get("view") === "recommendations"}>
+        <summary>{t("Closing stock and manager-reviewed purchase plan")}</summary>
+        <ReplenishmentPlanner />
       </details>
+    </>}
+    {tab === "orders" && <LivePurchasing view="orders" />}
+    {tab === "suppliers" && <>
+      <LivePurchasing view="suppliers" />
+      <details><summary>{t("Demo supplier settings")}</summary><SupplierDirectory /></details>
     </>}
     {tab === "documents" && <Panel title={t("Purchase documents")} description={t("Demo documents prepared from your selected ingredients and quantities.")}>
       {documents.length ? <TableScroll label={t("Demo purchase documents")}><table><thead><tr><th>{t("Document")}</th><th>{t("Forecast period")}</th><th className="numeric">{t("Items")}</th><th className="numeric">{t("Estimated cost")}</th><th>{t("Actions")}</th></tr></thead><tbody>{documents.map(document => <tr key={document.id}><td><span className="table-link">{document.id}</span></td><td>{formatRange(document.from, document.to)}</td><td className="numeric">{document.lines.length}</td><td className="numeric">{money(document.total)}</td><td><button type="button" className="button compact" onClick={() => setViewDocumentKey(purchaseDocumentKey(document))}>{t("View / download")}</button></td></tr>)}</tbody></table></TableScroll>
-        : <div className={styles.emptyDocuments}><span className={styles.emptyIcon}><FileText size={26} aria-hidden="true" /></span><h3>{t("No documents yet")}</h3><p>{t("Select ingredients and review your quantities to prepare a demo purchase document.")}</p><button type="button" className="button" onClick={() => selectSection("recommendations")}>{t("Review recommendations")}</button></div>}
+        : <div className={styles.emptyDocuments}><span className={styles.emptyIcon}><FileText size={26} aria-hidden="true" /></span><h3>{t("No documents yet")}</h3><p>{t("Select ingredients and review your quantities to prepare a demo purchase document.")}</p><button type="button" className="button" onClick={() => setTab("recommendations")}>{t("Review recommendations")}</button></div>}
       <p className={styles.footnote}>{t("Demo only · Download documents before reloading to keep a copy. No orders are sent to suppliers.")}</p>
     </Panel>}
-  </>;
+    <footer className="page-footer">{tab === "orders" || tab === "suppliers" ? t("Supabase purchasing records - Demo summary cards stay separate.") : t("Sample workspace data \u00b7 Supplier details are saved in this browser.")}</footer>
+  </div>;
 }

@@ -128,7 +128,7 @@ test("Sophie uses engine quantities, preserves Unknown reorder and refuses unsup
 });
 
 test("Forecast UI renders Simulation, all 344 quantities, guard cards and no Demo History save", () => {
-  const html = renderToStaticMarkup(<LanguageProvider><SimulationResultsView result={run()} locale="en" /></LanguageProvider>);
+  const html = renderToStaticMarkup(<LanguageProvider initialLanguage="en"><SimulationResultsView result={run()} locale="en" /></LanguageProvider>);
   assert.match(html, /SIMULATION/); assert.match(html, /344/); assert.match(html, /Unknown/);
   assert.match(html, /SIMULATION advice cards/); assert.doesNotMatch(html, /V4 DEMO advice cards|Save Viewed to Demo History/);
   assert.equal((html.match(/<tr>/g) ?? []).length, 345);
@@ -141,7 +141,7 @@ test("display quantities use at most two decimals and leave raw forecasts/advice
   const result = run(), before = JSON.stringify(result);
   const snapshot = adaptAdviceForMessenger(result.advice!, "en", 2);
   assert.doesNotMatch(snapshot.cards.map(row => [row.message, ...row.details].join(" ")).join(" "), /\d\.\d{3}/);
-  renderToStaticMarkup(<LanguageProvider><SimulationResultsView result={result} locale="en" /></LanguageProvider>);
+  renderToStaticMarkup(<LanguageProvider initialLanguage="en"><SimulationResultsView result={result} locale="en" /></LanguageProvider>);
   assert.equal(JSON.stringify(result), before);
 });
 
@@ -166,7 +166,7 @@ test("Unknown PO warnings collapse to one expandable summary and retain every ad
 });
 
 test("Thai presentation keeps readable labels rather than encoding placeholders", () => {
-  const html = renderToStaticMarkup(<LanguageProvider><SimulationResultsView result={run()} locale="th" /></LanguageProvider>);
+  const html = renderToStaticMarkup(<LanguageProvider initialLanguage="th"><SimulationResultsView result={run()} locale="th" /></LanguageProvider>);
   assert.match(html, /พยากรณ์รายสัปดาห์/);
   assert.match(html, /สต็อกและคำแนะนำ/);
   assert.match(html, /ดูวัตถุดิบที่ต้องตรวจ/);
@@ -176,7 +176,7 @@ test("Thai presentation keeps readable labels rather than encoding placeholders"
 test("integrated Forecast retains original layout classes and raw ranking totals", () => {
   const result = run(), before = JSON.stringify(result);
   const view = simulationForecastView(result.forecast);
-  const html = renderToStaticMarkup(<LanguageProvider><SimulationResultsView result={result} locale="en" forecastPage /></LanguageProvider>);
+  const html = renderToStaticMarkup(<LanguageProvider initialLanguage="en"><SimulationResultsView result={result} locale="en" forecastPage /></LanguageProvider>);
   assert.match(html, /class="hero"/); assert.match(html, /class="mainGrid forecastGrid"/);
   assert.match(html, /Highest projected demand/); assert.match(html, /by week start/);
   assert.match(html, /2027-12-26/); assert.match(html, /2028-02-20/);
@@ -207,7 +207,7 @@ test("one output selection defaults to Simulation and requires explicit Demo or 
 });
 
 test("Forecast Output and Messenger default to the same Simulation source without loading sample advice", () => {
-  const render = (children: React.ReactNode) => renderToStaticMarkup(<LanguageProvider><SharedSophieWorkspace>{children}</SharedSophieWorkspace></LanguageProvider>);
+  const render = (children: React.ReactNode) => renderToStaticMarkup(<LanguageProvider initialLanguage="en"><SharedSophieWorkspace>{children}</SharedSophieWorkspace></LanguageProvider>);
   const page = render(<ForecastSourceView><span>EXPLICIT WORKSPACE DEMO</span></ForecastSourceView>);
   const messenger = render(<SophieChatDemo open onClose={() => {}} />);
   assert.match(page, /id="forecast-source-simulation"[^>]*aria-selected="true"/);
@@ -220,7 +220,7 @@ test("Forecast Output and Messenger default to the same Simulation source withou
 
 test("one Forecast source panel is active; Workspace remains mounted and is not relabelled as model output", () => {
   for (const source of ["workspace", "simulation"] as const) {
-    const html = renderToStaticMarkup(<LanguageProvider><SharedSophieWorkspace><ForecastSourceView initialSource={source}><span>ORIGINAL WORKSPACE</span></ForecastSourceView></SharedSophieWorkspace></LanguageProvider>);
+    const html = renderToStaticMarkup(<LanguageProvider initialLanguage="en"><SharedSophieWorkspace><ForecastSourceView initialSource={source}><span>ORIGINAL WORKSPACE</span></ForecastSourceView></SharedSophieWorkspace></LanguageProvider>);
     assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 2);
     assert.equal((html.match(/hidden=""/g) ?? []).length, 1);
     assert.match(html, /ORIGINAL WORKSPACE/); assert.match(html, /WORKSPACE DEMO/);
@@ -232,7 +232,7 @@ test("one Forecast source panel is active; Workspace remains mounted and is not 
 
 test("Forecast page and Messenger presentation retain the same Simulation run, rows and advice IDs", () => {
   const result = run(), before = JSON.stringify(result);
-  const render = (forecastPage: boolean) => renderToStaticMarkup(<LanguageProvider><SimulationResultsView result={result} locale="en" forecastPage={forecastPage} /></LanguageProvider>);
+  const render = (forecastPage: boolean) => renderToStaticMarkup(<LanguageProvider initialLanguage="en"><SimulationResultsView result={result} locale="en" forecastPage={forecastPage} /></LanguageProvider>);
   const page = render(true), messenger = render(false);
   for (const html of [page, messenger]) {
     assert.ok(html.includes(result.forecast.run.runId));
