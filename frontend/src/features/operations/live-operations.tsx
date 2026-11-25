@@ -17,8 +17,8 @@ type Connection =
 
 const sections = Object.keys(operationSources) as OperationSection[];
 
-export function LiveOperations({ initialSection = "inventory", historical = false }: {
-  initialSection?: LiveSection; historical?: boolean;
+export function LiveOperations({ initialSection = "inventory", historical = false, showSignOut = true }: {
+  initialSection?: LiveSection; historical?: boolean; showSignOut?: boolean;
 } = {}) {
   const { t } = useLanguage();
   const [section, setSection] = useState<OperationSection>(initialSection);
@@ -66,7 +66,7 @@ export function LiveOperations({ initialSection = "inventory", historical = fals
   const liveSection = Object.hasOwn(liveSections, section) ? section as LiveSection : initialSection;
   const sessionActions = <>
     <Link className="button" href={historical ? "/operations/" : "/operations/history/"}>{t(historical ? "Live Operations" : "Historical records")}</Link>
-    {connection.state === "ready" && connection.userId &&
+    {showSignOut && connection.state === "ready" && connection.userId &&
       <button className="button" type="button" onClick={signOut} disabled={signOutPending}>{t("Sign out")}</button>}
   </>;
   const authNotice = signOutError && <p className="empty" role="alert">{t("Supabase sign-out failed. Try again.")}</p>;

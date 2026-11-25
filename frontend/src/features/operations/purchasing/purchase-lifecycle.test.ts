@@ -1,7 +1,7 @@
 import { adaptAdviceForMessenger } from "../../sophie-ai-experiment/adviceMessengerAdapter";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { purchaseCandidate, purchaseBalance, appendConfirmedEvent, linkConfirmedOrder, purchaseWriteResponse, blockedPurchaseLifecycleResponse, type ConfirmedPurchase, type ConfirmedQuantityEvent } from "./purchase-lifecycle";
+import { refreshCancelledPurchaseAdvice, purchaseCandidate, purchaseBalance, appendConfirmedEvent, linkConfirmedOrder, purchaseWriteResponse, blockedPurchaseLifecycleResponse, type ConfirmedPurchase, type ConfirmedQuantityEvent } from "./purchase-lifecycle";
 import { analyzeForecastV4 } from "../../sophie-ai-experiment/suggestAdviceEngine";
 import { createSuggestAdviceFixture } from "../../sophie-ai-experiment/suggestAdviceFixtures";
 import { mergeSupplierDirectory, saveSupplier, supplierError, type Supplier } from "../../../lib/suppliers";
@@ -96,4 +96,19 @@ test("server handler denies anonymous, blocks authenticated writes and hides aut
 test("purchase candidates reuse Sophie Messenger advice identities", () => {
   const r=result(), card=adaptAdviceForMessenger(r,"en").cards.find(c=>c.kind==="reorder"&&c.ingredientSkuId==="BEEF")!;
   assert.equal(purchaseCandidate(r,"BEEF","demo").adviceId,card.adviceId);
+});
+
+test("cancellation recomputes existing engine advice only from refreshed stock and remaining POs", async () => {
+  const cancelled=appendConfirmedEvent(order(),event("cancellation",20),context);
+  const input=createSuggestAdviceFixture();
+  input.analysisId="refresh-analysis"; input.inventory.snapshotId="refreshed-snapshot";
+  input.inventory.items=input.inventory.items.map(i=>({...i,closingStock:i.ingredientSkuId==="BEEF"?18:i.closingStock}));
+  input.pendingPurchaseOrders={BEEF:{status:"known",quantityBase:2,availableBy:"2026-11-23"},POTATO:{status:"known",quantityBase:0,availableBy:null}};
+  const refreshed=await refreshCancelledPurchaseAdvice(cancelled,async()=>input);
+  assert.equal(refreshed.inventorySnapshotId,"refreshed-snapshot");
+  assert.equal(refreshed.ingredients.find(i=>i.ingredientSkuId==="BEEF")!.availableStock,18);
+  assert.notEqual(refreshed.analysisId,result().analysisId);
+  await assert.rejects(()=>refreshCancelledPurchaseAdvice(cancelled,async()=>createSuggestAdviceFixture()),/Fresh/);
+  input.pendingPurchaseOrders={BEEF:{status:"unknown",quantityBase:null}};
+  await assert.rejects(()=>refreshCancelledPurchaseAdvice(cancelled,async()=>input),/not ready/);
 });

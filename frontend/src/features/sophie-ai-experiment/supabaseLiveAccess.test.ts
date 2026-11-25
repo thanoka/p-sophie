@@ -24,6 +24,7 @@ function manifests() {
 }
 function repositoryFixture(): ReturnType<typeof createSupabaseForecastRepository> {
   return {
+    streamRawTable: async function* () {},
     getMenus: async () => [{ menuSkuId: "SKU-M-A", name: "Fixture" }],
     getBOM: async () => [{ menuSkuId: "SKU-M-A", ingredientSkuId: "I1", quantity: 0.2, unit: "kg", unitCost: null, extendedCost: null }],
     getSkuMaster: async () => [{ ingredientSkuId: "I1", name: "Fixture ingredient", baseUnit: "kg", leadDays: 1, safetyDays: 1, minimumPurchaseUnits: 1 }],

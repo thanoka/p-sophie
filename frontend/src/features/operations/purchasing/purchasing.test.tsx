@@ -1,9 +1,13 @@
+import { PurchaseLifecycleAvailability } from "./purchase-lifecycle-availability";
+import { purchaseCandidate } from "./purchase-lifecycle";
+import { analyzeForecastV4 } from "../../sophie-ai-experiment/suggestAdviceEngine";
+import { createSuggestAdviceFixture } from "../../sophie-ai-experiment/suggestAdviceFixtures";
 import { SupplierDirectory } from "./suppliers";
 import { SupplierDetails, SupplierIngredientTable } from "./live-suppliers";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Purchasing } from "./purchasing";
+import { WorkspacePurchasingDemo as Purchasing } from "./purchasing";
 import { LanguageProvider, languageFromPreference } from "../../../lib/language";
 import { SharedSophieWorkspace } from "../../sophie-ai-experiment/SharedAnalysisProvider";
 import { Workspace } from "../../../components/workspace";
@@ -75,7 +79,7 @@ test("ingredient detail table retains known MOQ/lead time and never turns null i
   assert.match(html,/Fixture Flour/);assert.match(html,/Minimum order/);assert.match(html,/Lead time \(days\)/);
   assert.match(html,/>12<\/td>/);assert.match(html,/>3<\/td>/);
   const nullRow=html.slice(html.indexOf("Fixture Salt"));
-  assert.equal((nullRow.match(/>—<\/td>/g)??[]).length,2);
+  assert.equal((nullRow.match(/>—<\/td>/g)??[]).length,3);
   const zero=renderSupplier(<SupplierIngredientTable supplies={liveSuppliers[1].supplies} />);
   assert.equal((zero.match(/>0<\/td>/g)??[]).length,2);
 });
@@ -89,4 +93,11 @@ test("Thai details action and live-load errors remain explicit without a second 
   const html=renderSupplier(<SupplierDirectory liveNotice="Could not load suppliers from Supabase. Refresh to try again." />);
   assert.match(html,/Could not load suppliers/);assert.match(html,/DEMO/);
   assert.equal((html.match(/<table>/g)??[]).length,1);
+});
+
+test("confirmed PO presentation shows ordered reference and cancellation refresh without enabling writes", () => {
+  const candidate=purchaseCandidate(analyzeForecastV4(createSuggestAdviceFixture()),"BEEF","demo");
+  const confirmed={schemaVersion:1 as const,poId:"test-confirmed-PO",candidate,ordered:candidate.quantityBase,events:[]};
+  const html=renderSupplier(<PurchaseLifecycleAvailability confirmed={confirmed} />);
+  assert.match(html,/Ordered/); assert.match(html,/test-confirmed-PO/);assert.match(html,/disabled/);
 });

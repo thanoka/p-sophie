@@ -6,7 +6,7 @@ export type PurchaseRows = Record<string, PurchaseRow>;
 export type PurchaseMaster = { id: string; supplier: string; cost: number; supplierActive?: boolean }[];
 export type PurchaseLine = { ingredientId: string; name: string; unit: string; quantity: number; recommended: number; minimum: number; supplier: string; unitCost: number; lineTotal: number; warnings: string[] };
 export type PurchaseDraft = { sourceVersion: string; selectionKey: string; store: string; stockAsOf: string; from: string; to: string; horizon: number; lines: PurchaseLine[]; total: number; note: string };
-export type DemoPurchaseOrder = PurchaseDraft & { id: string; issuedAt: string };
+export type DemoPurchaseOrder = PurchaseDraft & { id: string; issuedAt: string; mode?: "demo"; issuanceKey?: string; cancelledAt?: string; adviceIds?: Record<string,string> };
 
 export class PurchaseLineError extends Error {
   constructor(readonly ingredient: string, readonly issue: string) {

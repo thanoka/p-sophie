@@ -72,12 +72,16 @@ export function purchasePdfDefinition(order: DemoPurchaseOrder, t: Translate, la
 }
 
 export async function downloadPurchasePdf(order: DemoPurchaseOrder, t: Translate, language: "en" | "th") {
+  return downloadPurchaseRecordPdf(purchasePdfDefinition(order,t,language),order.id);
+}
+/** Shared local-font PDF renderer for Demo documents and actual read-only PO copies. */
+export async function downloadPurchaseRecordPdf(definition:TDocumentDefinitions,reference:string) {
   const pdfMake = (await import("pdfmake/build/pdfmake")).default;
   // Same-origin assets: exports work without calling a third-party font service.
   const font = (weight: string) => new URL(`/fonts/NotoSansThai-${weight}.ttf`, window.location.origin).href;
   const allowedFonts = new Set([font("Regular"), font("Bold")]);
   pdfMake.setUrlAccessPolicy(url => allowedFonts.has(url));
   pdfMake.addFonts({ NotoSansThai: { normal: font("Regular"), bold: font("Bold"), italics: font("Regular"), bolditalics: font("Bold") } });
-  const filename = `${order.id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100) || "purchase-document"}.pdf`;
-  await pdfMake.createPdf(purchasePdfDefinition(order, t, language)).download(filename);
+  const filename = `${reference.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100) || "purchase-document"}.pdf`;
+  await pdfMake.createPdf(definition).download(filename);
 }

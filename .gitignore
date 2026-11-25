@@ -10,3 +10,5 @@ out/
 !/frontend/.env
 
 .next-purchase-planner/
+
+/frontend/tmp/

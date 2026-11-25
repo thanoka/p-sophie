@@ -143,6 +143,7 @@ export function createSupabaseForecastRepository(schema: VerifiedSchema, scope: 
     }
   }
   return {
+    streamRawTable: (table: TableName) => pages(table),
     getMenus: async () => (await collect("Menu")).map(menuRecord),
     getBOM: async () => (await collect("BOM")).map(bomRecord),
     getSkuMaster: async () => (await collect("SKU_Master")).map(skuMasterRecord),

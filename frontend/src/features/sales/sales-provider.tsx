@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useDemo } from "@/components/demo-provider";
 import { PageHeading, Panel } from "@/components/ui";
-import { demo, isDate, type Adjustment, type Campaign, type Ingredient, type MenuItem } from "@/lib/demo";
+import { isDate, type Adjustment, type Campaign, type Ingredient, type MenuItem } from "@/lib/demo";
 import { useLanguage } from "@/lib/language";
 import { bangkokTimestamp, type SaleLine } from "@/lib/pos";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -73,7 +73,7 @@ function optionalNumber(value: string | number | null | undefined) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function toSalesState(catalog: Catalog) {
+export function toSalesState(catalog: Catalog) {
   return {
     today: catalog.today,
     ingredients: catalog.ingredients.map((ingredient): Ingredient => ({
@@ -106,7 +106,11 @@ function toSalesState(catalog: Catalog) {
     })),
     festivals: catalog.festivals.filter(item => isDate(item.start) && isDate(item.end)),
     adjustments: catalog.adjustments,
-    assumptions: { ...demo.assumptions, overhead: catalog.overheadMultiplier },
+    // Only overhead is supplied by the live catalog. Unavailable policy thresholds are
+    // non-finite sentinels for the shared legacy pricing helpers, never displayed as numbers.
+    pricingTargetsAvailable: false,
+    assumptions: { overhead: catalog.overheadMultiplier, foodCostLimit: Number.NaN, minimumPromoMargin: Number.NaN,
+      capacities: {Chilled:Number.NaN,Dry:Number.NaN,Frozen:Number.NaN} },
   };
 }
 

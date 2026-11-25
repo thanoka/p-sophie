@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { storageZone } from "./storage-zone";
+import { normalizeUnit } from "../../sophie-ai-experiment/supabaseDataAdapter";
 import { isDate, type Zone } from "@/lib/demo";
 
 type StockRow = {
@@ -35,11 +37,6 @@ export type StockItem = {
 };
 
 export type StockSnapshot = { date: string; items: StockItem[] };
-
-const storageZones: ReadonlyMap<string, Zone> = new Map([
-  ["normal temperature", "Dry"], ["dry", "Dry"],
-  ["chilled", "Chilled"], ["freeze", "Frozen"], ["frozen", "Frozen"],
-]);
 
 function stockQuantity(value: number | string) {
   const quantity = typeof value === "string" && value.trim() ? Number(value) : value;
@@ -83,8 +80,8 @@ export async function loadStockSnapshot(client: SupabaseClient, date: string, la
     const sku = catalogBySku.get(row.SKU_ID);
     if (!sku) throw new Error("A stock row is missing its SKU catalog entry.");
     return {
-      id: row.SKU_ID, name: row.SKU_Name, unit: row.Base_Unit, supplier: sku.Supplier_Name,
-      storageType: sku.Storage_Type, zone: storageZones.get(sku.Storage_Type?.trim().toLowerCase()) ?? null,
+      id: row.SKU_ID, name: row.SKU_Name, unit: normalizeUnit(row.Base_Unit), supplier: sku.Supplier_Name,
+      storageType: sku.Storage_Type, zone: storageZone(sku.Storage_Type),
       opening: stockQuantity(row.Opening_Stock), received: stockQuantity(row.Stock_In), used: stockQuantity(row.Usage),
       wasted: stockQuantity(row.Waste_Usage), closing: stockQuantity(row.Closing_Stock),
       fifoBatchId: row.FIFO_Batch_ID || null, fifoReceipt: stockDate(row.FIFO_Receipt_Date), fifoExpiry: stockDate(row.FIFO_Expiry_Date),

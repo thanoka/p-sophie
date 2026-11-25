@@ -9,6 +9,7 @@ import { addDays, downloadCsv, downloadFeatures, isDate, localDate, money, numbe
 import { useLanguage } from "@/lib/language";
 import { getSupabaseClient } from "@/lib/supabase";
 import styles from "@/features/insights.module.css";
+import { LiveOperations } from "../live-operations";
 import { OperationsDatabaseLink } from "../database-link";
 import { loadWasteReport, type WasteEntry } from "./data";
 import { WasteDialog } from "./waste-dialog";
@@ -18,6 +19,11 @@ type DateRange = { from: string; through: string };
 type ReportResult = { range: DateRange; records: WasteEntry[]; failed?: boolean };
 
 export function WasteReport() {
+ const [source,setSource]=useState<"current"|"history">("current");
+ const {language}=useLanguage();
+ return <><div className="filter-bar"><label className="field"><span>Supabase</span><Select aria-label="Waste source" value={source} onChange={event=>setSource(event.target.value as typeof source)}><option value="current">{language==='th'?'ของเสียจากสต็อกปัจจุบัน':'Current stock waste'}</option><option value="history">{language==='th'?'ประวัติของเสีย':'Historical waste'}</option></Select></label></div>{source==='current'?<LiveOperations initialSection="waste"/>:<HistoricalWasteReport/>}</>;
+}
+function HistoricalWasteReport() {
   return <SupabaseAccountGate title="Waste report" description={description} prompt="Sign in to view waste"
     message="Use your Supabase account to view the waste report." signInHref="/login/?next=%2Fwaste%2F">
     <WasteReportContent />

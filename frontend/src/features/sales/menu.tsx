@@ -110,9 +110,9 @@ export function MenuMargins() {
     {section === "ingredients" && <IngredientCatalog />}
     {section === "dishes" && <>
     <div className="metrics three section-gap">
-      <Metric label={t("Average menu margin")} icon={Percent} value={percent(total(priced.map(item => item.margin)) / (priced.length || 1))}><span>{t("Across")} {priced.length} {t("menu items")}</span></Metric>
-      <Metric label={t("Food cost ceiling")} icon={Utensils} value={percent(state.assumptions.foodCostLimit)}><span>{t("Ingredient cost as a share of price")}</span></Metric>
-      <Metric label={t("Items over ceiling")} icon={ClipboardList} value={number(flagged)}><span>{flagged ? t("Review recipes or pricing") : t("All items within the limit")}</span></Metric>
+      <Metric label={t("Average menu margin")} icon={Percent} value={priced.length ? percent(total(priced.map(item => item.margin)) / priced.length) : t("Unknown")}><span>{t("Across")} {priced.length} {t("menu items")}</span></Metric>
+      <Metric label={t("Food cost ceiling")} icon={Utensils} value={state.pricingTargetsAvailable ? percent(state.assumptions.foodCostLimit) : t("Unknown")}><span>{t("Ingredient cost as a share of price")}</span></Metric>
+      <Metric label={t("Items over ceiling")} icon={ClipboardList} value={state.pricingTargetsAvailable ? number(flagged) : t("Unknown")}><span>{!state.pricingTargetsAvailable ? t("Live pricing targets are unavailable.") : flagged ? t("Review recipes or pricing") : t("All items within the limit")}</span></Metric>
     </div>
     <Panel title={t("Menu pricing")} description={t("Open a dish to see its ingredients and review pricing.")} className="section-gap"
       actions={<><button type="button" className="button" onClick={() => setDialog({ type: "history" })}><History size={16} />{t("History")}</button>
@@ -120,7 +120,7 @@ export function MenuMargins() {
       <div className="filter-bar panel-filters">
         <div className="search-field"><Search size={16} aria-hidden="true" /><input type="search" aria-label={t("Search menu")} placeholder={t("Search menu")} value={query} onChange={event => setQuery(event.target.value)} /></div>
         <Select aria-label={t("Menu category")} value={category} onChange={event => setCategory(event.target.value)}><option value="all">{t("All categories")}</option>{categories.map(value => <option key={value} value={value}>{t(value)}</option>)}</Select>
-        <Select aria-label={t("Food cost status")} value={filter} onChange={event => setFilter(event.target.value)}><option value="all">{t("All food cost statuses")}</option><option value="flagged">{t("Over ceiling")}</option></Select>
+        <Select aria-label={t("Food cost status")} value={filter} onChange={event => setFilter(event.target.value)}><option value="all">{t("All food cost statuses")}</option><option disabled={!state.pricingTargetsAvailable} value="flagged">{t("Over ceiling")}</option></Select>
         <div className={`segmented ${styles.viewToggle}`} role="group" aria-label={t("Menu view")}>
           <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")}><LayoutGrid size={15} aria-hidden="true" />{t("Cards")}</button>
           <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}><Table2 size={15} aria-hidden="true" />{t("Table")}</button>
@@ -134,7 +134,7 @@ export function MenuMargins() {
         <tbody>{filtered.map(item => <tr key={item.id}>
           <td><a className="table-link" href={`#menu-${item.id}`}><span className="table-icon"><Utensils size={15} /></span>{item.name}</a></td>
           <td>{t(item.category)}</td><td><AvailabilityBadge status={menuSellingStatus(item, today)} /></td><td className="numeric">{money(item.cost)}</td><td className="numeric">{money(item.price)}</td><td className="numeric">{percent(item.margin)}</td>
-          <td className="numeric"><Badge tone={item.foodCost > state.assumptions.foodCostLimit ? "red" : "green"}>{percent(item.foodCost)}</Badge></td>
+          <td className="numeric"><Badge tone={!state.pricingTargetsAvailable ? "neutral" : item.foodCost > state.assumptions.foodCostLimit ? "red" : "green"}>{percent(item.foodCost)}</Badge></td>
           <td className="row-action"><a className="button compact" href={`#menu-${item.id}`} aria-label={t("Open recipe and pricing for {1}", item.name)}>{t("Recipe & pricing")}</a></td>
         </tr>)}</tbody>
       </table></TableScroll>}
@@ -181,7 +181,7 @@ function MealCard({ item, foodCostLimit, status }: {
       </dl>
       <div className={styles.cardFooter}>
         <AvailabilityBadge status={status} />
-        <Badge tone={overLimit ? "red" : "green"}>{overLimit ? t("Over cost limit") : t("Within cost limit")}</Badge>
+        <Badge tone={!Number.isFinite(foodCostLimit) ? "neutral" : overLimit ? "red" : "green"}>{!Number.isFinite(foodCostLimit) ? t("Unknown") : overLimit ? t("Over cost limit") : t("Within cost limit")}</Badge>
         <span>{t("View recipe")} <ArrowUpRight size={14} aria-hidden="true" /></span>
       </div>
     </div>
@@ -286,7 +286,7 @@ function PriceDialog({ item, onClose }: { item?: MenuItem; onClose: () => void }
           {!item && <td>{menu.name}</td>}
           <td><span className="stacked-data"><small>{money(before.price)}</small><strong>{money(after.price)}</strong></span></td>
           <td><span className="stacked-data"><small>{percent(before.margin)}</small><strong>{percent(after.margin)}</strong></span></td>
-          <td><Badge tone={after.foodCost > state.assumptions.foodCostLimit ? "red" : "green"}>{percent(after.foodCost)}</Badge></td>
+          <td><Badge tone={!state.pricingTargetsAvailable ? "neutral" : after.foodCost > state.assumptions.foodCostLimit ? "red" : "green"}>{percent(after.foodCost)}</Badge></td>
           <td><Badge tone={discounted.eligible ? "green" : "info"}>{percent(discounted.margin)}</Badge></td>
         </tr>)}</tbody>
       </table></TableScroll>

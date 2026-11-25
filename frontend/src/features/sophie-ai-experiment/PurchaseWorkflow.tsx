@@ -33,7 +33,7 @@ function EditRecommendation({ id }: { id: string }) {
     close();
   }
   return <>
-    <button type="button" className={`button compact ${styles.editIcon}`} aria-label={t("Edit recommendation {1}", item.name)} aria-haspopup="dialog" title={t("Edit quantity or cancel recommendation")} disabled={!item.validPolicy || !shared.analysis.completeDemand || !!row.rejectionReason} onClick={event => {
+    <button type="button" className={`button compact ${styles.editIcon}`} aria-label={t("Edit recommendation {1}", item.name)} aria-haspopup="dialog" title={t("Edit quantity or cancel recommendation")} disabled={!item.validPolicy || !shared.analysis.completeDemand || !!row.rejectionReason || !shared.purchaseStorageReady || shared.purchaseStorageError || shared.purchaseCoverage[id].remaining<=0 || shared.purchaseCoverage[id].requiresReview} onClick={event => {
       const rect = event.currentTarget.getBoundingClientRect();
       setPosition({ left: Math.max(8, Math.min(rect.right - 330, window.innerWidth - 338)), top: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 400)) });
       setQuantity(row.quantity); setCancel(false); setReason(""); setError(""); setVersion(shared.version);
@@ -43,7 +43,7 @@ function EditRecommendation({ id }: { id: string }) {
     <div ref={popup} popover="auto" role="dialog" aria-labelledby={titleId} className={styles.editPopover} style={position}>
       <div className={styles.popoverHeading}><strong id={titleId}>{item.name}</strong><button type="button" className="icon-button" aria-label={t("Close recommendation editor")} onClick={close}><X size={17} /></button></div>
       <form onSubmit={submit} className={styles.popoverForm}>
-        <small>{t("Suggested: {1} {2}", q(item.orderQuantity), t(item.unit))}</small>
+        <small>{t("Suggested: {1} {2}", q(shared.purchaseCoverage[id].remaining), t(item.unit))}</small>
         <label>{t("Order quantity ({1})", t(item.unit))}<input type="number" aria-label={t("Edit order quantity {1}", item.name)} value={quantity} min={item.unit === "each" ? 1 : 0.001} max={1000000} step={item.unit === "each" ? 1 : 0.001} disabled={cancel} onChange={event => { setQuantity(event.target.value); setError(""); }} /></label>
         <label className={styles.cancelOption}><input type="checkbox" checked={cancel} onChange={event => { setCancel(event.target.checked); setError(""); }} />{t("Cancel this recommendation")}</label>
         {cancel && <label>{t("Cancellation reason")}<textarea aria-label={t("Cancellation reason")} required maxLength={500} rows={3} value={reason} onChange={event => setReason(event.target.value)} placeholder={t("Explain why this item is not needed")} /></label>}
@@ -63,7 +63,7 @@ export function PurchaseEditor() {
   const [error, setError] = useState<Error | null>(null);
   const allRows = a.stock.filter(item => item.demand > 0);
   const candidates = showAll ? allRows : a.shortages;
-  const rows = onlySelected ? allRows.filter(item => purchaseRows[item.id]?.selected) : candidates;
+  const rows = (onlySelected ? allRows.filter(item => purchaseRows[item.id]?.selected) : candidates).filter(item=>showAll || (shared.purchaseCoverage[item.id]?.remaining??0)>0 || shared.purchaseCoverage[item.id]?.requiresReview);
   const selectedIds = Object.keys(purchaseRows).filter(id => purchaseRows[id].selected);
   const invalidSelected = a.stock.some(item => purchaseRows[item.id]?.selected && (quantityError(purchaseRows[item.id].quantity, item.unit) || !item.validPolicy));
   const rejectedCount = Object.values(purchaseRows).filter(row => row.rejectionReason).length;
@@ -74,7 +74,9 @@ export function PurchaseEditor() {
       <label><input type="checkbox" checked={onlySelected} onChange={event => setOnlySelected(event.target.checked)} />{t("Show selected items only")}</label>
       <button type="button" className="button compact" aria-pressed={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? t("Show shortages only") : t("Show all forecast ingredients")}</button>
     </div>
+    {shared.purchaseStorageError && <p className={styles.error} role="alert">{t("Demo document storage is unavailable. Existing browser data was not overwritten.")}</p>}
     <p className={styles.selection} role="status">{t("Selected: {1} items · Rejected: {2} items · Uncheck to skip, or reject to record a reason", selectedIds.length, rejectedCount)}</p>
+    {Object.values(shared.purchaseCoverage).some(c=>c.documented>0) && <p className="notice">{t("Fully documented Demo recommendations are hidden by default. Show all ingredients to review document references. No real orders were created.")}</p>}
     {rows.length ? <TableScroll label={t("Shared ingredient purchase suggestions")}><table>
       <thead><tr><th><span className="sr-only">{t("Select items")}</span></th><th>{t("Ingredient")}</th><th className="numeric">{t("Available")}</th><th className="numeric">{t("Needed · {1} days", a.horizonDays)}</th><th className="numeric">{t("Shortage")}</th><th className="numeric">{t("Suggested")}</th><th>{t("Order quantity")}</th><th>{t("Actions")}</th></tr></thead>
       <tbody>{rows.map(item => {
@@ -83,14 +85,14 @@ export function PurchaseEditor() {
         const qtyError = row.selected ? quantityError(row.quantity, item.unit) : "";
         const minimum = item.minimumPacks * item.packSize;
         return <tr key={item.id} className={row.selected ? styles.selectedRow : undefined}>
-          <td><input type="checkbox" aria-label={t("Select purchase {1}", item.name)} checked={row.selected} disabled={!!row.rejectionReason || !item.validPolicy || !a.completeDemand} onChange={event => editPurchase(item.id, { selected: event.target.checked })} /></td>
-          <td><strong>{item.name}</strong>{row.rejectionReason && <div className={styles.rejected}><Badge tone="red">{t("Rejected")}</Badge><p>{t("Reason: {1}", row.rejectionReason)}</p><button type="button" className="button compact" onClick={() => editPurchase(item.id, { rejectionReason: "", selected: false })}>{t("Undo rejection")}</button></div>}</td>
+          <td><input type="checkbox" aria-label={t("Select purchase {1}", item.name)} checked={row.selected} disabled={!!row.rejectionReason || !item.validPolicy || !a.completeDemand || !shared.purchaseStorageReady || shared.purchaseCoverage[item.id].remaining<=0 || shared.purchaseCoverage[item.id].requiresReview} onChange={event => editPurchase(item.id, { selected: event.target.checked })} /></td>
+          <td><strong>{item.name}</strong>{shared.purchaseCoverage[item.id].references.length>0 && <small>{t("Demo document coverage")}: {q(shared.purchaseCoverage[item.id].documented)} {unit} ? {shared.purchaseCoverage[item.id].references.join(", ")} ? {t("Remaining")}: {q(shared.purchaseCoverage[item.id].remaining)} {unit}</small>}{shared.purchaseCoverage[item.id].requiresReview && <p className={styles.warning}>{t("Earlier Demo documents need review against current demand and stock.")}</p>}{row.rejectionReason && <div className={styles.rejected}><Badge tone="red">{t("Rejected")}</Badge><p>{t("Reason: {1}", row.rejectionReason)}</p><button type="button" className="button compact" onClick={() => editPurchase(item.id, { rejectionReason: "", selected: false })}>{t("Undo rejection")}</button></div>}</td>
           <td className="numeric">{q(item.available)} {unit}</td><td className="numeric">{q(item.demand)} {unit}</td>
           <td className="numeric"><Badge tone={item.shortage > 0 ? "red" : "green"}>{q(item.shortage)} {unit}</Badge></td>
-          <td className="numeric">{a.completeDemand && item.validPolicy ? `${q(item.orderQuantity)} ${unit}` : t("Awaiting data checks")}</td>
+          <td className="numeric">{a.completeDemand && item.validPolicy ? `${q(shared.purchaseCoverage[item.id].remaining)} ${unit}` : t("Awaiting data checks")}</td>
           <td><span className={styles.quantity}>{q(Number(row.quantity))} {unit}</span>
             {qtyError && <p className={styles.error}>{t(qtyError)}</p>}
-            {!qtyError && row.selected && Number(row.quantity) < item.orderQuantity && <p className={styles.warning}>{t("Below recommendation: {1} {2}", q(item.orderQuantity), unit)}</p>}
+            {!qtyError && row.selected && Number(row.quantity) < shared.purchaseCoverage[item.id].remaining && <p className={styles.warning}>{t("Below recommendation: {1} {2}", q(shared.purchaseCoverage[item.id].remaining), unit)}</p>}
             {!qtyError && row.selected && Number(row.quantity) < minimum && <p className={styles.warning}>{t("Below minimum: {1} {2}", q(minimum), unit)}</p>}
           </td>
           <td><div className={styles.rowActions}><EditRecommendation id={item.id} /><button type="button" className="button compact" onClick={() => shared.openChat("purchase")}>{t("Details")}</button></div></td>
@@ -98,33 +100,34 @@ export function PurchaseEditor() {
       })}</tbody>
     </table></TableScroll> : <Empty message={onlySelected ? t("No selected items in this view. Turn off the filter to select more.") : t("No shortages for the forecasted items in this period.")} />}
     <div className={styles.footer}>
-      <button type="button" className="button primary" disabled={!selectedIds.length || invalidSelected || !a.completeDemand} onClick={() => { try { previewPurchase(); shared.setEditorOpen(false); setError(null); } catch (cause) { setError(cause as Error); } }}>{t("Review and issue demo purchase document ({1})", selectedIds.length)}</button>
+      <button type="button" className="button primary" disabled={!selectedIds.length || invalidSelected || !a.completeDemand || !shared.purchaseStorageReady || shared.purchaseStorageError} onClick={() => { try { previewPurchase(); shared.setEditorOpen(false); setError(null); } catch (cause) { setError(cause as Error); } }}>{t("Review and issue demo purchase document ({1})", selectedIds.length)}</button>
       <button type="button" className="button" disabled={!selectedIds.length} onClick={() => requestRejection(selectedIds)}>{t("Reject selected items with reason")}</button>
       {error && <p className={styles.error} role="alert">{error instanceof PurchaseLineError ? t("{1}: {2}", error.ingredient, t(error.issue)) : t(error.message)}</p>}
       <small>{t("Edit quantities before review. No supplier orders or real POs are created.")}</small>
-      {shared.documents.length > 0 && <details><summary>{t("Demo documents issued this session ({1})", shared.documents.length)}</summary><ul>{shared.documents.map(document => <li key={document.id}><button type="button" className="table-link text-button" onClick={() => shared.setViewDocumentKey(purchaseDocumentKey(document))}>{document.id}</button>{t("· {1} items · Forecast {2} days", document.lines.length, document.horizon)}</li>)}</ul></details>}
+      {shared.documents.length > 0 && <details><summary>{t("Saved Demo documents ({1})", shared.documents.length)}</summary><ul>{shared.documents.map(document => <li key={document.id}><button type="button" className="table-link text-button" onClick={() => shared.setViewDocumentKey(document.id)}>{document.id}</button>{t("· {1} items · Forecast {2} days", document.lines.length, document.horizon)}</li>)}</ul></details>}
     </div>
   </div>;
 }
 
 export function PurchaseChatActions() {
   const { t } = useLanguage();
-  const { purchaseRows, decisions, decisionReasons, documents, setEditorOpen, requestRejection, analysis } = useSharedAnalysis();
+  const { purchaseRows, purchaseCoverage, decisions, decisionReasons, documents, setEditorOpen, requestRejection, analysis } = useSharedAnalysis();
   const selected = Object.entries(purchaseRows).filter(([, row]) => row.selected);
   const rejected = Object.entries(purchaseRows).filter(([, row]) => row.rejectionReason);
   return <div className={styles.chatActions}>
     <p>{t("Selected: {1} items · Rejected: {2} items", selected.length, rejected.length)}</p>
+    {Object.values(purchaseCoverage).some(c=>c.documented>0) && <p>{t("Demo document coverage")}: {Object.entries(purchaseCoverage).filter(([,c])=>c.documented>0).map(([id,c])=>`${analysis.stock.find(i=>i.id===id)?.name??id}: ${q(c.documented)} (${c.references.join(", ")})`).join("; ")}</p>}
     {selected.length > 0 && <details><summary>{t("Edited order quantities ({1} items)", selected.length)}</summary><ul>{selected.map(([id, row]) => {
       const item = analysis.stock.find(stock => stock.id === id)!;
       const unit = t(item.unit);
       const quantity = quantityError(row.quantity, item.unit) ? t("Correct the quantity") : `${q(Number(row.quantity))} ${unit}`;
-      return <li key={id}>{t("{1}: {2} · Recommended: {3} {4}", item.name, quantity, q(item.orderQuantity), unit)}</li>;
+      return <li key={id}>{t("{1}: {2} · Recommended: {3} {4}", item.name, quantity, q(purchaseCoverage[item.id].remaining), unit)}</li>;
     })}</ul></details>}
     {rejected.length > 0 && <details><summary>{t("Rejection reason")}</summary><ul>{rejected.map(([id, row]) => <li key={id}>{analysis.stock.find(item => item.id === id)?.name}: {row.rejectionReason}</li>)}</ul></details>}
     {decisions.purchase && <p role="status">{decisions.purchase === "accepted" ? t("Demo purchase document issued") : t("Recommendation set rejected")}{decisionReasons.purchase ? ` · ${decisionReasons.purchase}` : ""}</p>}
     <button type="button" onClick={() => setEditorOpen(true)}>{t("Select items, edit quantities, and review demo document")}</button>
     <button type="button" disabled={!selected.length} onClick={() => requestRejection(selected.map(([id]) => id), "purchase")}>{t("Reject selected items with reason")}</button>
-    <small>{t("Demo documents this session: {1} documents · No real orders placed", documents.length)}</small>
+    <small>{t("Saved Demo documents: {1} documents · No real orders placed", documents.length)}</small>
   </div>;
 }
 
@@ -194,23 +197,25 @@ function DocumentDownloads({ order }: { order: DemoPurchaseOrder }) {
 function PreviewDialog() {
   const { t } = useLanguage();
   const { preview, previewIsCurrent, setPreview, issuePreview } = useSharedAnalysis();
+  const [issuing,setIssuing]=useState(false);
   const [error, setError] = useState("");
   if (!preview) return null;
-  return <Modal title={t("Review demo purchase document")} description={t("Check edited quantities, suppliers, and warnings before confirming.")} onClose={() => setPreview(null)}>
+  return <Modal title={t("Review demo purchase document")} description={t("Check edited quantities, suppliers, and warnings before confirming.")} onClose={() => {if(!issuing)setPreview(null);}}>
     <OrderContents draft={preview} />
-    <label className={styles.note}>{t("Document note")}<textarea maxLength={500} rows={2} value={preview.note} onChange={event => setPreview({ ...preview, note: event.target.value })} /></label>
+    <label className={styles.note}>{t("Document note")}<textarea maxLength={500} rows={2} disabled={issuing} value={preview.note} onChange={event => setPreview({ ...preview, note: event.target.value })} /></label>
     {!previewIsCurrent && <p role="alert" className={styles.error}>{t("Data or selection changed. Close and prepare a new preview.")}</p>}
     {error && <p role="alert" className={styles.error}>{t(error)}</p>}
-    <div className={styles.footer}><button type="button" className="button" onClick={() => setPreview(null)}>{t("Back to editing")}</button><button type="button" className="button primary" disabled={!previewIsCurrent} onClick={() => { try { issuePreview(); } catch (cause) { setError((cause as Error).message); } }}>{t("Confirm demo document")}</button></div>
+    <div className={styles.footer}><button type="button" className="button" disabled={issuing} onClick={() => setPreview(null)}>{t("Back to editing")}</button><button type="button" className="button primary" disabled={!previewIsCurrent || issuing} onClick={async () => { if(issuing)return;setIssuing(true);try { await issuePreview(); } catch (cause) { setError((cause as Error).message); } finally {setIssuing(false);} }}>{t("Confirm demo document")}</button></div>
   </Modal>;
 }
 
 export function PurchaseDialogs() {
   const { t } = useLanguage();
-  const { rejection, editorOpen, setEditorOpen, preview, viewedDocument, setViewDocumentKey } = useSharedAnalysis();
+  const { rejection, editorOpen, setEditorOpen, preview, viewedDocument, setViewDocumentKey, cancelDocument } = useSharedAnalysis();
   if (rejection) return <RejectDialog key={`${rejection.version}-${rejection.ids.join(",")}-${rejection.scope}`} />;
   if (viewedDocument) return <Modal title={viewedDocument.id} description={t("Demo document issued · This snapshot keeps the values used at issue time.")} onClose={() => setViewDocumentKey(null)}>
     <OrderContents draft={viewedDocument} />
+    {viewedDocument.cancelledAt ? <p role="status">{t("Demo document cancelled; current advice is recalculated before another issue.")}</p> : <button type="button" className="button" onClick={async()=>{if(window.confirm(t("Cancel this Demo document and review current recommendations?"))){try{await cancelDocument(viewedDocument.id);}catch{window.alert(t("Demo document storage is unavailable. Existing browser data was not overwritten."));}}}}>{t("Cancel Demo document")}</button>}
     {viewedDocument.note && <p>{t("Note: {1}", viewedDocument.note)}</p>}
     <DocumentDownloads key={viewedDocument.id} order={viewedDocument} />
   </Modal>;

@@ -3,14 +3,21 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
-import { ChartNoAxesCombined, ClipboardList, ShoppingCart, Truck } from "lucide-react";
+import { ChartNoAxesCombined, ClipboardList, FileText, RefreshCw, ShoppingCart, Truck } from "lucide-react";
 import { Empty, Field, Metric, Modal, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
 import { useLanguage } from "@/lib/language";
 import { WasteReportView, type WasteReportRecord } from "@/features/waste-report";
 import purchasingStyles from "./purchasing/purchasing.module.css";
+import { PurchaseRecordsDialog } from "./purchasing/purchase-records-dialog";
+import { ReplenishmentPlanner } from "./purchasing/replenishment-planner";
+import { inventoryReadError } from "./inventory/storage-zone";
+import { writeVerifiedOperation } from "./verified-operation";
+import { SupplierManagement } from "./supplier-management";
+import { useOperationsCapabilities } from "./use-operations-capabilities";
+import { supplierNameKey } from "./supplier-directory-model";
 import { LiveStockDashboard } from "./live-stock-dashboard";
 import {
-  readProduction, writeOperation, type IngredientOption, type LiveSection, type LotRow,
+  readProduction, type IngredientOption, type LiveSection, type LotRow,
   type OperationAction, type OrderRow, type SupplierRow,
 } from "./production";
 
@@ -19,7 +26,7 @@ type Dialog =
   | { action: "opening_lot" | "create_order" | "assign_supplier" }
   | { action: "record_waste"; lot?: LotRow }
   | { action: "receive_order" | "cancel_order"; order: OrderRow }
-  | { action: "save_supplier"; supplier?: SupplierRow };
+  | { action: "save_supplier"; supplier?: SupplierRow; toggle?: boolean };
 
 export const liveSections = {
   inventory: "Storage room", waste: "Waste report", purchasing: "Purchase orders", suppliers: "Suppliers",
@@ -42,10 +49,11 @@ export function ProductionOperations({ client, section, sessionActions }: {
 }) {
   const { t, formatDate, locale } = useLanguage();
   const [data, setData] = useState<Data | null | undefined>();
-  const [error, setError] = useState<"setup" | "load" | null>(null);
+  const [error, setError] = useState<"setup" | "load" | "permission" | null>(null);
   const [loading, setLoading] = useState(true);
   const [generation, setGeneration] = useState(0);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [records,setRecords]=useState<"documents"|"receipts"|null>(null);
   const [notice, setNotice] = useState(false);
   const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
@@ -59,7 +67,7 @@ export function ProductionOperations({ client, section, sessionActions }: {
       (cause: { code?: string }) => {
         if (!request.signal.aborted) {
           setLoading(false);
-          setError(cause.code === "PGRST202" || cause.code === "PGRST205" ? "setup" : "load");
+          setError(inventoryReadError(cause));
         }
       },
     );
@@ -68,6 +76,7 @@ export function ProductionOperations({ client, section, sessionActions }: {
 
   function refresh() {
     setLoading(true);
+    setData(undefined);
     setError(null);
     setGeneration(previous => previous + 1);
   }
@@ -77,7 +86,8 @@ export function ProductionOperations({ client, section, sessionActions }: {
   const unit = (id: string) => ingredientById.get(id)?.unit ?? "";
 
   const supplierById = new Map(data?.suppliers.map(item => [item.id, item]));
-  const operator = data?.role === "operator";
+  const capabilities = useOperationsCapabilities(generation);
+  const operator = data?.role === "operator" && capabilities.canWrite && !loading && !error;
   const suppliers = data?.suppliers.filter(supplier => supplier.active) ?? [];
 
   function action(label: string, task: Dialog, disabled = false) {
@@ -94,10 +104,16 @@ export function ProductionOperations({ client, section, sessionActions }: {
     }
   }
 
-  const controls = <>{sessionActions}<button className="button compact" type="button" onClick={refresh} disabled={loading}>{t("Refresh records")}</button></>;
+  if(section==="suppliers") primary=<>
+    <span title={t(capabilities.reason)}><button className="button compact" type="button" disabled={!operator} onClick={()=>setDialog({action:"save_supplier"})}>{t("Add supplier")}</button></span>
+    <span title={t(capabilities.reason)}><button className="button compact" type="button" disabled={!operator || !suppliers.length || !data?.ingredients.length} onClick={()=>setDialog({action:"assign_supplier"})}>{t("Assign ingredient")}</button></span>
+  </>;
+
+  const controls = <>{sessionActions}<button className="icon-button outline" type="button" title={t("Refresh records")} aria-label={t("Refresh records")} onClick={refresh} disabled={loading}><RefreshCw size={17} aria-hidden="true"/></button></>;
   const status = <>
+    {!capabilities.canWrite && <p className="notice" role="status">{t(capabilities.reason)}</p>}
     {notice && <p className="empty" role="status">{t("Saved to Supabase.")}</p>}
-    {error && <p className="empty" role="alert">{t(error === "setup"
+    {error && <p className="empty" role="alert">{t(error === "permission" ? "Permission denied reading Operations records." : error === "setup"
       ? "The live Operations database has not been installed. Ask the project owner to apply the migration."
       : "Supabase records could not be loaded.")}</p>}
     {loading && <p className="empty" role="status">{t("Loading Supabase records…")}</p>}
@@ -105,12 +121,13 @@ export function ProductionOperations({ client, section, sessionActions }: {
   </>;
 
   function renderEditor(reset?: () => void) {
-    if (!dialog || !data) return null;
+    if (!dialog || !data || !operator) return null;
     return <OperationEditor client={client} data={data} dialog={dialog} onClose={() => setDialog(null)}
       onSaved={() => { setDialog(null); setNotice(true); reset?.(); refresh(); }} />;
   }
 
   const heading = section === "purchasing" || section === "suppliers" ? "Orders & Suppliers" : liveSections[section];
+  if(data?.role === "pos" && section !== "inventory") return <><PageHeading title={heading} description={liveDescriptions[section]} actions={controls}/><Empty message="This account does not yet have Operations access."/></>;
   if (!data) return <>
     <PageHeading title={heading} description={liveDescriptions[section]} actions={controls} />
     <Panel title={liveSections[section]}>{status}</Panel>
@@ -144,6 +161,8 @@ export function ProductionOperations({ client, section, sessionActions }: {
   return <div className={purchasingStyles.page}>
     <PageHeading title={heading} description={liveDescriptions[section]} actions={<>
       <Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>
+      <button className="button" type="button" onClick={()=>setRecords("documents")}><FileText size={16} aria-hidden="true"/>{t("View documents")}</button>
+      <button className="button" type="button" onClick={()=>setRecords("receipts")}><ClipboardList size={16} aria-hidden="true"/>{t("Received items")}</button>
       {controls}
     </>} />
     <div className="metrics three">
@@ -175,15 +194,12 @@ export function ProductionOperations({ client, section, sessionActions }: {
           </div>}</td></tr>;
       })}
     </RecordsTable> : <Empty message="No live purchase orders yet. Assign ingredients to an active supplier to start." />)}
-    {data && section === "suppliers" && (data.suppliers.length ? <RecordsTable label="Suppliers" headers={["Supplier", "Contact", "Ingredients", "Status", "Actions"]}>
-      {[...data.suppliers].sort((a, b) => a.name.localeCompare(b.name)).map(supplier => <tr key={supplier.id}>
-        <td>{supplier.name}</td><td>{supplier.contact || "—"}</td>
-        <td>{data.supplierItems.filter(item => item.active && item.supplier_id === supplier.id).map(item => ingredientName(item.sku_id)).join(", ") || "—"}</td>
-        <td>{t(supplier.active ? "Active" : "Inactive")}</td>
-        <td>{operator && action("Manage", { action: "save_supplier", supplier })}</td>
-      </tr>)}
-    </RecordsTable> : <Empty message="No live suppliers yet." />)}
+    {section === "suppliers" && <SupplierManagement client={client} data={data} capabilities={capabilities}
+      onManage={supplier=>setDialog({action:"save_supplier",supplier})}
+      onToggle={supplier=>setDialog({action:"save_supplier",supplier,toggle:true})}/>}
     </Panel>
+    {section==="purchasing" && <details id="supabase-purchase-planner"><summary>{t("Closing stock and manager-reviewed purchase plan")}</summary><ReplenishmentPlanner/></details>}
+    {records && <PurchaseRecordsDialog mode={records} client={client} data={data} onClose={()=>setRecords(null)}/>}
     {renderEditor()}
   </div>;
 }
@@ -196,7 +212,7 @@ function RecordsTable({ label, headers, children }: { label: string; headers: st
   </table></TableScroll>;
 }
 
-function OperationEditor({ dialog, client, data, onClose, onSaved }: {
+export function OperationEditor({ dialog, client, data, onClose, onSaved }: {
   dialog: Dialog; client: SupabaseClient; data: Data; onClose: () => void; onSaved: () => void;
 }) {
   const { t } = useLanguage();
@@ -209,6 +225,7 @@ function OperationEditor({ dialog, client, data, onClose, onSaved }: {
   const action = dialog.action;
   const order = "order" in dialog ? dialog.order : undefined;
   const supplier = "supplier" in dialog ? dialog.supplier : undefined;
+  const [supplierActive,setSupplierActive] = useState(dialog.action === "save_supplier" && dialog.toggle ? !supplier?.active : supplier?.active ?? true);
   const lot = data.lots.find(row => row.id === lotId);
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const activeSuppliers = data.suppliers.filter(row => row.active && (action !== "create_order" || data.supplierItems.some(item => item.active && item.supplier_id === row.id)));
@@ -219,6 +236,7 @@ function OperationEditor({ dialog, client, data, onClose, onSaved }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
+    inFlight.current = true;
     const details: Record<string, string | boolean> = {};
     for (const [key, value] of new FormData(event.currentTarget)) if (typeof value === "string") details[key] = value;
     if (action === "save_supplier") {
@@ -227,6 +245,9 @@ function OperationEditor({ dialog, client, data, onClose, onSaved }: {
     }
     if (action === "assign_supplier") details.active = details.active === "on";
     if (order) details.order_id = order.id;
+    if(action === "save_supplier" && data.suppliers.some(row=>row.id!==supplier?.id && supplierNameKey(row.name)===supplierNameKey(String(details.name??"")))) {
+      setError("A supplier with this name already exists. Manage the existing supplier instead.");inFlight.current=false;return;
+    }
     const fingerprint = JSON.stringify(details);
     if (retry.current?.fingerprint !== fingerprint) retry.current = { fingerprint, requestId: crypto.randomUUID() };
 
@@ -234,7 +255,7 @@ function OperationEditor({ dialog, client, data, onClose, onSaved }: {
     setPending(true);
     setError("");
     try {
-      await writeOperation(client, retry.current.requestId, action, details);
+      await writeVerifiedOperation(client, retry.current.requestId, action, details);
       onSaved();
     } catch (cause) {
       const message = (cause as { message?: string }).message;
@@ -285,8 +306,9 @@ function OperationEditor({ dialog, client, data, onClose, onSaved }: {
       {action === "save_supplier" && <>
         <Field label="Supplier name"><input name="name" autoComplete="organization" required maxLength={120} defaultValue={supplier?.name} disabled={pending} /></Field>
         <Field label="Contact"><input name="contact" maxLength={240} defaultValue={supplier?.contact} disabled={pending} /></Field>
-        <label><input name="active" type="checkbox" defaultChecked={supplier?.active ?? true} disabled={pending} /> {t("Active supplier")}</label>
+        <label><input name="active" type="checkbox" checked={supplierActive} onChange={event=>setSupplierActive(event.target.checked)} disabled={pending} /> {t("Active supplier")}</label>
       </>}
+      {action==="save_supplier" && supplier?.active && !supplierActive && <label className="notice warning"><input type="checkbox" required disabled={pending}/>{t("Confirm deactivation. Existing orders and receipts will be retained.")}</label>}
       {error && <p className="notice warning" role="alert">{t(error)}</p>}
       <div className="dialog-actions">
         <button className="button" type="button" onClick={onClose} disabled={pending}>{t("Close")}</button>

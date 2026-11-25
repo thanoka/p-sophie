@@ -11,6 +11,7 @@ import { useSharedAnalysis } from "@/features/intelligence/sophie-ai-experiment/
 import { purchaseDocumentKey } from "@/features/intelligence/sophie-ai-experiment/purchaseDraft";
 import { money } from "@/lib/demo";
 import { OperationsDatabaseLink } from "../database-link";
+import { LiveOperations } from "../live-operations";
 import { LivePurchasing } from "./live-purchasing";
 import { ReplenishmentPlanner } from "./replenishment-planner";
 import { PurchaseLifecycleAvailability } from "./purchase-lifecycle-availability";
@@ -25,6 +26,14 @@ const sections = [
 ] as const;
 
 export function Purchasing() {
+  return <Suspense><LivePurchasingWorkspace /></Suspense>;
+}
+function LivePurchasingWorkspace() {
+  const query = useSearchParams();
+  return <LiveOperations initialSection={query.get("view") === "suppliers" ? "suppliers" : "purchasing"} showSignOut={false} />;
+}
+/** Isolated legacy fixture view, not mounted by normal operational routes. */
+export function WorkspacePurchasingDemo() {
   return <Suspense><PurchasingContent /></Suspense>;
 }
 
@@ -64,7 +73,7 @@ function PurchasingContent() {
     {tab === "orders" && <><LivePurchasing view="orders" /><PurchaseLifecycleAvailability /></>}
     {tab === "suppliers" && <LivePurchasing view="suppliers" />}
     {tab === "documents" && <Panel title={t("Purchase documents")} description={t("Demo documents prepared from your selected ingredients and quantities.")}>
-      {documents.length ? <TableScroll label={t("Demo purchase documents")}><table><thead><tr><th>{t("Document")}</th><th>{t("Forecast period")}</th><th className="numeric">{t("Items")}</th><th className="numeric">{t("Estimated cost")}</th><th>{t("Actions")}</th></tr></thead><tbody>{documents.map(document => <tr key={document.id}><td><span className="table-link">{document.id}</span></td><td>{formatRange(document.from, document.to)}</td><td className="numeric">{document.lines.length}</td><td className="numeric">{money(document.total)}</td><td><button type="button" className="button compact" onClick={() => setViewDocumentKey(purchaseDocumentKey(document))}>{t("View / download")}</button></td></tr>)}</tbody></table></TableScroll>
+      {documents.length ? <TableScroll label={t("Demo purchase documents")}><table><thead><tr><th>{t("Document")}</th><th>{t("Forecast period")}</th><th className="numeric">{t("Items")}</th><th className="numeric">{t("Estimated cost")}</th><th>{t("Actions")}</th></tr></thead><tbody>{documents.map(document => <tr key={document.id}><td><span className="table-link">{document.id}</span></td><td>{formatRange(document.from, document.to)}</td><td className="numeric">{document.lines.length}</td><td className="numeric">{money(document.total)}</td><td><button type="button" className="button compact" onClick={() => setViewDocumentKey(document.id)}>{t("View / download")}</button></td></tr>)}</tbody></table></TableScroll>
         : <div className={styles.emptyDocuments}><span className={styles.emptyIcon}><FileText size={26} aria-hidden="true" /></span><h3>{t("No documents yet")}</h3><p>{t("Select ingredients and review your quantities to prepare a demo purchase document.")}</p><button type="button" className="button" onClick={() => setTab("recommendations")}>{t("Review recommendations")}</button></div>}
       <p className={styles.footnote}>{t("Demo only · Download documents before reloading to keep a copy. No orders are sent to suppliers.")}</p>
     </Panel>}

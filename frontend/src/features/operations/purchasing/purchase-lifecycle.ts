@@ -108,3 +108,21 @@ export async function blockedPurchaseLifecycleResponse(verify: () => Promise<"au
     return Response.json(result.body, { status: result.status, headers });
   } catch { return Response.json({ error: "AUTH_SERVICE_UNAVAILABLE" }, { status: 503, headers }); }
 }
+
+/** Recompute through the existing engine after cancellation; callers must reload all inputs.
+ * This is preparation only: no stock/PO mutation and no automatic new order. */
+export async function refreshCancelledPurchaseAdvice(
+  order: ConfirmedPurchase,
+  loadCurrent: () => Promise<import("../../sophie-ai-experiment/suggestAdviceContract").SuggestAdviceInput>,
+) {
+  if (!purchaseBalance(order).refreshRequired) throw Error("Cancellation refresh is not required");
+  const input = await loadCurrent();
+  if (input.analysisId === "" || input.inventory.snapshotId === order.candidate.snapshotId ||
+      input.forecast.run.dataAsOfDate < order.candidate.asOfDate) throw Error("Fresh stock and analysis identity required");
+  const { analyzeForecastV4 } = await import("../../sophie-ai-experiment/suggestAdviceEngine");
+  const result = analyzeForecastV4(input);
+  if (!result.completeDemand || result.status !== "calculated" ||
+      result.ingredients.some(i => i.pendingPurchaseOrder.status !== "known")) throw Error("Current stock, demand and open PO balances are not ready");
+  if ((order.candidate.mode === "live") || result.sourceType !== "demo" || result.dataSource !== "fixture") throw Error("Live refresh repository is not verified");
+  return result;
+}

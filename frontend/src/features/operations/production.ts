@@ -81,3 +81,9 @@ export async function writeOperation(client: SupabaseClient, requestId: string, 
   const { error } = await client.rpc("operations_command", { request_id: requestId, action, details });
   if (error) throw error;
 }
+
+/** Actual purchase receipts only. Opening balances are not PO receipts. */
+export async function readPurchaseReceipts(client:SupabaseClient,signal:AbortSignal){
+ const lots=await readRows<LotRow>(client,"operations_lots","id,order_id,sku_id,lot_code,received_on,expires_on,received,available","id",signal);
+ return lots.filter(lot=>lot.order_id!==null).sort((a,b)=>b.received_on.localeCompare(a.received_on)||a.id.localeCompare(b.id));
+}

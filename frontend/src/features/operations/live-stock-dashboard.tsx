@@ -7,6 +7,7 @@ import { Badge, Empty, Modal, PageHeading, Panel, Select, TableScroll, useReveal
 import { StorageRoomView, type StoredBatch } from "@/features/storage-room";
 import { daysBetween, downloadCsv, number, zones, type Zone } from "@/lib/demo";
 import { useLanguage } from "@/lib/language";
+import {storageZone} from "./inventory/storage-zone";
 import type { IngredientOption, LotRow } from "./production";
 
 export function LiveStockDashboard({ lots, ingredients, storageTypes, controls, status, onLogWaste }: {
@@ -20,19 +21,20 @@ export function LiveStockDashboard({ lots, ingredients, storageTypes, controls, 
   const [query, setQuery] = useState("");
   const [selectedLotId, setSelectedLotId] = useState<string>();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const visibleLots=lots.filter(lot=>lot.received_on<=today);
   const expiresIn = (expiry: string) => daysBetween(today, expiry);
   const catalog = new Map(ingredients.map(ingredient => [ingredient.sku_id, ingredient]));
   const storage = new Map(storageTypes.map(item => [item.SKU_ID, storageZone(item.Storage_Type)]));
   const label = (sku: string) => catalog.get(sku)?.sku_name ?? sku;
   const lotUnit = (sku: string) => catalog.get(sku)?.unit ?? "";
-  const entries: StoredBatch[] = lots.map(lot => ({
+  const entries: StoredBatch[] = visibleLots.map(lot => ({
     batch: { id: lot.id, ingredientId: lot.sku_id, quantity: lot.available, expiry: lot.expires_on, receivedOn: lot.received_on },
     reference: lot.lot_code,
     ingredient: { name: label(lot.sku_id), unit: lotUnit(lot.sku_id), zone: storage.get(lot.sku_id) ?? "" },
   }));
   const selected = lots.find(lot => lot.id === selectedLotId);
   const search = query.trim().toLowerCase();
-  const matches = lots.filter(lot => (tableZone === "all" || (storage.get(lot.sku_id) ?? "") === tableZone) &&
+  const matches = visibleLots.filter(lot => (tableZone === "all" || (tableZone==="unassigned" ? !storage.get(lot.sku_id) : storage.get(lot.sku_id) === tableZone)) &&
     `${lot.sku_id} ${label(lot.sku_id)} ${lot.lot_code}`.toLowerCase().includes(search));
   useRevealRow("stock-", () => { setMode("table"); setTableZone("all"); setQuery(""); });
 
@@ -47,10 +49,13 @@ export function LiveStockDashboard({ lots, ingredients, storageTypes, controls, 
       <div className="segmented inventory-view-toggle" role="group" aria-label={t("Storage view")}>
         <button type="button" aria-pressed={mode === "rack"} onClick={() => setMode("rack")}><Warehouse size={16} aria-hidden="true" />{t("Rack")}</button>
         <button type="button" aria-pressed={mode === "table"} onClick={() => setMode("table")}><Table2 size={16} aria-hidden="true" />{t("Table")}</button>
-        <Link href="/operations/history/#inventory"><CalendarDays size={16} aria-hidden="true" />{t("Daily stock")}</Link>
+        <Link className="button compact" href="/inventory/#daily-stock"><CalendarDays size={16} aria-hidden="true" />{t("Daily stock")}</Link>
       </div>
     </>} />
     {status}
+    <p className="notice">{t("Source: operations_lots. Available balances are current, not historical. Use SKU snapshots for historical balances.")}</p>
+    {visibleLots.some(lot=>!storage.get(lot.sku_id)) && <p className="notice warning">{t("Some storage categories are unknown. These items remain in the table under Unassigned.")} <button type="button" className="table-link text-button" onClick={()=>{setMode("table");setTableZone("unassigned");}}>{t("View unassigned lots")}</button></p>}
+    {!!visibleLots.length && !entries.some(entry=>entry.ingredient.zone===zone&&entry.batch.quantity>0) && mode==="rack" && <p role="status" className="notice">{t("No positive lots in the selected storage category. Other categories or unassigned lots may still have stock.")}</p>}
     {mode === "rack" ? <StorageRoomView zone={zone} onZone={setZone} onOpenBatch={entry => setSelectedLotId(entry.batch.id)}
       entries={entries} expiresIn={expiresIn} /> :
       <div id="inventory-activity" className="inventory-table-view">
@@ -61,7 +66,7 @@ export function LiveStockDashboard({ lots, ingredients, storageTypes, controls, 
           <div className="filter-bar panel-filters">
             <div className="search-field"><Search size={16} aria-hidden="true" /><input type="search" placeholder={t("Search ingredients or batches")} aria-label={t("Search ingredients or batches")} value={query} onChange={event => setQuery(event.target.value)} /></div>
             <Select aria-label={t("Storage zone")} value={tableZone} onChange={event => setTableZone(event.target.value)}>
-              <option value="all">{t("All zones")}</option>
+              <option value="all">{t("All zones")}</option><option value="unassigned">{t("Unassigned")}</option>
               {zones.map(value => <option key={value} value={value}>{t(value)}</option>)}
             </Select>
           </div>
@@ -88,14 +93,4 @@ export function LiveStockDashboard({ lots, ingredients, storageTypes, controls, 
       </div>
     </Modal>}
   </>;
-}
-
-function storageZone(value: string | null): Zone | undefined {
-  const text = value?.trim().toLowerCase();
-  switch (text) {
-    case "dry": case "dry storage": case "ambient": case "room temperature": return "Dry";
-    case "chill": case "chilled": case "chiller": case "refrigerated": case "cold": return "Chilled";
-    case "freezer": case "frozen": case "freeze": return "Frozen";
-    default: return undefined;
-  }
 }

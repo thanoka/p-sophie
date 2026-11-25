@@ -150,10 +150,10 @@ function ScenarioResults({ result }: { result: ReturnType<typeof campaignEconomi
       <div><span>{t("Offer price")}</span><strong>{money(result.price)}</strong></div>
       <div><span>{t("Profit per offer")}</span><strong>{money(result.profit)}</strong></div>
       <div><span>{t("Regular margin")}</span><strong>{percent(result.regularMargin)}</strong></div>
-      <div><span>{t("Offer margin")}</span><strong className={result.margin < state.assumptions.minimumPromoMargin ? "negative" : "positive"}>{percent(result.margin)}</strong></div>
-      <div><span>{t("Offer food cost")}</span><strong className={result.foodCost > state.assumptions.foodCostLimit ? "negative" : "positive"}>{percent(result.foodCost)}</strong></div>
+      <div><span>{t("Offer margin")}</span><strong className={!state.pricingTargetsAvailable ? undefined : result.margin < state.assumptions.minimumPromoMargin ? "negative" : "positive"}>{percent(result.margin)}</strong></div>
+      <div><span>{t("Offer food cost")}</span><strong className={!state.pricingTargetsAvailable ? undefined : result.foodCost > state.assumptions.foodCostLimit ? "negative" : "positive"}>{percent(result.foodCost)}</strong></div>
     </div>
-    <p className={result.eligible ? "notice" : "notice warning"}>{result.eligible ?
+    <p className={result.eligible ? "notice" : "notice warning"}>{!state.pricingTargetsAvailable ? t("Live pricing targets are unavailable. No pass/fail assessment is made.") : result.eligible ?
       t("Meets the {1} minimum margin and {2} food cost ceiling.", percent(state.assumptions.minimumPromoMargin), percent(state.assumptions.foodCostLimit)) :
       t("Outside pricing targets. The target margin is at least {1} and food cost at most {2}.", percent(state.assumptions.minimumPromoMargin), percent(state.assumptions.foodCostLimit))}
       {result.extraVolume !== null && t(" To match regular profit, sales volume would need to rise by {1}.", percent(result.extraVolume))}</p>
@@ -223,7 +223,7 @@ function PromotionEditor({ campaign, calendarDate }: { campaign?: Campaign; cale
     discountType, validQuantities ? menuQuantities : undefined);
   const hasOfferPreview = selected.length > 0 && validQuantities && validValue;
   const zeroOfferTotal = hasOfferPreview && economics.price === 0;
-  const outsidePricingTargets = hasOfferPreview && !zeroOfferTotal && !economics.eligible;
+  const outsidePricingTargets = state.pricingTargetsAvailable && hasOfferPreview && !zeroOfferTotal && !economics.eligible;
   const changesOffer = campaign && (value !== campaign.discount || discountType !== (campaign.discountType ?? "percent") ||
     minimum !== (campaign.minimumBasket ?? 0) || selected.length !== campaign.menuIds.length ||
     selected.some(item => !campaign.menuIds.includes(item.id) || menuQuantities[item.id] !== (campaign.menuQuantities?.[item.id] ?? 1)));

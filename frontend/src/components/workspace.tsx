@@ -73,14 +73,11 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const alerts = makeAlerts(state, t);
+  const alerts: ReturnType<typeof makeAlerts> = [];
   const searchable = [
     ...navigation.map(link => ({ title: t(link.label), category: "Page", href: link.href })),
     { title: t("Ingredients"), category: "Menu", href: "/menu/#ingredients" },
     { title: t("Promotion calendar"), category: "Page", href: "/promotions/calendar/" },
-    ...state.menu.map(item => ({ title: item.name, category: "Menu item", href: `/menu/#menu-${item.id}` })),
-    ...state.ingredients.map(item => ({ title: item.name, category: "Ingredient", href: `/inventory/#stock-${item.id}` })),
-    ...state.campaigns.map(item => ({ title: item.name, category: "Campaign", href: `/promotions/#campaign-${item.id}` })),
   ];
   const results = searchable.filter(item => `${item.title} ${t(item.category)}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 10);
 
@@ -104,8 +101,8 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
       <div className="search-field full"><Search size={18} aria-hidden="true" /><input type="search" data-modal-autofocus placeholder={t("Search pages, dishes, or ingredients")} value={query} onChange={event => setQuery(event.target.value)} aria-label={t("Search pages, dishes, or ingredients")} /></div>
       {results.length ? <ul className="dialog-list">{results.map(item => <li key={item.href}><WorkspaceLink href={item.href} onClick={() => setModal(null)}><strong>{item.title}</strong><span>{t(item.category)}</span></WorkspaceLink></li>)}</ul> : <Empty message={t("No results match your search.")} />}
     </Modal>}
-    {modal === "alerts" && <Modal title={t("Notifications")} description={t("Demo snapshot as of {1}", formatDate(demo.asOf, true))} onClose={() => setModal(null)}>
-      {alerts.length ? <ul className="dialog-list">{alerts.map(alert => <li key={alert.id}><WorkspaceLink href={alert.href} onClick={() => setModal(null)}><div><strong>{alert.title}</strong><small>{alert.detail}</small></div><Badge tone={alert.tone}>{t(alert.category)}</Badge></WorkspaceLink></li>)}</ul> : <Empty message={t("There are no items requiring attention.")} />}
+    {modal === "alerts" && <Modal title={t("Notifications")} description={language === "th" ? "ตรวจข้อมูลสต็อกและคำสั่งซื้อจริงในแต่ละหน้า" : "Review actual stock and purchase orders on their pages."} onClose={() => setModal(null)}>
+      {alerts.length ? <ul className="dialog-list">{alerts.map(alert => <li key={alert.id}><WorkspaceLink href={alert.href} onClick={() => setModal(null)}><div><strong>{alert.title}</strong><small>{alert.detail}</small></div><Badge tone={alert.tone}>{t(alert.category)}</Badge></WorkspaceLink></li>)}</ul> : <Empty message={language === "th" ? "ยังไม่ได้โหลดการแจ้งเตือนจากข้อมูลจริง" : "Live notifications have not been loaded."} />}
     </Modal>}
     {modal === "language" && <Modal title={t("App language")} onClose={() => setModal(null)}>
       <div className="row-buttons">
@@ -125,7 +122,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
         <li><strong>{t("Menu & Margins")}</strong><span>{t("Review recipe costs and save a markup scenario with a reason.")}</span></li>
         <li><strong>{t("Promotions")}</strong><span>{t("Create promotions for use in POS during their scheduled hours.")}</span></li>
       </ul>
-      <p className="notice">{t("Changes in this demo are saved in this browser. Settings gives you the option to restore the sample data.")}</p>
+      <p className="notice">{t("Operational pages use Supabase. Forecast Simulation is separate; Live Forecast remains disabled.")}</p>
     </Modal>}
   </div>;
 }

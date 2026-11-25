@@ -1,3 +1,4 @@
+import { approvedLivePolicy } from "./liveModelMethodology";
 import { verifyAuthenticatedUser, type AuthPort } from "../../lib/auth";
 import type { ReadClient } from "./supabaseForecastRepository";
 import { inspectAuthenticatedData } from "./authenticatedDataInspection";
@@ -30,6 +31,13 @@ export async function inspectLiveForecastPreflight(options: {
   for (const report of inspection.access.reports) if (report.status !== "success") blockers.push(`READ_${report.table}_${report.status.toUpperCase()}`);
   return { ...base, status: inspection.access.authenticated ? "blocked" : "authentication_required", blockers,
     inspection, futureRecordsPresent: inspection.ranges.some(range => range.maximum.day !== null && range.maximum.day > options.today), inspectedRowsUsedForInference: false as const,
+    approvedLiveCandidate: { featureSchema: approvedLivePolicy.featureSchema,
+      featureCount: approvedLivePolicy.featureOrder.length, approvalReference: approvedLivePolicy.approvalReference,
+      validation: approvedLivePolicy.validation, quantitySemantics: "unverified" as const,
+      trainingReady: false as const, deploymentEnabled: false as const,
+      blockers: ["VERIFIED_LEGACY_NET_QUANTITY_AND_REFUND_RULE_REQUIRED", "SOURCE_COVERAGE_AND_GAP_POLICY_REQUIRED", "SEPARATE_VALIDATED_LIVE_ARTIFACT_REQUIRED"],
+      // Context features excluded from Live13 do not become fabricated zeros.
+      original50FeatureContextRequirementsApplyToCandidate: false },
     model: { modelVersion: localV4ModelVersion, featureCount: v4ArtifactInspection.featureColumns.length, trainingDataThroughDerived: artifactTrainingDataThrough, featureOrderReference: "approved model_info.json / existing V4 contract", liveFeatureParityVerified: false },
   };
 }
