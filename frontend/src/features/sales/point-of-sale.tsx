@@ -13,6 +13,8 @@ import styles from "@/features/insights.module.css";
 import posStyles from "./point-of-sale.module.css";
 import { useLanguage, type Translate } from "@/lib/language";
 
+import { LivePosHistory } from "./live-pos-history";
+
 const pageSize = 25;
 
 const saleErrorPatterns = [
@@ -39,6 +41,15 @@ function saleError(error: unknown, fallback: string, t: Translate) {
 }
 
 export function PointOfSale() {
+  const [source, setSource] = useState<"demo" | "supabase">("demo");
+  return <>
+    <div className="filter-bar"><label className="field"><span>POS data source</span><Select aria-label="POS data source" value={source} onChange={event => setSource(event.target.value as "demo" | "supabase")}><option value="demo">Workspace - DEMO - Local</option><option value="supabase">Supabase - READ ONLY</option></Select></label></div>
+    <div hidden={source !== "demo"}><DemoPointOfSale /></div>
+    {source === "supabase" && <LivePosHistory />}
+  </>;
+}
+
+function DemoPointOfSale() {
   const { formatDate, t } = useLanguage();
   const { state, update, notify } = useDemo();
   const [error, setError] = useState("");

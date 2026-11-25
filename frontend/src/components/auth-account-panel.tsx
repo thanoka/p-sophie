@@ -8,7 +8,7 @@ export function AuthAccountPanel() {
   const [busy, setBusy] = useState(false);
   const c = (en: string, th: string) => language === "th" ? th : en;
   return <div className="panel-form form-stack">
-    <p>{c("Signed in with Supabase. Forecast and Sophie AI still use Demo data.", "ลงชื่อเข้าใช้ผ่าน Supabase แล้ว Forecast และ Sophie AI ยังใช้ข้อมูล Demo")}</p>
+    <p>{c("Signed in with Supabase. Forecast supports Demo and LightGBM Simulation. Sophie AI also supports validated read-only Supabase answers. Live Forecast remains disabled.", "รองรับ Demo, LightGBM Simulation และ Supabase แบบอ่านอย่างเดียว Live Forecast ยังปิดอยู่")}</p>
     <details><summary>{c("Read-only data access checks", "ผลตรวจสิทธิ์อ่านข้อมูล")}</summary>
       <p>{c("Matches the reference read-policy account", "ตรงกับบัญชีอ้างอิงใน Read Policy")}: {account.report ? account.report.userMatchesPolicyReference ? c("Yes", "ตรงกัน") : c("No (login remains allowed; RLS controls data)", "ไม่ตรง (ยังเข้าแอปได้ สิทธิ์ข้อมูลขึ้นกับ RLS)") : c("Not checked", "ยังไม่ได้ตรวจ")}</p>
       {account.checkingReads && <p role="status">{c("Checking one row per table…", "กำลังตรวจไม่เกิน 1 แถวต่อตาราง…")}</p>}
