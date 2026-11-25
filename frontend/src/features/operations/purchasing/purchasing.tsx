@@ -10,6 +10,7 @@ import { PurchaseSuggestions } from "@/features/intelligence/sophie-ai-experimen
 import { useSharedAnalysis } from "@/features/intelligence/sophie-ai-experiment/SharedAnalysisProvider";
 import { purchaseDocumentKey } from "@/features/intelligence/sophie-ai-experiment/purchaseDraft";
 import { money } from "@/lib/demo";
+import { OperationsDatabaseLink } from "../database-link";
 import { LivePurchasing } from "./live-purchasing";
 import { SupplierDirectory } from "./suppliers";
 import { useLanguage } from "@/lib/language";
@@ -28,7 +29,11 @@ export function Purchasing() {
   const { t } = useLanguage();
   return <div className={styles.page}>
     <PageHeading title="Orders & Suppliers" description="Plan purchases, review orders, and manage your supplier network."
-      actions={<Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>} />
+      actions={<>
+        <OperationsDatabaseLink section="purchasing" />
+        <Link className="button" href="/inventory/#replenishments">{t("Demo replenishments")}</Link>
+        <Link className="button" href="/forecast/"><ChartNoAxesCombined size={16} aria-hidden="true" />{t("Demand forecast")}</Link>
+      </>} />
     <Suspense><PurchasingSections /></Suspense>
   </div>;
 }

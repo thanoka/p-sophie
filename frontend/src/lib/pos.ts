@@ -1,4 +1,13 @@
-import { addDays, daysBetween, isDate, round, total, type Campaign } from "./demo";
+import { addDays, campaignStatus, daysBetween, isDate, round, total, type Campaign } from "./demo";
+
+const bangkokClock = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+export function bangkokTimestamp(date: Date) {
+  return bangkokClock.format(date).replace(" ", "T");
+}
 
 export const saleStatuses = ["paid", "refunded", "void", "cancelled"] as const;
 export const posColumns = ["line_id", "sold_at", "menu_id", "channel", "quantity", "unit_price", "discount", "promotion_id", "status"] as const;
@@ -15,6 +24,8 @@ export type SaleLine = {
   promotionId: string;
   status: typeof saleStatuses[number];
   knownOn?: string;
+  invoiceId?: string;
+  invoiceKey?: string | null;
 };
 
 export function csvRows(input: string) {
@@ -213,11 +224,29 @@ export function salesHistoryFromPos(groups: ReturnType<typeof salesByDay>, days:
   });
 }
 
+export function onCampaignDate(campaign: Campaign, date: string) {
+  if (date < campaign.start || date > campaign.end) return false;
+  const weekdays = campaign.weekdays?.trim().toLowerCase() ?? "";
+  if (["", "all", "daily", "every day"].includes(weekdays)) return true;
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" })
+    .format(new Date(date)).toLowerCase();
+  return weekdays.split(",").some(day => day.trim().slice(0, 3) === weekday);
+}
+
+function onCampaignTime(campaign: Campaign, timestamp: string) {
+  const date = timestamp.slice(0, 10);
+  const time = timestamp.slice(11, 16);
+  return onCampaignDate(campaign, date) &&
+    (!campaign.startTime || time >= campaign.startTime) && (!campaign.endTime || time < campaign.endTime);
+}
+
+export function campaignStatusAt(campaign: Campaign, bangkokTime: string) {
+  const status = campaignStatus(campaign, bangkokTime.slice(0, 10));
+  return status === "Active" && !onCampaignTime(campaign, bangkokTime) ? "Outside promotion hours" : status;
+}
+
 export function withinCampaign(line: SaleLine, campaign: Campaign) {
-  const date = line.soldAt.slice(0, 10);
-  const time = line.soldAt.slice(11, 16);
-  return campaign.menuIds.includes(line.menuId) && date >= campaign.start && date <= campaign.end &&
-    (!campaign.startTime || time >= campaign.startTime) && (!campaign.endTime || time <= campaign.endTime);
+  return campaign.menuIds.includes(line.menuId) && onCampaignTime(campaign, line.soldAt);
 }
 
 export function forecastFromSales(lines: SaleLine[]) {

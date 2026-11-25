@@ -9,6 +9,7 @@ import { addDays, downloadCsv, downloadFeatures, isDate, localDate, money, numbe
 import { useLanguage } from "@/lib/language";
 import { getSupabaseClient } from "@/lib/supabase";
 import styles from "@/features/insights.module.css";
+import { OperationsDatabaseLink } from "../database-link";
 import { loadWasteReport, type WasteEntry } from "./data";
 import { WasteDialog } from "./waste-dialog";
 
@@ -81,6 +82,7 @@ function WasteReportContent() {
   return <div className={styles.page}>
     <PageHeading title="Waste report" description={description}
       actions={<>
+        <OperationsDatabaseLink section="waste" />
         {canLog && <button type="button" className="button primary" onClick={() => { setNotice(""); setDialog("log"); }}><Plus size={16} aria-hidden="true" />{t("Log Waste")}</button>}
         <button type="button" className="button" disabled={!validRange || !result} onClick={() => setRange({ ...range })}><RefreshCw size={16} aria-hidden="true" />{t("Refresh")}</button>
       </>} />

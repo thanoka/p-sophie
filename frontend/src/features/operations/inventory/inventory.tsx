@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { CalendarDays, Download, LogOut, RefreshCw, Search, Table2, Warehouse } from "lucide-react";
 import { Badge, Empty, Field, Modal, PageHeading, Panel, Select, TableScroll, useRevealRow } from "@/components/ui";
 import { SupabaseAccountGate } from "@/components/supabase-account-gate";
+import { Inventory as DemoInventory } from "@/features/inventory";
 import { daysBetween, downloadCsv, isDate, localDate, number, zones, type Zone } from "@/lib/demo";
 import { loadStockSnapshot, type StockItem, type StockSnapshot } from "./data";
 import { useLanguage } from "@/lib/language";
 import { getSupabaseClient } from "@/lib/supabase";
+import { OperationsDatabaseLink } from "../database-link";
 import { DailyStock } from "./daily-stock";
 import { StorageRoom } from "./storage-room";
 
@@ -15,7 +17,16 @@ type View = "rack" | "table" | "daily";
 type StockRequest = { date: string | null };
 type StockResult = { request: StockRequest; snapshot: StockSnapshot | null; failed?: boolean };
 
+function subscribeToHashChange(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+
 export function Inventory() {
+  const showReplenishments = useSyncExternalStore(subscribeToHashChange,
+    () => window.location.hash === "#replenishments", () => false);
+  if (showReplenishments) return <DemoInventory />;
+
   return <SupabaseAccountGate title="Storage room" description="Stock snapshots from Supabase."
     prompt="Sign in to view stock" message="Use your Supabase account to view the storage room.">
     <InventorySnapshot />
@@ -97,6 +108,7 @@ function InventorySnapshot() {
         reload(next);
       }} /></Field>
       <button type="button" className="button compact" onClick={() => reload()} disabled={!result}><RefreshCw size={16} aria-hidden="true" />{t("Refresh")}</button>
+      <OperationsDatabaseLink section="inventory" />
       <button type="button" className="button compact" onClick={() => void signOut()} disabled={signOutState === "pending"}><LogOut size={16} aria-hidden="true" />{t("Sign out")}</button>
     </div>
     {signOutState === "error" && <p className="notice warning" role="alert">{t("Could not sign out. Try again.")}</p>}

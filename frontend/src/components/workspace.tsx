@@ -118,12 +118,12 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     {modal === "help" && <Modal title={t("Workspace guide")} onClose={() => setModal(null)}>
       <ul className="guide-list">
         <li><strong>{t("Point of Sale")}</strong><span>{t("Record or import sale lines and export daily sales features.")}</span></li>
-        <li><strong>{t("Orders & Suppliers")}</strong><span>{t("Review purchase recommendations, edit quantities, manage suppliers, and prepare demo purchase documents.")}</span></li>
+        <li><strong>{t("Orders & Suppliers")}</strong><span>{t("Create and receive purchase orders and manage suppliers in Supabase.")}</span></li>
         <li><strong>{t("Demand Forecast")}</strong><span>{t("Review weekly projections and download the selected horizon.")}</span></li>
         <li><strong>{t("Storage room")}</strong><span>{t("Switch between shelves and the stock table. Select a box to check its batch or log waste.")}</span></li>
         <li><strong>{t("Waste report")}</strong><span>{t("Review loss by reason and export the filtered waste log.")}</span></li>
         <li><strong>{t("Menu & Margins")}</strong><span>{t("Review recipe costs and save a markup scenario with a reason.")}</span></li>
-        <li><strong>{t("Promotions")}</strong><span>{t("Compare a discount or bundle with your margin limits, then submit it for review.")}</span></li>
+        <li><strong>{t("Promotions")}</strong><span>{t("Create promotions for use in POS during their scheduled hours.")}</span></li>
       </ul>
       <p className="notice">{t("Changes in this demo are saved in this browser. Settings gives you the option to restore the sample data.")}</p>
     </Modal>}
@@ -157,7 +157,7 @@ export function makeAlerts(state: ReturnType<typeof useDemo>["state"], t: Transl
   const restock = state.ingredients.filter(item => restockQuantity(item, state.batches) > 0 && !state.orders.some(order => order.ingredientId === item.id && order.status === "Approved"))
     .map(item => ({ id: item.id, title: item.name, detail: t("{1}-day supplier lead time", item.leadDays), href: `/inventory/#stock-${item.id}`, category: "Low stock", tone: "info" as const }));
   const reviews = state.campaigns.filter(campaign => campaignStatus(campaign) === "Pending").map(campaign => ({
-    id: campaign.id, title: campaign.name, detail: t("Awaiting manager review"), href: `/promotions/#campaign-${campaign.id}`, category: "Review", tone: "neutral" as const,
+    id: campaign.id, title: campaign.name, detail: t("Not active yet"), href: `/promotions/#campaign-${campaign.id}`, category: "Review", tone: "neutral" as const,
   }));
   return [...expires, ...restock, ...reviews];
 }

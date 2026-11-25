@@ -1,42 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Download, Pause, Play, Plus, Search, X } from "lucide-react";
-import { useDemo } from "@/components/demo-provider";
+import { useSales } from "@/features/sales/sales-provider";
 import { Badge, Empty, Field, PageHeading, Panel, Select, TableScroll } from "@/components/ui";
-import { addDays, campaignEconomics, campaignSchedule, campaignStatus, demo, downloadFeatures, money, number, percent, round, total, type Campaign, type DiscountType } from "@/lib/demo";
+import { addDays, campaignEconomics, campaignSchedule, campaignStatus, downloadFeatures, isDate, money, number, percent, round, total, type Campaign, type DiscountType, type MenuItem } from "@/lib/demo";
 import { localImageAccept } from "@/lib/local-image";
-import { postedSales, withinCampaign } from "@/lib/pos";
+import { campaignStatusAt, postedSales, withinCampaign } from "@/lib/pos";
 import { preparePromotionImage, promotionImage } from "@/lib/promotion-image";
 import styles from "./promotions.module.css";
 import { useLanguage, type Translate } from "@/lib/language";
 
 const campaignPrefix = "#campaign-";
-const statusOptions = ["Active", "Coming soon", "Pending", "Inactive", "Deleted"] as const;
+const promotionTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const statusOptions = ["Active", "Coming soon", "Pending", "Outside promotion hours", "Inactive", "Deleted"] as const;
 
 export function Promotions() {
   const { formatRange, t } = useLanguage();
-  const { state } = useDemo();
+  const { state, bangkokTime } = useSales();
   const [hash, setHash] = useState("");
+  const [calendarDate, setCalendarDate] = useState<string>();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const creating = hash === "#new-promotion";
   const campaign = hash.startsWith(campaignPrefix) ? state.campaigns.find(item => hash === campaignPrefix + item.id) : undefined;
-  const active = state.campaigns.filter(item => campaignStatus(item) === "Active");
-  const matching = state.campaigns.filter(item => (statusFilter === "all" || campaignStatus(item) === statusFilter) &&
+  const active = state.campaigns.filter(item => campaignStatusAt(item, bangkokTime) === "Active");
+  const matching = state.campaigns.filter(item => (statusFilter === "all" || campaignStatusAt(item, bangkokTime) === statusFilter) &&
     item.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     function reveal() {
       setHash(window.location.hash);
+      const date = new URLSearchParams(window.location.search).get("calendarDate");
+      setCalendarDate(date && isDate(date) ? date : undefined);
     }
     reveal();
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
   }, []);
 
-  if (creating || campaign) return <PromotionEditor key={campaign?.id ?? "new"} campaign={campaign} />;
+  if (creating || campaign) return <PromotionEditor key={campaign?.id ?? calendarDate ?? "new"}
+    campaign={campaign} calendarDate={creating ? calendarDate : undefined} />;
   return <div id="promotions" className={styles.workspace}>
     <PageHeading title={t("Promotions")} description={t("Manage active offers and plan upcoming campaigns.")} actions={<>
         <Link href="/promotions/calendar/" className="button"><CalendarDays size={17} aria-hidden="true" />{t("Calendar")}</Link>
@@ -47,7 +53,7 @@ export function Promotions() {
       <div className="filter-bar panel-filters">
         <div className="search-field"><Search size={16} aria-hidden="true" /><input type="search" aria-label={t("Search promotions")} placeholder={t("Search promotions")} value={query} onChange={event => setQuery(event.target.value)} /></div>
         <Select aria-label={t("Promotion status")} value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
-          <option value="all">{t("All statuses")}</option>{statusOptions.map(status => <option key={status} value={status}>{t(status)}</option>)}
+          <option value="all">{t("All statuses")}</option>{statusOptions.map(status => <option key={status} value={status}>{t(status === "Pending" ? "Not active yet" : status)}</option>)}
         </Select>
       </div>
       {matching.length ? <TableScroll label={t("Promotion list table")}><table className={styles.promotionTable}>
@@ -67,9 +73,10 @@ export function Promotions() {
 
 function PromotionBadge({ campaign }: { campaign: Campaign }) {
   const { t } = useLanguage();
-  const status = campaignStatus(campaign);
+  const { bangkokTime } = useSales();
+  const status = campaignStatusAt(campaign, bangkokTime);
   const tone = status === "Active" ? "green" : status === "Pending" ? "amber" : status === "Coming soon" ? "info" : status === "Deleted" ? "red" : "neutral";
-  return <Badge tone={tone}>{t(status === "Pending" ? "Pending approval" : status)}</Badge>;
+  return <Badge tone={tone}>{t(status === "Pending" ? "Not active yet" : status)}</Badge>;
 }
 
 function discountLabel({ discount, discountType }: Pick<Campaign, "discount" | "discountType">, t: Translate) {
@@ -101,7 +108,7 @@ function PromotionCarousel({ campaigns }: { campaigns: Campaign[] }) {
     return () => window.clearInterval(timer);
   }, [count, rotating]);
 
-  if (!count) return <Panel title={t("Active promotions")}><Empty message={t("There are no active promotions for the demo date.")} /></Panel>;
+  if (!count) return <Panel title={t("Active promotions")}><Empty message={t("There are no active promotions right now.")} /></Panel>;
 
   function move(step: number) {
     setPosition(previous => (previous % count + step + count) % count);
@@ -136,7 +143,7 @@ function PromotionCarousel({ campaigns }: { campaigns: Campaign[] }) {
 
 function ScenarioResults({ result }: { result: ReturnType<typeof campaignEconomics> }) {
   const { t } = useLanguage();
-  const { state } = useDemo();
+  const { state } = useSales();
   return <>
     <div className="detail-box">
       <div><span>{t("Regular price")}</span><strong>{money(result.regularPrice)}</strong></div>
@@ -148,50 +155,111 @@ function ScenarioResults({ result }: { result: ReturnType<typeof campaignEconomi
     </div>
     <p className={result.eligible ? "notice" : "notice warning"}>{result.eligible ?
       t("Meets the {1} minimum margin and {2} food cost ceiling.", percent(state.assumptions.minimumPromoMargin), percent(state.assumptions.foodCostLimit)) :
-      t("Outside pricing limits. Required margin is at least {1} and food cost at most {2}.", percent(state.assumptions.minimumPromoMargin), percent(state.assumptions.foodCostLimit))}
+      t("Outside pricing targets. The target margin is at least {1} and food cost at most {2}.", percent(state.assumptions.minimumPromoMargin), percent(state.assumptions.foodCostLimit))}
       {result.extraVolume !== null && t(" To match regular profit, sales volume would need to rise by {1}.", percent(result.extraVolume))}</p>
   </>;
 }
 
-function PromotionEditor({ campaign }: { campaign?: Campaign }) {
+function isDishAvailableForPromotion(dish: MenuItem, start: string, end: string) {
+  const availableFrom = dish.availableFrom?.trim();
+  const availableThrough = dish.availableThrough?.trim();
+  return dish.status?.toLowerCase() !== "discontinued" &&
+    dish.storedPrice != null && dish.storedPrice >= 0 && dish.storedPrice <= 9999999.99 &&
+    (!availableFrom || availableFrom <= start) && (!availableThrough || end <= availableThrough);
+}
+
+function PromotionEditor({ campaign, calendarDate }: { campaign?: Campaign; calendarDate?: string }) {
   const { t } = useLanguage();
-  const { state, update, notify } = useDemo();
+  const router = useRouter();
+  const { state, bangkokTime, createPromotion, savePromotion, pending: saving, notify } = useSales();
+  const today = bangkokTime.slice(0, 10);
+  const initialDate = calendarDate && calendarDate >= today ? calendarDate : today;
   const heading = useRef<HTMLHeadingElement>(null);
+  const [promotionId] = useState(() => campaign?.id ?? crypto.randomUUID());
   const [name, setName] = useState(campaign?.name ?? "");
   const [note, setNote] = useState(campaign?.note ?? "");
   const [menuIds, setMenuIds] = useState(campaign?.menuIds ?? []);
-  const [scope, setScope] = useState<"selected" | "all">("selected");
+  const [scope, setScope] = useState<"preset" | "order">(campaign && !campaign.menuIds.length ? "order" : "preset");
+  const [quantities, setQuantities] = useState<Record<string, string>>(() => Object.fromEntries(
+    (campaign?.menuIds ?? []).map(id => [id, String(campaign?.menuQuantities?.[id] ?? 1)])));
+  const [minimumBasket, setMinimumBasket] = useState(String(campaign?.minimumBasket ?? 0));
   const [candidate, setCandidate] = useState("");
   const [discountType, setDiscountType] = useState<DiscountType>(campaign?.discountType ?? "percent");
   const [discountPercent, setDiscountPercent] = useState(String(campaign?.discountType === "amount" ? 10 : campaign?.discount ?? 10));
   const [discountAmount, setDiscountAmount] = useState(campaign?.discountType === "amount" ? String(campaign.discount) : "");
-  const [start, setStart] = useState(campaign?.start ?? demo.asOf);
-  const [end, setEnd] = useState(campaign?.end ?? addDays(demo.asOf, 7));
+  const [start, setStart] = useState(campaign?.start ?? initialDate);
+  const [end, setEnd] = useState(campaign?.end ?? (calendarDate ? initialDate : addDays(today, 7)));
   const [startTime, setStartTime] = useState(campaign?.startTime ?? "");
   const [endTime, setEndTime] = useState(campaign?.endTime ?? "");
   const [occasion, setOccasion] = useState(campaign?.occasion ?? "");
   const [image, setImage] = useState(campaign?.image);
   const [imageError, setImageError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [uploading, setUploading] = useState(false);
   const deleted = campaign?.status === "Deleted";
-  const minDate = campaign && campaign.start < demo.asOf ? campaign.start : demo.asOf;
+  const minDate = campaign && campaign.start < today ? campaign.start : today;
   const amountOff = discountType === "amount";
   const discount = amountOff ? discountAmount : discountPercent;
   const value = Number(discount);
-  const validValue = discount !== "" && Number.isFinite(value) && value >= 0 && (amountOff || value <= 95);
-  const selected = state.menu.filter(item => scope === "all" || menuIds.includes(item.id));
-  const available = state.menu.filter(item => !menuIds.includes(item.id));
-  const economics = campaignEconomics(selected, state.ingredients, state.assumptions, validValue ? value : 0, discountType);
-  const exceedsTotal = amountOff && validValue && selected.length > 0 && economics.price === 0;
-  const changesOffer = campaign && (value !== campaign.discount || discountType !== (campaign.discountType ?? "percent") || selected.length !== campaign.menuIds.length ||
-    selected.some(item => !campaign.menuIds.includes(item.id)));
-  const outsideLimits = campaign?.status === "Approved" && changesOffer && !economics.eligible;
-  const validHours = (!startTime && !endTime) || Boolean(startTime && endTime && startTime < endTime);
+  const validValue = Number.isFinite(value) && value > 0 && value <= (amountOff ? 100000 : 95);
+  const minimum = Number(minimumBasket);
+  const validMinimum = minimumBasket.trim() !== "" && Number.isFinite(minimum) && minimum >= 0 &&
+    minimum <= 9999999.99 && Number(minimum.toFixed(2)) === minimum;
+  const selected = scope === "preset" ? state.menu.filter(item => menuIds.includes(item.id)) : [];
+  const validDates = isDate(start) && isDate(end) && start >= minDate && end >= start;
+  const scheduledDishes = validDates ? state.menu.filter(item => isDishAvailableForPromotion(item, start, end)) : [];
+  const scheduledIds = new Set(scheduledDishes.map(item => item.id));
+  const available = scheduledDishes.filter(item => !menuIds.includes(item.id));
+  const dishToAdd = available.find(item => item.id === candidate);
+  const unavailableNames = scope === "preset" && validDates
+    ? menuIds.filter(id => !scheduledIds.has(id)).map(id => selected.find(item => item.id === id)?.name ?? id)
+    : [];
+  const availabilityHint = unavailableNames.length
+    ? t("These dishes cannot be sold for the full promotion period: {1}. Change the dates or choose other dishes.", unavailableNames.join(", "))
+    : "";
+  const menuQuantities = Object.fromEntries(selected.map(item => [item.id, Number(quantities[item.id] ?? 1)]));
+  const validQuantities = Object.values(menuQuantities).every(quantity => Number.isInteger(quantity) && quantity >= 1 && quantity <= 999999);
+  const economics = campaignEconomics(selected, state.ingredients, state.assumptions, validValue ? value : 0,
+    discountType, validQuantities ? menuQuantities : undefined);
+  const hasOfferPreview = selected.length > 0 && validQuantities && validValue;
+  const zeroOfferTotal = hasOfferPreview && economics.price === 0;
+  const outsidePricingTargets = hasOfferPreview && !zeroOfferTotal && !economics.eligible;
+  const changesOffer = campaign && (value !== campaign.discount || discountType !== (campaign.discountType ?? "percent") ||
+    minimum !== (campaign.minimumBasket ?? 0) || selected.length !== campaign.menuIds.length ||
+    selected.some(item => !campaign.menuIds.includes(item.id) || menuQuantities[item.id] !== (campaign.menuQuantities?.[item.id] ?? 1)));
+  let hoursHint = "";
+  if (startTime && !endTime) hoursHint = t("Enter the daily end time or choose Use all day.");
+  else if (!startTime && endTime) hoursHint = t("Enter the daily start time or choose Use all day.");
+  else if ((startTime && !promotionTime.test(startTime)) ||
+    (endTime && !promotionTime.test(endTime) && endTime !== "24:00")) {
+    hoursHint = t("Use 24-hour time, for example 09:00 and 18:00.");
+  } else if (startTime && endTime && startTime >= endTime) {
+    hoursHint = t("Set an end time after the start time on the same day, or choose Use all day.");
+  }
   const unsaved = Boolean(campaign && (changesOffer || name.trim() !== campaign.name || note.trim() !== campaign.note ||
     start !== campaign.start || end !== campaign.end || image !== campaign.image || startTime !== (campaign.startTime ?? "") ||
     endTime !== (campaign.endTime ?? "") || occasion.trim() !== (campaign.occasion ?? "")));
-  const valid = Boolean(!deleted && !uploading && name.trim() && validValue && !exceedsTotal && selected.length && (scope === "all" || !candidate) &&
-    start >= minDate && end >= start && validHours && !outsideLimits);
+  const discountPrecision = amountOff ? 2 : 1;
+  const pendingDish = scope === "preset" && Boolean(dishToAdd);
+  let saveHint = "";
+  if (uploading) saveHint = t("Preparing image…");
+  else if (!name.trim()) saveHint = t("Enter a promotion name.");
+  else if (!validDates) saveHint = t("Check the start and end dates. The end date cannot be before the start date.");
+  else if (availabilityHint) saveHint = availabilityHint;
+  else if (scope === "preset" && (selected.length > 50 || (pendingDish && selected.length === 50))) {
+    saveHint = t("Use up to 50 dishes per set. Remove or clear a dish before saving.");
+  } else if (pendingDish) saveHint = t("Click Add dish to include the selected dish in the set.");
+  else if (scope === "preset" && selected.length === 0) saveHint = t("Add at least one dish to the set.");
+  else if (!validQuantities) saveHint = t("Use a whole number from 1 to 999,999 for each dish.");
+  else if (!validValue || Number(value.toFixed(discountPrecision)) !== value) {
+    saveHint = t(amountOff ? "Enter a discount from 0.01 to 100,000 USD, with up to two decimal places."
+      : "Enter a discount from 0.1% to 95%, with up to one decimal place.");
+  } else if (!validMinimum) saveHint = t("Enter a minimum purchase from 0 to 9,999,999.99 USD, with up to two decimal places.");
+  else if (zeroOfferTotal) saveHint = t(amountOff
+    ? "The discount must be lower than the set price."
+    : "The offer price must be greater than zero.");
+  else if (hoursHint) saveHint = hoursHint;
+  const valid = !deleted && !saveHint;
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -218,51 +286,94 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
     }
   }
 
-  function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!valid) return;
+    if (!valid || saving) return;
+    setSaveError("");
     const record: Campaign = {
-      id: campaign?.id ?? `CP-${crypto.randomUUID().slice(0, 8)}`,
+      id: promotionId,
       name: name.trim(), menuIds: selected.map(item => item.id), discount: amountOff ? round(value) : value, discountType, start, end,
       startTime: startTime || undefined, endTime: endTime || undefined, occasion: occasion.trim() || undefined,
-      status: campaign?.status ?? "Pending", note: note.trim(), image,
+      status: campaign?.status ?? "Approved", note: note.trim(), image,
+      offerScope: scope, menuQuantities, minimumBasket: round(minimum),
     };
-    update(previous => ({
-      ...previous,
-      campaigns: campaign ? previous.campaigns.map(item => item.id === campaign.id ? record : item) : [record, ...previous.campaigns],
-    }));
-    notify(campaign ? "Promotion updated." : "Promotion created and ready for review.");
-    if (!campaign) window.location.hash = campaignPrefix + record.id;
+    try {
+      let savedId = record.id;
+      if (campaign) {
+        await savePromotion(record);
+      } else {
+        savedId = await createPromotion(record);
+      }
+      notify(campaign ? "Promotion updated." : "Promotion created. It can be used during its scheduled hours.");
+      if (calendarDate) {
+        router.replace(`/promotions/calendar/?date=${record.start}`);
+      } else if (!campaign) {
+        window.location.hash = campaignPrefix + savedId;
+      }
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "The promotion could not be saved.");
+    }
   }
 
   return <div className={styles.workspace}>
-    <a className={`button compact ${styles.backLink}`} href="#promotions">{t("Back to promotions")}</a>
+    {calendarDate
+      ? <Link className={`button compact ${styles.backLink}`} href={`/promotions/calendar/?date=${calendarDate}`}>{t("Back to calendar")}</Link>
+      : <a className={`button compact ${styles.backLink}`} href="#promotions">{t("Back to promotions")}</a>}
     <div className={styles.heading}>
       <h1 ref={heading} tabIndex={-1}>{campaign?.name ?? t("Create promotion")}</h1>
       {campaign && <PromotionBadge campaign={campaign} />}
     </div>
     <form className={styles.editor} onSubmit={save}>
-      <Panel title={t("Promotion details")} description={t("Choose the dishes, discount, and promotion dates.")}>
+      <Panel title={t("Promotion details")} description={t("Promotion dates and times use Thailand time (UTC+7).")}>
         <fieldset className={`form-stack ${styles.editorFields}`} disabled={deleted}>
           <Field label={t("Promotion name")}><input value={name} maxLength={60} onChange={event => setName(event.target.value)} required /></Field>
+          <div className="field-grid">
+            <Field label={t("Start date")}><input type="date" min={minDate} required value={start} onChange={event => {
+              setStart(event.target.value);
+              if (event.target.value > end) setEnd(event.target.value);
+            }} /></Field>
+            <Field label={t("End date")}><input type="date" min={start || minDate} required value={end} onChange={event => setEnd(event.target.value)} /></Field>
+          </div>
+          <div className="field-grid">
+            <Field label={t("Daily start time")} hint={t("Use HH:mm, or leave both times blank for an all-day offer.")}>
+              <input type="text" placeholder="09:00" autoComplete="off" maxLength={5}
+                value={startTime} onChange={event => setStartTime(event.target.value)} />
+            </Field>
+            <Field label={t("Daily end time")} hint={t("Use 24:00 to end at midnight.")}>
+              <input type="text" placeholder="18:00" autoComplete="off" maxLength={5}
+                value={endTime} onChange={event => setEndTime(event.target.value)} />
+            </Field>
+          </div>
+          {hoursHint && <p className="notice warning">{hoursHint}</p>}
           <Field label={t("Description (optional)")}><textarea maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></Field>
-          <Field label={t("Applies to")}><Select value={scope} onChange={event => setScope(event.target.value === "all" ? "all" : "selected")}>
-            <option value="selected">{t("Selected menu items")}</option><option value="all">{t("All menu items")}</option>
+          <Field label={t("Applies to")}><Select value={scope} onChange={event => setScope(event.target.value === "order" ? "order" : "preset")}>
+            <option value="preset">{t("Preset menu set")}</option><option value="order">{t("Entire bill")}</option>
           </Select></Field>
-          {scope === "selected" && <fieldset className={styles.itemPicker}>
-            <legend>{t("Menu items")}</legend>
+          {scope === "preset" && <fieldset className={styles.itemPicker}>
+            <legend>{t("Menu items per set")}</legend>
+            <p className="form-hint">{t("POS adds these items and quantities when this promotion is selected.")}</p>
             <div className={styles.itemPickerControls}>
-              <Select aria-label={t("Choose a dish for the promotion")} value={candidate} disabled={!available.length} onChange={event => setCandidate(event.target.value)}>
-                <option value="">{available.length ? t("Choose a dish") : t("All dishes added")}</option>
+              <Select aria-label={t("Choose a dish for the promotion")} value={dishToAdd?.id ?? ""} disabled={!available.length} onChange={event => setCandidate(event.target.value)}>
+                <option value="">{available.length ? t("Choose a dish") : t("No more dishes available for these dates")}</option>
                 {available.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </Select>
-              <button type="button" className="button" disabled={!candidate} onClick={() => {
-                setMenuIds(previous => [...previous, candidate]);
+              <button type="button" className="button" disabled={!dishToAdd || selected.length >= 50} onClick={() => {
+                if (!dishToAdd) return;
+                setMenuIds(previous => [...previous, dishToAdd.id]);
+                setQuantities(previous => ({ ...previous, [dishToAdd.id]: "1" }));
                 setCandidate("");
               }}><Plus size={15} aria-hidden="true" />{t("Add dish")}</button>
             </div>
+            {pendingDish && selected.length < 50 && <p className="form-hint">
+              {t("Click Add dish to include the selected dish in the set.")}
+            </p>}
             {selected.length > 0 && <ul className={styles.selectedDishes}>
-              {selected.map(item => <li key={item.id}>{item.name}
+              {selected.map(item => <li key={item.id}><span>{item.name}</span>
+                <input type="number" aria-label={t("Quantity for {1}", item.name)} min="1" max="999999" step="1" required
+                  value={quantities[item.id] ?? "1"} onChange={event => {
+                    const quantity = event.target.value;
+                    setQuantities(previous => ({ ...previous, [item.id]: quantity }));
+                  }} />
                 <button type="button" className="icon-button" aria-label={t("Remove {1}", item.name)} onClick={() => setMenuIds(previous => previous.filter(id => id !== item.id))}><X size={14} aria-hidden="true" /></button>
               </li>)}
             </ul>}
@@ -272,32 +383,22 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
               <option value="percent">{t("Percentage off")}</option><option value="amount">{t("Amount off")}</option>
             </Select></Field>
             <Field label={amountOff ? t("Amount off (USD)") : t("Discount (%)")} hint={amountOff ? t("Subtracted once from the offer total.") : undefined}>
-              <input type="number" min="0" max={amountOff ? undefined : 95} step={amountOff ? ".01" : ".1"} required value={discount}
+              <input type="number" min="0" max={amountOff ? 100000 : 95} step={amountOff ? ".01" : ".1"} required value={discount}
                 onChange={event => (amountOff ? setDiscountAmount : setDiscountPercent)(event.target.value)} />
             </Field>
           </div>
-          {exceedsTotal && <p className="notice warning">{t("The discount must be less than the")} {money(economics.regularPrice)} {t("offer total.")}</p>}
-          <div className="field-grid">
-            <Field label={t("Start date")}><input type="date" min={minDate} required value={start} onChange={event => {
-              setStart(event.target.value);
-              if (event.target.value > end) setEnd(event.target.value);
-            }} /></Field>
-            <Field label={t("End date")}><input type="date" min={start || minDate} required value={end} onChange={event => setEnd(event.target.value)} /></Field>
-          </div>
-          <div className="field-grid">
-            <Field label={t("Daily start time")} hint={t("Leave both times blank for an all-day offer.")}><input type="time" value={startTime} onChange={event => setStartTime(event.target.value)} /></Field>
-            <Field label={t("Daily end time")}><input type="time" value={endTime} onChange={event => setEndTime(event.target.value)} /></Field>
-          </div>
-          {!validHours && <p className="notice warning">{t("Enter both times with the end later than the start.")}</p>}
+          <Field label={t("Minimum purchase (USD)")} hint={t("Use 0 when this offer has no minimum purchase.")}>
+            <input type="number" min="0" max="9999999.99" step=".01" value={minimumBasket} required
+              onChange={event => setMinimumBasket(event.target.value)} />
+          </Field>
           <Field label={t("Holiday or occasion (optional)")}><input value={occasion} maxLength={80} onChange={event => setOccasion(event.target.value)} /></Field>
-          {selected.length > 0 && validValue && !exceedsTotal && <details className={styles.preview}>
+          {hasOfferPreview && !zeroOfferTotal && <details className={styles.preview}>
             <summary>{t("Offer preview")} <span>{money(economics.price)} · {percent(economics.margin)} {t("margin")}</span></summary>
             <ScenarioResults result={economics} />
           </details>}
-          {outsideLimits && !exceedsTotal && <p className="notice warning">{t("Adjust the offer to meet your margin and food cost limits before saving.")}</p>}
-          {selected.length > 0 && validValue && !exceedsTotal && <ul className={styles.offerItems} aria-label={t("Prices for promotion items")}>{selected.map((item, index) => {
+          {hasOfferPreview && !zeroOfferTotal && <ul className={styles.offerItems} aria-label={t("Prices for promotion items")}>{selected.map((item, index) => {
             const line = economics.itemPrices[index];
-            return <li key={item.id}><Link className="table-link" href={`/menu/#menu-${item.id}`}>{item.name}</Link>
+            return <li key={item.id}><Link className="table-link" href={`/menu/#menu-${item.id}`}>{item.name} × {menuQuantities[item.id]}</Link>
               <span><s>{money(line.regularPrice)}</s> <strong>{money(line.price)}</strong></span></li>;
           })}</ul>}
         </fieldset>
@@ -307,7 +408,7 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
           <div className={styles.editorFields}>
             <img className={styles.imagePreview} src={promotionImage({ image, menuIds: selected.map(item => item.id) })} alt={t("Promotion banner preview")} width={680} height={452} />
             {!deleted && <>
-              <Field label={t("Upload promotion image")} hint={t("JPG, PNG, or WebP. The image stays in this browser.")}>
+              <Field label={t("Upload promotion image")} hint={t("Optional. JPG, PNG, or WebP.")}>
                 <input type="file" accept={localImageAccept} disabled={uploading} onChange={event => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
@@ -322,11 +423,23 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
             </>}
           </div>
         </Panel>
-        {campaign && <PromotionActions campaign={campaign} unsaved={unsaved}
-          onDecision={entry => setNote(previous => [previous, entry].filter(Boolean).join("\n"))} />}
+        {campaign && <PromotionActions campaign={campaign} unsaved={unsaved} availabilityHint={availabilityHint} />}
       </aside>
       {!deleted && <div className={`form-end ${styles.editorFooter}`}>
-        <button type="submit" className="button primary" disabled={!valid}>{campaign ? t("Save changes") : t("Create promotion")}</button>
+        {saveError && <p className={`notice warning ${styles.saveHint}`} role="alert">
+          {t("Unable to save to Supabase: {1}", t(saveError))}
+        </p>}
+        {saveHint && <p id="promotion-save-hint" className={`form-hint ${styles.saveHint}`} role="status">{saveHint}</p>}
+        {hoursHint && <button type="button" className="button" disabled={saving} onClick={() => {
+          setStartTime("");
+          setEndTime("");
+        }}>{t("Use all day")}</button>}
+        {!saveHint && outsidePricingTargets && <p id="promotion-pricing-warning" className={`form-hint ${styles.saveHint}`} role="status">
+          {t("Margin {1} · food cost {2}. Outside pricing targets. You can still save.", percent(economics.margin), percent(economics.foodCost))}
+        </p>}
+        <button type="submit" className="button primary"
+          aria-describedby={saveHint ? "promotion-save-hint" : outsidePricingTargets ? "promotion-pricing-warning" : undefined}
+          disabled={saving || !valid}>{t(saving ? "Saving promotion…" : campaign ? "Save changes" : "Create promotion")}</button>
       </div>}
     </form>
     {campaign && <PromotionSales campaign={campaign} />}
@@ -335,14 +448,14 @@ function PromotionEditor({ campaign }: { campaign?: Campaign }) {
 
 function PromotionSales({ campaign }: { campaign: Campaign }) {
   const { t } = useLanguage();
-  const { state } = useDemo();
+  const { state } = useSales();
   const linked = postedSales(state.sales.filter(line => line.promotionId === campaign.id));
   const outside = linked.filter(line => !withinCampaign(line, campaign)).length;
   const units = total(linked.map(line => line.units));
   const sales = round(total(linked.map(line => line.net)));
   const discount = round(total(linked.map(line => line.netDiscount)));
   const meals = state.menu.filter(item => campaign.menuIds.includes(item.id));
-  const offer = campaignEconomics(meals, state.ingredients, state.assumptions, campaign.discount, campaign.discountType);
+  const offer = campaignEconomics(meals, state.ingredients, state.assumptions, campaign.discount, campaign.discountType, campaign.menuQuantities);
 
   function exportFeatures() {
     downloadFeatures("promotion", ["promotion_id", "start_date", "end_date", "daily_start", "daily_end", "occasion", "menu_ids",
@@ -367,48 +480,45 @@ function PromotionSales({ campaign }: { campaign: Campaign }) {
   </Panel>;
 }
 
-function PromotionActions({ campaign, unsaved, onDecision }: { campaign: Campaign; unsaved: boolean; onDecision: (entry: string) => void }) {
-  const { formatDate, t } = useLanguage();
-  const { state, update, notify } = useDemo();
-  const [reason, setReason] = useState("");
+function PromotionActions({ campaign, unsaved, availabilityHint }: {
+  campaign: Campaign; unsaved: boolean; availabilityHint: string;
+}) {
+  const { t } = useLanguage();
+  const { state, bangkokTime, savePromotion, pending: saving, notify } = useSales();
+  const today = bangkokTime.slice(0, 10);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const status = campaignStatus(campaign);
-  const pending = status === "Pending";
+  const status = campaignStatus(campaign, today);
+  const canShowActivation = status === "Pending" || status === "Inactive";
   const live = status === "Active" || status === "Coming soon";
   const selected = state.menu.filter(item => campaign.menuIds.includes(item.id));
-  const report = campaignEconomics(selected, state.ingredients, state.assumptions, campaign.discount, campaign.discountType);
-  const canActivate = !unsaved && report.eligible && campaign.end >= demo.asOf;
-  const activationHint = unsaved ? "Save changes before activating." : campaign.end < demo.asOf ? "Save a new date range before activating." :
-    !report.eligible ? "The saved offer must meet your margin and food cost limits." : "";
+  const report = campaignEconomics(selected, state.ingredients, state.assumptions, campaign.discount, campaign.discountType, campaign.menuQuantities);
+  const validOffer = campaign.discount > 0 && (!campaign.menuIds.length || report.price > 0);
+  const canActivate = !unsaved && !availabilityHint && validOffer && campaign.end >= today;
+  const activationHint = unsaved ? "Save changes before activating." : campaign.end < today ? "Save a new date range before activating." :
+    !validOffer ? "Save a valid discount and offer price before activating." : "";
 
-  function changeStatus(nextStatus: Campaign["status"], message: string) {
-    const entry = pending && nextStatus !== "Deleted" ? `${nextStatus} · ${formatDate(demo.asOf, true)}: ${reason.trim()}` : "";
-    update(previous => ({ ...previous, campaigns: previous.campaigns.map(item => item.id === campaign.id ? {
-      ...item, status: nextStatus,
-      note: entry ? [item.note, entry].filter(Boolean).join("\n") : item.note,
-    } : item) }));
-    if (entry) onDecision(entry);
-    setConfirmDelete(false);
-    setReason("");
-    notify(message);
+  async function changeStatus(nextStatus: Campaign["status"], message: string) {
+    if (saving) return;
+    try {
+      await savePromotion({ ...campaign, status: nextStatus }, true);
+      setConfirmDelete(false);
+      notify(message);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The promotion status could not be saved.", "error");
+    }
   }
 
   return <Panel title={t("Status")} actions={<PromotionBadge campaign={campaign} />}>
-    <div className={`form-stack ${styles.editorFields}`}>
-      {pending && <Field label={t("Manager decision reason")}><textarea value={reason} maxLength={240} onChange={event => setReason(event.target.value)} /></Field>}
+    <fieldset className={`form-stack ${styles.editorFields}`} disabled={saving}>
       {status === "Deleted" ? <button type="button" className="button" onClick={() => changeStatus("Inactive", "Promotion restored as inactive.")}>{t("Restore as inactive")}</button> :
         <div className={styles.statusActions}>
-          {pending && <>
-            <button type="button" className="button primary" disabled={!reason.trim() || !canActivate}
-              onClick={() => changeStatus("Approved", "Promotion approved.")}>{t("Approve promotion")}</button>
-            <button type="button" className="button" disabled={!reason.trim()} onClick={() => changeStatus("Rejected", "Promotion rejected.")}>{t("Reject")}</button>
-          </>}
           {live && <button type="button" className="button" onClick={() => changeStatus("Inactive", "Promotion set to inactive.")}>{t("Set inactive")}</button>}
-          {status === "Inactive" && <button type="button" className="button primary" disabled={!canActivate}
+          {canShowActivation && <button type="button" className="button primary" disabled={!canActivate}
             onClick={() => changeStatus("Approved", "Promotion activated.")}>{t("Activate promotion")}</button>}
           {!confirmDelete && <button type="button" className={`button ${styles.deleteAction}`} onClick={() => setConfirmDelete(true)}>{t("Delete promotion")}</button>}
         </div>}
-      {(pending || status === "Inactive") && activationHint && <p className="form-hint">{t(activationHint)}</p>}
+      {canShowActivation && (activationHint || availabilityHint) &&
+        <p className="form-hint">{availabilityHint || t(activationHint)}</p>}
       {confirmDelete && <div className={styles.deleteConfirm} role="group" aria-label={t("Confirm deletion")}>
         <p><strong>{t("Delete this promotion?")}</strong> {t("It will move to Deleted in the promotion list.")}</p>
         <div className={styles.statusActions}>
@@ -416,6 +526,6 @@ function PromotionActions({ campaign, unsaved, onDecision }: { campaign: Campaig
           <button type="button" className={`button ${styles.deleteButton}`} onClick={() => changeStatus("Deleted", "Promotion moved to Deleted.")}>{t("Confirm deletion")}</button>
         </div>
       </div>}
-    </div>
+    </fieldset>
   </Panel>;
 }

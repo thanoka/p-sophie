@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
 import { RotateCcw, Store } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Field, Modal, PageHeading, Panel } from "@/components/ui";
@@ -8,6 +9,7 @@ import { WorkspaceTools } from "@/components/workspace";
 import { demo, zones } from "@/lib/demo";
 import { useLanguage } from "@/lib/language";
 import { localImageAccept, prepareLocalImage } from "@/lib/local-image";
+import { getSupabaseClient } from "@/lib/supabase";
 import styles from "./settings.module.css";
 
 export function Settings() {
@@ -21,19 +23,17 @@ export function Settings() {
     <div className="settings-grid">
       <RestaurantProfileForm key={JSON.stringify(profile)} profile={profile} />
       <Panel title={t("Operating assumptions")} description={t("Used in pricing, promotion checks, and stock capacity.")}>
+        <StoreOverheadForm />
         <form className="form-stack panel-form" key={JSON.stringify(assumptions)} onSubmit={event => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
           const next = {
-            overhead: Number(form.get("overhead")), foodCostLimit: Number(form.get("foodCost")), minimumPromoMargin: Number(form.get("promoMargin")),
+            foodCostLimit: Number(form.get("foodCost")), minimumPromoMargin: Number(form.get("promoMargin")),
             capacities: { Chilled: Number(form.get("Chilled")), Dry: Number(form.get("Dry")), Frozen: Number(form.get("Frozen")) },
           };
-          update(previous => ({ ...previous, assumptions: next }));
+          update(previous => ({ ...previous, assumptions: { ...previous.assumptions, ...next } }));
           notify("Operating assumptions saved.");
         }}>
-          <Field label={t("Overhead multiplier")} hint={t("Applied to the recipe ingredient cost.")}>
-            <input type="number" name="overhead" min="1" max="3" step="0.01" defaultValue={assumptions.overhead} required />
-          </Field>
           <div className="field-grid">
             <Field label={t("Food cost ceiling (%)")}><input type="number" name="foodCost" min="1" max="100" step="0.1" defaultValue={assumptions.foodCostLimit} required /></Field>
             <Field label={t("Minimum promo margin (%)")}><input type="number" name="promoMargin" min="0" max="100" step="0.1" defaultValue={assumptions.minimumPromoMargin} required /></Field>
@@ -61,6 +61,80 @@ export function Settings() {
       <div className="dialog-actions"><button type="button" className="button" onClick={() => setConfirm(false)}>{t("Cancel")}</button><button type="button" className="button primary" onClick={() => { reset(); setConfirm(false); }}>{t("Restore sample data")}</button></div>
     </Modal>}
   </>;
+}
+
+function StoreOverheadForm() {
+  const { t } = useLanguage();
+  const { notify } = useDemo();
+  const [userId, setUserId] = useState<string | null>();
+  const [multiplier, setMultiplier] = useState<number>();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    try {
+      const { data: { subscription } } = getSupabaseClient().auth.onAuthStateChange((_event, session) => {
+        setUserId(session?.user.id ?? null);
+      });
+      return () => subscription.unsubscribe();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load the store overhead multiplier.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    setMultiplier(undefined);
+    setError("");
+    async function load() {
+      try {
+        const { data, error } = await getSupabaseClient().rpc("sales_read_overhead");
+        if (error) throw new Error(error.message);
+        if (typeof data !== "number") throw new Error("Could not load the store overhead multiplier.");
+        if (active) setMultiplier(data);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not load the store overhead multiplier.");
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [userId]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !userId) return;
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+    setError("");
+    try {
+      const { data, error } = await getSupabaseClient().rpc("sales_save_overhead", {
+        new_multiplier: Number(form.get("overhead")),
+      });
+      if (error) throw new Error(error.message);
+      if (typeof data !== "number") throw new Error("Could not save the store overhead multiplier.");
+      setMultiplier(data);
+      notify("Store overhead multiplier saved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the store overhead multiplier.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (userId === null) return <div className="panel-form">
+    <Link href="/menu/">{t("Sign in to change the store overhead multiplier.")}</Link>
+  </div>;
+
+  return <form className="form-stack panel-form" onSubmit={save}>
+    {error && <p className="notice warning" role="alert">{t(error)}</p>}
+    {multiplier === undefined ? (!error && <p role="status">{t("Loading Supabase records…")}</p>) : <>
+      <Field label={t("Overhead multiplier")} hint={t("Saved in Supabase and applied to the recipe ingredient cost.")}>
+        <input key={multiplier} type="number" name="overhead" min="1" max="3" step="0.01" defaultValue={multiplier} disabled={saving} required />
+      </Field>
+      <div className="form-end"><button type="submit" className="button primary" disabled={saving}>{t("Save overhead multiplier")}</button></div>
+    </>}
+  </form>;
 }
 
 function RestaurantProfileForm({ profile }: { profile: typeof demo.profile }) {
