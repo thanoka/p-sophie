@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Forecast } from "@/features/forecast";
+import { DailyForecast } from "@/features/daily-forecast";
 
 export const metadata: Metadata = { title: "Demand Forecast | StockSophie" };
 
 export default function ForecastPage() {
-  return <Forecast />;
+  return <DailyForecast />;
 }

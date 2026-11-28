@@ -1,0 +1,30 @@
+.pictureField {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.picturePreview {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--muted);
+}
+
+.picturePreview img { width: 100%; height: 100%; object-fit: contain; }
+
+.pictureControls {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+  justify-items: start;
+}
+
+.pictureControls > :global(.field) { width: 100%; }

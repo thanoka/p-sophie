@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "approvalReference": "owner-2026-11-26-live13-3x8",
+  "approvedOn": "2026-11-26",
+  "authority": "project_owner_chat_approval",
+  "featureSchema": "live_sales_calendar_13",
+  "featureOrder": [
+    "sku_id",
+    "sales_lag_1w",
+    "sales_lag_2w",
+    "sales_lag_4w",
+    "sales_mean_prev_4w",
+    "week_sin",
+    "week_cos",
+    "sales_lag_3w",
+    "sales_lag_8w",
+    "sales_mean_prev_2w",
+    "sales_mean_prev_8w",
+    "sales_std_prev_4w",
+    "sales_trend_vs_4w"
+  ],
+  "validation": {
+    "folds": 3,
+    "validationWeeksPerFold": 8,
+    "holdoutFraction": 0.2,
+    "minimumInitialCalendarWeeks": 52,
+    "holdoutUntouchedDuringSelection": true
+  },
+  "sourceRunId": "ea1013be-9dc6-4eeb-a982-bed9363d18b4",
+  "quantitySemantics": "unverified",
+  "supersedesQuantityConfirmationOn": "2026-11-25",
+  "productionTrainingApproved": false,
+  "liveDeploymentApproved": false,
+  "simulationFeatureSchema": "colab_v4_50",
+  "conditions": [
+    "verified_net_quantity_and_refund_rules",
+    "verified_source_coverage_and_gap_policy",
+    "point_in_time_features_and_recursive_validation",
+    "validated_metrics_and_naive_baseline_comparison"
+  ]
+}

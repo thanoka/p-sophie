@@ -1,0 +1,108 @@
+-- PROPOSAL ONLY: do not execute. No deployed write capability is assumed.
+-- Existing Supplier is ingredient-grain, identified only by display name in the reader.
+-- Existing Purchase_Orders exposes Batch_ID, SKU_ID, Qty_Base, Purchase_Units,
+-- Status, Order_Date, Receipt_Date; none proves actual received quantities or advice linkage.
+--
+-- Required API contracts (server getUser on every request, no service key in browser):
+-- GET /api/purchasing/lifecycle : capabilities; current implementation fails closed.
+-- POST /api/purchasing/suppliers : supplierId, expectedVersion, name, contact, active.
+-- PATCH /api/purchasing/suppliers/{id} : same versioned fields; require operator
+-- permission confirmed by database, not client role. Display-name changes must not
+-- reassign existing Supplier ingredient rows until stable keys and FK mappings are verified.
+-- POST /api/purchasing/orders : adviceId, forecastRunId, snapshotId, ingredientSkuId,
+-- quantityBase, unit, supplierId, expectedAnalysisVersion, idempotencyKey.
+-- Server reloads stock/demand/open POs, validates current advice and purchase units;
+-- derive identity server-side. Return confirmed PO ID and link only after transaction commit.
+-- Same identity/same immutable request returns existing PO; changed request -> 409.
+-- POST /api/purchasing/orders/{id}/receipts : eventId, quantityBase, actualReceivedAt,
+-- expectedVersion. Require database-authorized manager; forbid future receipts.
+-- POST /api/purchasing/orders/{id}/cancellations : eventId, quantityBase, reason,
+-- expectedVersion. Cancel only open quantity, invalidate advice, reload/recompute
+-- from current stock/demand/remaining open PO balances; never recreate previous order.
+--
+-- Required additive database objects, subject to metadata result and team approval:
+-- 1. Stable supplier ID + version, active state and contact fields, normalized supply links.
+-- 2. Advice/PO link: unique (business_scope, mode, run_id, snapshot_id, ingredient_id,
+-- advice_kind); immutable payload hash + PO FK, original advice ID and actor/time.
+-- The snapshot/run identity alone cannot prevent equivalent purchases in another run:
+-- lock the ingredient/business scope and reconcile remaining open POs before creating.
+-- 3. Receipt/cancellation event ledger: unique (PO ID,event ID), actor, actual time,
+-- kind, positive base quantity, unit, reason; append-only audit.
+-- 4. Transaction RPC must lock the PO row FOR UPDATE, reject overreceipt/cancellation,
+-- enforce ordered >= received + cancelled, and update optimistic version atomically.
+-- Receipt_Date or Received status is never sufficient to create a receipt event.
+-- 5. RLS/GRANTS: no anon access; authenticated reads within business scope only;
+-- no direct client INSERT/UPDATE/DELETE on the ledger/link; execute narrowly-scoped
+-- RPC only for verified operators/managers; receipt manager rule must be team-approved.
+-- 6. RPC transaction must use fixed search_path, auth.uid(), explicit authorization,
+-- immutable identity/payload comparison and durable replay after server restart.
+--
+-- Executable DDL/RPC is intentionally withheld until the existing PKs/FKs, business
+-- scope and manager role mapping are returned by read-lifecycle-capabilities.sql.
+-- Creating guessed foreign keys or inventing a manager policy would be unsafe.
+SELECT 'proposal_only_no_writes_enabled' AS persistence_readiness;
+
+-- MINIMUM CHANGE SET / APPROVAL GATES (2026-11-25)
+-- Existing capabilities evidenced by repository readers:
+-- Supplier: ingredient-grain names, description, supplies, MOQ and lead time.
+-- Purchase_Orders: Batch_ID, SKU_ID, Supplier_Name, ordered quantities, status/dates.
+-- SKU: daily Opening_Stock, Stock_In, Usage, Waste_Usage, Closing_Stock and FIFO fields.
+-- operations_role(): reader allows viewer/operator; neither establishes receipt-manager authority.
+-- record_waste/update_waste: existing WasteReport writer; NOT an inventory receipt API.
+-- Remote deployment of these definitions is not established by local SQL files.
+--
+-- CONDITIONAL MIGRATION ORDER (do not create replacements before metadata verification):
+-- A. Reuse the existing supplier identity/header table if one exists. If Supplier is the
+-- only ingredient-grain table, a stable supplier header is the only justified new
+-- supplier table; link existing rows to that header. Add active boolean, optimistic
+-- version bigint, contact fields and actor/time only where absent. Backfill identity
+-- with owner-approved grouping; never use unreviewed name-only deduplication.
+-- Preserve Supplier_Name compatibility in Purchase_Orders and SKU_Master.
+-- B. Reuse Purchase_Orders PK once proven; Batch_ID being rendered as a row key is
+-- not proof of uniqueness. Store advice_id, run_id, snapshot_id, scope, mode,
+-- request hash and idempotency identity ON the existing PO row if its grain is one
+-- advice/ingredient/order. A link table is needed ONLY if verified cardinality is many-to-many.
+-- Add one unique constraint on (business scope, mode, idempotency identity).
+-- Add version only if absent. Existing unlinked legacy rows stay unlinked.
+-- C. Reuse an existing receipt/cancellation/stock movement ledger if available.
+-- Only if absent: one append-only quantity-event table, not separate receipt and
+-- cancellation tables. Its PO FK must use the proven PK and exact database type.
+-- Unique (PO PK,event ID); CHECK positive finite quantity; kind receipt/cancellation;
+-- unit, actor, occurrence time, reason, immutable request hash. Base quantities only
+-- after verified unit/pack conversion. Derive open = ordered - receipts - cancellations.
+-- D. Reuse current authorization predicates. Add receipt-manager predicate only
+-- after the team confirms roles/scope. No hardcoded user IDs or invented manager role.
+-- No direct authenticated table writes; revoke default PUBLIC/anon RPC execute;
+-- grant only approved RPC signatures and keep server getUser + database auth.uid checks.
+-- E. Atomic create RPC: lock shared scope+ingredient before stock/open-PO revalidation,
+-- then insert/replay idempotency identity and PO in the SAME transaction. The unique
+-- key handles retries; ingredient locking and fresh open-PO checks cover different runs.
+-- Atomic event RPC: lock PO, compare version, replay identical event, reject changed
+-- payload/overreceipt/overcancellation. Authorize manager before any receipt.
+-- F. Receipt inventory integration must reuse the existing stock writer/trigger.
+-- If none exists, DO NOT guess Closing_Stock updates: approve the daily snapshot
+-- grain, receipt posting date, closed-day handling, FIFO allocation and valuation first.
+-- Apply receipt delta once atomically with event insert. Cancellation never removes
+-- received stock; cancel only unreceived balance. No double credit on replay.
+-- G. Existing Waste RPC interprets Status=Received and Qty_Base as batch received
+-- quantity. Partial receipts cannot change this meaning silently: review whether
+-- Waste should read actual receipt ledger total before enabling partial receipt.
+-- Do not overwrite Qty_Base (ordered quantity) with cumulative received quantity.
+-- H. Cancellation response must contain new PO version/open balance and
+-- adviceRefreshRequired=true. Reload authenticated stock, demand and ALL remaining
+-- open quantities; existing application refresh helper is preparation, not a database writer.
+--
+-- AFFECTED API CONTRACTS:
+-- Supplier POST/PATCH -> approved supplier transaction RPC with stable ID/version.
+-- Order POST -> approved atomic create RPC -> confirmed PO ref + existing advice ID.
+-- Receipt/cancellation POST -> approved event RPC -> version/balance/refresh signal.
+-- GET lifecycle remains fail-closed until the deployed functions are verified.
+-- Existing PO read API/adapter and Waste RPC behavior must remain compatible.
+--
+-- EXACT DDL BLOCKER:
+-- No PK types, supplier cardinality, existing ledgers/triggers, business scope or
+-- manager predicate evidence has been supplied. Therefore no executable ALTER,
+-- CREATE FUNCTION, GRANT or RLS migration is approved or safely derivable yet.
+-- Run the separate read-only evidence script manually and provide metadata results.
+-- Resolve A/B/C reuse choices from those results, then generate only absent objects.
+-- This proposal must not be represented as an executable migration or deployed capability.

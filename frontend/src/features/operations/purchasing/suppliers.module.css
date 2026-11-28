@@ -1,0 +1,10 @@
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block: 3px; }
+.actions > :global(.icon-button) { width: 32px; height: 32px; }
+.resultCount { margin-left: auto; color: var(--muted); font-size: .8rem; }
+.ingredientCount { display: inline-flex; justify-content: center; min-width: 29px; padding: 2px 7px; border-radius: 6px; color: var(--accent-ink); background: var(--accent-tint); font-variant-numeric: tabular-nums; }
+.address { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.note { padding: 12px var(--panel-inset); color: var(--muted); font-size: .78rem; border-top: 1px solid var(--line); }
+.assignments { max-height: 250px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.assignments p { color: var(--muted); font-size: .8rem; margin-bottom: 8px; }
+.assignments label { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 5px 0; font-size: .87rem; }
+.assignments small { margin-left: auto; color: var(--muted); }

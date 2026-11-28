@@ -1,19 +1,35 @@
 import data from "@/data/demo.json";
 import salesHistory from "@/data/sales.json";
 
+import { outstandingQuantity, type PurchaseOrder } from "../../../backend/modules/operations/purchasing";
+
 export const demo = data;
 export const zones = ["Chilled", "Dry", "Frozen"] as const;
 export type Zone = (typeof zones)[number];
 export type Ingredient = (typeof data.ingredients)[number];
-export type Batch = (typeof data.batches)[number];
-export type MenuItem = (typeof data.menu)[number];
-export type Waste = (typeof data.waste)[number];
+export type Batch = (typeof data.batches)[number] & { receivedOn?: string; receivedQuantity?: number; orderId?: string };
+export type MenuItem = (typeof data.menu)[number] & {
+  storedPrice?: number;
+  storedCost?: number;
+  storedIngredientCost?: number;
+  status?: string;
+  availableFrom?: string;
+  availableThrough?: string;
+};
+export type Waste = (typeof data.waste)[number] & { batchExpiry?: string; batchReceivedOn?: string };
 export type Assumptions = typeof data.assumptions;
 export type DiscountType = "percent" | "amount";
 export type Campaign = Omit<(typeof data.campaigns)[number], "status" | "image"> & {
   status: "Pending" | "Approved" | "Rejected" | "Ended" | "Inactive" | "Deleted";
   discountType?: DiscountType;
   image?: string;
+  startTime?: string;
+  endTime?: string;
+  occasion?: string;
+  weekdays?: string;
+  menuQuantities?: Record<string, number>;
+  minimumBasket?: number;
+  offerScope?: "preset" | "order";
 };
 
 export type Adjustment = {
@@ -25,7 +41,7 @@ export type Adjustment = {
   date: string;
 };
 
-export type Order = { id: string; ingredientId: string; quantity: number; status: "Approved" | "Received" | "Cancelled" };
+export type Order = PurchaseOrder;
 
 export const money = (value: number, digits = 2) => new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits,
@@ -37,34 +53,51 @@ export const total = (values: number[]) => values.reduce((sum, value) => sum + v
 export const change = (current: number, previous: number) => previous === 0 ? null : (current - previous) / previous * 100;
 export const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(demo.asOf)) / 86_400_000);
 export const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
-export const dateLabel = (date: string, year = false) => new Intl.DateTimeFormat("en-US", {
+export const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
+export function isDate(date: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && addDays(date, 0) === date;
+}
+
+export function localDate() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+export const dateLabel = (date: string, year = false, locale = "en-US") => new Intl.DateTimeFormat(locale, {
   month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}), timeZone: "UTC",
 }).format(new Date(date));
 
-export function rangeLabel(from: string, to: string) {
-  if (from === to) return dateLabel(to, true);
-  const start = from.slice(0, 7) === to.slice(0, 7) ? dateLabel(from) : dateLabel(from, from.slice(0, 4) !== to.slice(0, 4));
-  return `${start} – ${dateLabel(to, true)}`;
+export function rangeLabel(from: string, to: string, locale = "en-US") {
+  if (from === to) return dateLabel(to, true, locale);
+  const start = from.slice(0, 7) === to.slice(0, 7) ? dateLabel(from, false, locale) : dateLabel(from, from.slice(0, 4) !== to.slice(0, 4), locale);
+  return `${start} – ${dateLabel(to, true, locale)}`;
 }
 
 export function priceMenu(item: MenuItem, ingredients: Ingredient[], assumptions: Assumptions, markup = item.markup) {
-  const ingredientCost = total(item.recipe.map(line => line.quantity * (ingredients.find(ingredient => ingredient.id === line.ingredientId)?.cost ?? 0)));
-  const cost = ingredientCost * assumptions.overhead;
+  const useStored = markup === item.markup;
+  const recipeCost = total(item.recipe.map(line => line.quantity * (ingredients.find(ingredient => ingredient.id === line.ingredientId)?.cost ?? 0)));
+  const ingredientCost = item.storedIngredientCost ?? recipeCost;
+  const cost = item.storedCost ?? ingredientCost * assumptions.overhead;
   const calculatedPrice = Math.max(0.99, Math.ceil(cost * (1 + (markup ?? 0) / 100) - 1e-9) - 0.01);
-  const price = item.fixedPrice ?? round(calculatedPrice);
+  const price = (useStored ? item.storedPrice : undefined) ?? item.fixedPrice ?? round(calculatedPrice);
   const profit = price - cost;
   return { ingredientCost, cost, price, profit, margin: profit / price * 100, foodCost: ingredientCost / price * 100 };
 }
 
-export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], assumptions: Assumptions, discount: number, discountType: DiscountType = "percent") {
-  const lines = items.map(item => priceMenu(item, ingredients, assumptions));
+export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], assumptions: Assumptions, discount: number,
+  discountType: DiscountType = "percent", quantities?: Readonly<Record<string, number>>) {
+  const lines = items.map(item => {
+    const { price, ingredientCost, cost } = priceMenu(item, ingredients, assumptions);
+    const units = quantities?.[item.id] ?? 1;
+    return { price: round(price) * units, ingredientCost: ingredientCost * units, cost: cost * units };
+  });
   const regularCents = total(lines.map(line => Math.round(line.price * 100)));
   const regularPrice = regularCents / 100;
   const ingredientCost = total(lines.map(line => line.ingredientCost));
   const cost = total(lines.map(line => line.cost));
   const offerCents = discountType === "amount"
     ? Math.max(0, regularCents - Math.round(discount * 100))
-    : Math.max(0, Math.round(regularCents * (1 - discount / 100) + 1e-9));
+    : Math.max(0, regularCents - Math.round(regularCents * discount / 100 + 1e-9));
   const price = offerCents / 100;
   const profit = price - cost;
   const margin = price > 0 ? profit / price * 100 : 0;
@@ -87,10 +120,14 @@ export function campaignEconomics(items: MenuItem[], ingredients: Ingredient[], 
   };
 }
 
-export function campaignStatus(campaign: Campaign) {
+export function campaignStatus(campaign: Campaign, today = demo.asOf) {
   if (campaign.status === "Deleted" || campaign.status === "Pending") return campaign.status;
-  if (campaign.status !== "Approved" || campaign.end < demo.asOf) return "Inactive";
-  return campaign.start > demo.asOf ? "Coming soon" : "Active";
+  if (campaign.status !== "Approved" || campaign.end < today) return "Inactive";
+  return campaign.start > today ? "Coming soon" : "Active";
+}
+
+export function campaignSchedule(campaign: Pick<Campaign, "startTime" | "endTime" | "occasion">, allDay = "All day") {
+  return [campaign.startTime && campaign.endTime ? `${campaign.startTime}–${campaign.endTime}` : allDay, campaign.occasion].filter(Boolean).join(" · ");
 }
 
 export function onHand(ingredientId: string, batches: Batch[]) {
@@ -107,7 +144,7 @@ export function storageUsed(zone: string, ingredients: Ingredient[], batches: Ba
 export function incomingSpace(zone: string, ingredients: Ingredient[], orders: Order[]) {
   return total(orders.filter(order => order.status === "Approved").map(order => {
     const ingredient = ingredients.find(record => record.id === order.ingredientId && record.zone === zone);
-    return ingredient ? order.quantity * ingredient.area : 0;
+    return ingredient ? outstandingQuantity(order) * ingredient.area : 0;
   }));
 }
 
@@ -117,9 +154,10 @@ export function restockQuantity(ingredient: Ingredient, batches: Batch[]) {
   return Math.ceil(Math.max(ingredient.minimumOrder, ingredient.dailyUse * (ingredient.leadDays + 2) - quantity));
 }
 
-export function salesFor(days: number, newWaste: Waste[]) {
-  const current = salesHistory.slice(-days);
-  const prior = salesHistory.slice(-days * 2, -days);
+export function salesFor(days: number, newWaste: Waste[], pos?: { date: string; sales: number; units: number; waste: number }[]) {
+  const history = pos ?? salesHistory;
+  const current = history.slice(-days);
+  const prior = history.slice(-days * 2, -days);
   const start = current[0].date;
   const end = current[current.length - 1].date;
   const chunk = days === 90 ? 7 : 1;
@@ -144,13 +182,17 @@ export function salesFor(days: number, newWaste: Waste[]) {
     units: total(current.map(point => point.units)),
     priorUnits: total(prior.map(point => point.units)),
     waste: round(total(points.map(point => point.waste))),
-    priorWaste: total(prior.map(point => point.waste)),
+    priorWaste: round(total(prior.map(point => point.waste + (pos ? wasteByDate.get(point.date) ?? 0 : 0)))),
   };
 }
 
 export function downloadCsv(filename: string, rows: (string | number)[][]) {
   const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  downloadBlob(filename, new Blob([csv], { type: "text/csv;charset=utf-8" }));
+}
+
+export function downloadBlob(filename: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
@@ -158,4 +200,12 @@ export function downloadCsv(filename: string, rows: (string | number)[][]) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadFeatures(name: string, headers: string[], rows: (string | number)[][]) {
+  const generated = new Date().toISOString();
+  downloadCsv(`stocksophie-${name}-features-${generated.replaceAll(":", "-")}.csv`, [
+    [...headers, "generated_at_utc"],
+    ...rows.map(row => [...row.map(value => typeof value === "string" && /^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value), generated]),
+  ]);
 }

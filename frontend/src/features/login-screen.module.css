@@ -1,0 +1,61 @@
+.page { display: flex; flex-direction: column; min-height: 100dvh; background: radial-gradient(ellipse at 15% 20%, var(--accent-tint), transparent 60%); }
+.topbar { display: flex; justify-content: flex-end; width: 100%; max-width: 1120px; margin-inline: auto; padding: 24px 32px 0; }
+.preferences { display: flex; align-items: center; gap: 8px; }
+.preferences button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); }
+.preferences button:hover { border-color: var(--line-strong); background: var(--surface); color: var(--accent-ink); }
+.language { gap: 7px; padding: 6px 10px; font-size: .85rem; }
+.theme { width: 38px; padding: 0; }
+.main { display: grid; flex: 1; place-items: center; padding: 28px 32px 40px; }
+.card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); width: 100%; max-width: 1000px; min-width: 0; min-height: 590px; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: 0 20px 65px color-mix(in srgb, var(--text) 7%, transparent); }
+.welcome { display: flex; flex-direction: column; min-width: 0; padding: 44px 38px 32px; border-right: 1px solid var(--line); background: var(--intro-surface); }
+.brand { position: relative; display: block; width: 100%; max-width: 310px; border-radius: 12px; }
+.logo { display: block; width: 100%; max-width: 310px; height: auto; object-fit: contain; }
+/* Use the original artwork's alpha mask, limited to the Stock wordmark. */
+.logoStockLight { display: none; position: absolute; inset: 0; background: #fff; mask: url("/meals/Logo_StockSophie.png") center / 100% 100% no-repeat; clip-path: inset(0 40.9% 0 29.5%); pointer-events: none; }
+:global(:root[data-theme="dark"]) .logoStockLight { display: block; }
+.intro { margin-block: auto; padding-block: 58px 68px; }
+.eyebrow { display: block; margin-bottom: 14px; color: var(--accent-ink); font-size: .8rem; font-weight: 650; }
+.intro h1 { margin-bottom: 18px; font: 600 clamp(2.7rem, 4.3vw, 3.6rem)/1.1 var(--display); letter-spacing: -.055em; }
+.period { color: var(--accent); }
+.intro p { max-width: 270px; color: var(--muted); font-size: .94rem; line-height: 1.8; }
+.accentLine { display: block; width: 54px; height: 3px; margin-top: 25px; border-radius: 3px; background: var(--accent); }
+.welcomeFooter { color: var(--subtle); font-size: .74rem; }
+.signInPanel { display: flex; min-width: 0; align-items: center; padding: 64px clamp(30px, 5vw, 64px); }
+.formContent { width: 100%; max-width: 380px; margin-inline: auto; }
+.formHeading { margin-bottom: 42px; }
+.formHeading h2 { margin-bottom: 8px; font-size: 2.1rem; line-height: 1.2; font-weight: 720; letter-spacing: -.045em; }
+.formHeading p { color: var(--muted); font-size: .9rem; }
+.form { display: grid; gap: 24px; }
+.field { min-width: 0; }
+.inputWrap { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 15px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--field); color: var(--subtle); transition: border-color .15s, box-shadow .15s; }
+.inputWrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.inputWrap > svg { flex-shrink: 0; }
+.inputWrap input { width: 100%; min-width: 0; min-height: 48px; padding: 11px 0; border: 0; outline: none; background: transparent; color: var(--text); font-size: .9rem; }
+.inputWrap input::placeholder { color: var(--subtle); opacity: 1; }
+.passwordToggle { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; margin-right: -7px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; }
+.passwordToggle:hover { color: var(--accent-ink); background: var(--accent-tint); }
+.recovery { display: flex; justify-content: flex-end; margin-top: -8px; }
+.recovery button { padding: 4px 0; border: 0; background: transparent; color: var(--accent-ink); font-size: .81rem; }
+.recovery button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.signIn { position: relative; justify-content: center; min-height: 49px; margin-top: 6px; border-radius: 10px; font-size: .94rem; }
+.signIn > svg { position: absolute; right: 17px; }
+.notice { padding: 12px; border: 1px solid var(--accent-line); border-radius: 9px; background: var(--accent-tint); color: var(--accent-ink); font-size: .8rem; line-height: 1.65; }
+.demoNote { margin-top: -9px; color: var(--subtle); font-size: .74rem; line-height: 1.7; text-align: center; }
+.footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; padding: 0 20px 24px; color: var(--subtle); font-size: .73rem; text-align: center; }
+@media (max-width: 700px) {
+  .topbar { padding: 16px 20px 0; }
+  .main { padding: 20px 16px 28px; }
+  .card { grid-template-columns: 1fr; max-width: 480px; min-height: auto; border-radius: 20px; }
+  .welcome { padding: 28px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { max-width: 240px; }
+  .intro { padding-block: 30px 0; }
+  .eyebrow { margin-bottom: 10px; font-size: .75rem; }
+  .intro h1 { margin-bottom: 10px; font-size: 2.5rem; }
+  .intro p { max-width: none; font-size: .85rem; }
+  .accentLine { margin-top: 18px; }
+  .welcomeFooter { display: none; }
+  .signInPanel { padding: 32px 28px; }
+  .formHeading { margin-bottom: 28px; }
+  .formHeading h2 { font-size: 1.8rem; }
+  .form { gap: 20px; }
+}

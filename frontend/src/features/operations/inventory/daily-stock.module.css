@@ -1,0 +1,179 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 0 var(--panel-inset) 14px;
+}
+
+.date { display: flex; align-items: flex-end; gap: 6px; }
+.date :global(.icon-button) { margin-bottom: 1px; }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: .8rem; }
+.status :global(.badge) { gap: 4px; align-items: center; }
+.table tbody th { border-top: 0; background: transparent; color: var(--text); font-size: .86rem; }
+.table tbody th small { color: var(--subtle); font-weight: 400; }
+.table tbody tr:last-child th { border-bottom: 0; }
+.table td:last-child strong { color: var(--accent-ink); }
+.note, .warning { padding: 11px var(--panel-inset); font-size: .81rem; color: var(--muted); }
+.warning { border-block: 1px solid var(--red-line); background: var(--red-tint); color: var(--red); }
+.systemQuantity, .acknowledgement { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.systemQuantity dd { font-weight: 700; margin: 0; }
+.acknowledgement input { margin: 0; }
+.countActions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.bulkQuantity {
+  inline-size: clamp(4.75rem, 18vw, 7.5rem);
+  padding: 7px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+
+.dailyStock {
+  min-width: 0;
+  margin-block-start: var(--layout-gap);
+  container-type: inline-size;
+}
+
+.dailyStock :global(.panel-heading) {
+  align-items: flex-end;
+  padding-block: clamp(14px, 2cqi, 23px);
+}
+
+.dailyStock :global(.panel-heading h2) {
+  font-size: clamp(1.1rem, 2.5cqi, 1.5rem);
+}
+
+.dailyStock :global(.notice) { margin: 0 var(--panel-inset) 12px; }
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px clamp(14px, 3cqi, 28px);
+  margin: 0 var(--panel-inset) 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.summary div { display: flex; align-items: baseline; gap: 6px; }
+.summary dt { color: var(--muted); font-size: .79rem; }
+.summary dd { margin: 0; font-size: .93rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.confirmedSummary dd { color: var(--green); }
+
+.balanceScroll {
+  max-block-size: min(62dvh, 42rem);
+  margin: 0 var(--panel-inset) var(--panel-inset);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.balanceTable { border-collapse: separate; border-spacing: 0; }
+.balanceTable :is(th, td) {
+  padding: 12px clamp(8px, 1.45cqi, 20px);
+  vertical-align: middle;
+}
+.balanceTable thead th {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  border-top: 0;
+  background: var(--surface-raised);
+  white-space: normal;
+  line-height: 1.25;
+}
+.balanceTable tbody tr:last-child > * { border-bottom: 0; }
+.balanceTable tbody th { border-top: 0; background: var(--surface); color: var(--text); text-align: start; }
+.balanceTable tbody tr:nth-child(even) th { background: var(--table-stripe); }
+.balanceTable tbody tr:hover th { background: var(--field); }
+
+.ingredientCell { min-inline-size: 11rem; white-space: normal; overflow-wrap: anywhere; }
+.ingredientCell strong, .ingredientCell small { display: block; }
+.ingredientCell strong { font-size: .92rem; line-height: 1.35; }
+.ingredientCell small { margin-top: 3px; color: var(--subtle); font-size: .76rem; font-weight: 500; }
+.quantity { font-weight: 570; }
+.balanceTable th.closingHeader, .balanceTable tbody tr td.closingCell {
+  border-inline-start: 1px solid var(--line);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+.balanceTable tbody tr td.closingCell[data-negative="true"] { background: var(--red-tint); color: var(--red); }
+.closingCell .quantity { font-weight: 750; }
+.countCell { min-inline-size: 9.5rem; }
+.countActions :global(.button) { min-height: 34px; }
+.cellLabel { display: none; }
+
+@container (max-width: 800px) {
+  .balanceScroll { max-block-size: none; overflow: visible; border: 0; border-radius: 0; }
+  .balanceTable, .balanceTable tbody { display: block; }
+  .balanceTable thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .balanceTable tbody { display: grid; gap: 10px; }
+  .balanceTable tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--line);
+  }
+
+  .balanceTable tbody :is(th, td) {
+    min-inline-size: 0;
+    padding: 9px 11px;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .balanceTable tbody tr th.ingredientCell {
+    grid-column: 1 / -1;
+    padding-block: 10px;
+    background: var(--surface-raised);
+  }
+  .balanceTable tbody tr:nth-child(n) td:not(.closingCell) { background: var(--surface); }
+  .balanceTable tbody tr td.closingCell { border: 0; }
+  .cellLabel { display: block; margin-bottom: 3px; color: var(--subtle); font-size: .73rem; line-height: 1.28; }
+  .closingCell .cellLabel { color: inherit; }
+  .countCell :global(.button) { min-height: 36px; white-space: normal; }
+}
+
+@container (max-width: 380px) {
+  .dailyStock :global(.panel-actions) { width: 100%; }
+  .dailyStock :global(.panel-actions .button) { flex: 1 1 auto; white-space: normal; }
+  .balanceTable tbody :is(th, td) { padding-inline: 8px; }
+}
+
+.bulkReview {
+  max-block-size: min(48dvh, 380px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.bulkReview thead th { position: sticky; z-index: 1; inset-block-start: 0; border-top: 0; white-space: normal; }
+.bulkReview tbody th:first-child { min-inline-size: 8rem; white-space: normal; overflow-wrap: anywhere; }
+.bulkReview :is(th, td) { padding-inline: 8px; }
+@media (max-width: 480px) {
+  .bulkReview table, .bulkReview tbody { display: block; }
+  .bulkReview thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bulkReview tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .bulkReview tbody tr:last-child { border-bottom: 0; }
+  .bulkReview tbody tr th { grid-column: 1 / -1; }
+  .bulkReview tbody tr :is(th, td) { min-inline-size: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; border-bottom: 0; }
+  .bulkReview tbody td { background: var(--field); }
+  .bulkReview .cellLabel { display: block; margin-bottom: 3px; color: var(--subtle); font-size: .73rem; }
+  .bulkQuantity { inline-size: 100%; }
+}

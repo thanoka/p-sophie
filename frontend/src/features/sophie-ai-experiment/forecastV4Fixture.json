@@ -1,0 +1,275 @@
+{
+    "label":  "Historical/Synthetic Demo",
+    "runId":  "stocksophie-future-forecast-advice-v4-demo",
+    "provenance":  {
+                       "menuSource":  "sheets/09_menu.csv",
+                       "sha256":  {
+                                      "stocksophie_future_forecast_advice.zip":  "c8c30b829ee790114e07e2b5d80ea28595060c1d18026b2d5e038a8cdb75b27c",
+                                      "stocksophie_v4_loss_tuning.zip":  "b2eb8524b1895326652ce7f94d43d4b9046013c33898f1a4cdd8aac66802cd0d",
+                                      "stocksophie_prepared_v4.zip":  "1cefb4fe46919e75ebe392cce1b09048831dc1b8db8cfb26d66d502025710961",
+                                      "StockSophie_Future_Forecast_Suggest_Advice_V4.ipynb":  "42e72f355cd2ff9537a32c9c1f0fada8e0271f247d122f6c86e283ac1dbae5ea"
+                                  },
+                       "unitMeaning":  "Menu sales count; no physical or ingredient unit conversion"
+                   },
+    "modelInfo":  {
+                      "selected_variant":  "Log_L2",
+                      "loss":  "regression",
+                      "target_transform":  "log1p",
+                      "feature_columns":  [
+                                              "sku_id",
+                                              "sales_lag_1w",
+                                              "sales_lag_2w",
+                                              "sales_lag_4w",
+                                              "sales_mean_prev_4w",
+                                              "week_sin",
+                                              "week_cos",
+                                              "sales_lag_3w",
+                                              "sales_lag_8w",
+                                              "sales_mean_prev_2w",
+                                              "sales_mean_prev_8w",
+                                              "sales_std_prev_4w",
+                                              "sales_trend_vs_4w",
+                                              "promo_global_active_count",
+                                              "promo_sku_active_count",
+                                              "promo_sku_active_days_sum",
+                                              "festival_active_count",
+                                              "festival_days_in_week",
+                                              "festival_v3_flag",
+                                              "festival_v3_days",
+                                              "festival_v3_events",
+                                              "days_until_festival",
+                                              "days_after_festival",
+                                              "festival_type_chinese",
+                                              "festival_type_thai",
+                                              "festival_type_thai_buddhist",
+                                              "festival_type_thai_public_holiday",
+                                              "festival_type_western",
+                                              "promo_v3_count",
+                                              "promo_v3_days",
+                                              "promo_v3_max_discount_rate",
+                                              "promo_v3_max_fixed_discount_usd",
+                                              "festival_promo_flag",
+                                              "promo_v4_active_count",
+                                              "promo_v4_active_days",
+                                              "promo_v4_archive_active_count",
+                                              "promo_v4_main_active_count",
+                                              "promo_v4_max_discount_rate",
+                                              "promo_v4_max_fixed_discount_usd",
+                                              "promo_v4_days_since_start",
+                                              "promo_v4_days_until_end",
+                                              "promo_v4_days_to_next_start",
+                                              "promo_v4_days_since_prev_end",
+                                              "promo_v4_prepromo_avg_4w",
+                                              "promo_v4_pre_window_14d",
+                                              "promo_v4_post_window_14d",
+                                              "promo_v4_festival_overlap",
+                                              "promo_v4_type_bundle",
+                                              "promo_v4_type_discount",
+                                              "promo_v4_type_other"
+                                          ],
+                      "evaluation":  "4-fold expanding walk-forward; last 20% holdout NOT evaluated",
+                      "input":  "Original Excel cleaned within this notebook",
+                      "random_state":  42,
+                      "holdout_start":  "2027-05-24",
+                      "warnings":  [
+                                       "Promotion plans must have been known at prediction time",
+                                       "This evaluation uses actual prior-week sales (rolling one-week-ahead)"
+                                   ]
+                  },
+    "manifest":  {
+                     "model_variant":  "Log_L2",
+                     "target_transform":  "log1p",
+                     "forecast_method":  "Recursive multi-week forecast (week 1 uses observed history; future weeks use prior predictions)",
+                     "forecast_weeks":  4,
+                     "last_observed_week":  "2027-12-20",
+                     "stock_as_of_date":  "2027-12-26",
+                     "first_forecast_week":  "2027-12-27",
+                     "forecast_end_date":  "2028-01-23",
+                     "events_latest_date":  "2028-02-29",
+                     "known_limitations":  [
+                                               "Promotion calendar must be pre-announced and complete",
+                                               "Synthetic future history produces scenario results only",
+                                               "Demand after horizon extrapolated from last forecast week if needed",
+                                               "Stock snapshot excludes expiry/lot-level real-time reconciliation",
+                                               "Only menu SKUs with observed history and BOM mappings evaluated",
+                                               "Supply suggestions require human review; not live purchase orders",
+                                               "Forecast quartiles are based on predicted totals per menu, not observed sales",
+                                               "Partial BOM unit mismatches or missing BOM can understate ingredient demand"
+                                           ]
+                 },
+    "skuCatalog":  {
+                       "SKU-A-BC001":  {
+                                           "name":  "Extra Bacon",
+                                           "unit":  "units"
+                                       },
+                       "SKU-A-CH001":  {
+                                           "name":  "Extra Cheese",
+                                           "unit":  "units"
+                                       },
+                       "SKU-A-LC001":  {
+                                           "name":  "Extra Lettuce",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-AP001":  {
+                                           "name":  "Mushroom Soup",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-AP002":  {
+                                           "name":  "Garlic Bread",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-AP003":  {
+                                           "name":  "Onion Rings",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-AP004":  {
+                                           "name":  "Crispy Calamari Rings",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BG001":  {
+                                           "name":  "Classic Beef Burger",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BG002":  {
+                                           "name":  "Double Cheese Burger",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BG003":  {
+                                           "name":  "Bacon Burger",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BG004":  {
+                                           "name":  "Crispy Chicken Burger",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BG005":  {
+                                           "name":  "Mushroom Swiss Beef Burger",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BG006":  {
+                                           "name":  "BBQ Pulled Pork Burger",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BV001":  {
+                                           "name":  "Coke",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BV002":  {
+                                           "name":  "Fresh Orange Juice",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BV003":  {
+                                           "name":  "Iced Lemon Tea",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BV004":  {
+                                           "name":  "Drinking Water",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-BV005":  {
+                                           "name":  "Craft Root Beer",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-DS001":  {
+                                           "name":  "Chocolate Lava Cake",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-DS002":  {
+                                           "name":  "Cheesecake",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-DS003":  {
+                                           "name":  "Classic Tiramisu",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-DS004":  {
+                                           "name":  "Warm Chocolate Brownie",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-PS001":  {
+                                           "name":  "Spaghetti Carbonara",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-PS002":  {
+                                           "name":  "Spaghetti Bolognese",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-PS003":  {
+                                           "name":  "Creamy Mushroom Fettuccine",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SD001":  {
+                                           "name":  "French Fries",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SD002":  {
+                                           "name":  "Mashed Potato",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SD003":  {
+                                           "name":  "Grilled Vegetables",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SD004":  {
+                                           "name":  "Loaded Baked Potato",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SD005":  {
+                                           "name":  "Crispy Onion Straws",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SL001":  {
+                                           "name":  "Caesar Salad",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SL002":  {
+                                           "name":  "Garden Salad",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-SL003":  {
+                                           "name":  "Grilled Chicken Salad",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST001":  {
+                                           "name":  "Pork Steak with Black Pepper Sauce",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST002":  {
+                                           "name":  "Rib Eye Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST003":  {
+                                           "name":  "Sirloin Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST004":  {
+                                           "name":  "Tenderloin Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST005":  {
+                                           "name":  "T-Bone Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST006":  {
+                                           "name":  "Chicken Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST007":  {
+                                           "name":  "Grilled Salmon Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST008":  {
+                                           "name":  "Herb-Crusted Lamb Chop Steak",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST009":  {
+                                           "name":  "Smokehouse BBQ Pork Ribs",
+                                           "unit":  "units"
+                                       },
+                       "SKU-M-ST010":  {
+                                           "name":  "Peppercorn Crusted Striploin",
+                                           "unit":  "units"
+                                       }
+                   },
+    "csv":  "week_start,menu_id,horizon_wk,forecast_qty,promo_v4_active_count,festival_v3_flag\n2027-12-27,SKU-A-BC001,1,9.08,0,1\n2027-12-27,SKU-A-CH001,1,8.989,0,1\n2027-12-27,SKU-A-LC001,1,9.324,0,1\n2027-12-27,SKU-M-AP001,1,9.925,0,1\n2027-12-27,SKU-M-AP002,1,11.184,0,1\n2027-12-27,SKU-M-AP003,1,10.114,0,1\n2027-12-27,SKU-M-AP004,1,10.048,1,1\n2027-12-27,SKU-M-BG001,1,54.033,0,1\n2027-12-27,SKU-M-BG002,1,52.187,1,1\n2027-12-27,SKU-M-BG003,1,44.073,0,1\n2027-12-27,SKU-M-BG004,1,36.881,0,1\n2027-12-27,SKU-M-BG005,1,33.728,0,1\n2027-12-27,SKU-M-BG006,1,38.936,0,1\n2027-12-27,SKU-M-BV001,1,144.747,1,1\n2027-12-27,SKU-M-BV002,1,102.926,0,1\n2027-12-27,SKU-M-BV003,1,149.46,1,1\n2027-12-27,SKU-M-BV004,1,109.814,0,1\n2027-12-27,SKU-M-BV005,1,97.708,0,1\n2027-12-27,SKU-M-DS001,1,10.452,1,1\n2027-12-27,SKU-M-DS002,1,9.615,1,1\n2027-12-27,SKU-M-DS003,1,9.741,1,1\n2027-12-27,SKU-M-DS004,1,8.256,1,1\n2027-12-27,SKU-M-PS001,1,63.292,1,1\n2027-12-27,SKU-M-PS002,1,49.477,0,1\n2027-12-27,SKU-M-PS003,1,52.839,0,1\n2027-12-27,SKU-M-SD001,1,11.577,1,1\n2027-12-27,SKU-M-SD002,1,12.553,1,1\n2027-12-27,SKU-M-SD003,1,16.087,1,1\n2027-12-27,SKU-M-SD004,1,15.464,0,1\n2027-12-27,SKU-M-SD005,1,11.035,0,1\n2027-12-27,SKU-M-SL001,1,9.451,0,1\n2027-12-27,SKU-M-SL002,1,9.819,0,1\n2027-12-27,SKU-M-SL003,1,10.6,0,1\n2027-12-27,SKU-M-ST001,1,44.554,0,1\n2027-12-27,SKU-M-ST002,1,51.371,1,1\n2027-12-27,SKU-M-ST003,1,51.758,0,1\n2027-12-27,SKU-M-ST004,1,46.422,1,1\n2027-12-27,SKU-M-ST005,1,34.876,0,1\n2027-12-27,SKU-M-ST006,1,45.702,0,1\n2027-12-27,SKU-M-ST007,1,45.584,0,1\n2027-12-27,SKU-M-ST008,1,50.543,0,1\n2027-12-27,SKU-M-ST009,1,34.21,0,1\n2027-12-27,SKU-M-ST010,1,21.797,0,1\n2028-01-03,SKU-A-BC001,2,10.07,0,0\n2028-01-03,SKU-A-CH001,2,7.836,0,0\n2028-01-03,SKU-A-LC001,2,8.251,0,0\n2028-01-03,SKU-M-AP001,2,9.106,0,0\n2028-01-03,SKU-M-AP002,2,9.663,0,0\n2028-01-03,SKU-M-AP003,2,9.061,0,0\n2028-01-03,SKU-M-AP004,2,9.007,0,0\n2028-01-03,SKU-M-BG001,2,51.18,0,0\n2028-01-03,SKU-M-BG002,2,46.056,0,0\n2028-01-03,SKU-M-BG003,2,39.442,0,0\n2028-01-03,SKU-M-BG004,2,38.806,0,0\n2028-01-03,SKU-M-BG005,2,38.078,0,0\n2028-01-03,SKU-M-BG006,2,23.821,0,0\n2028-01-03,SKU-M-BV001,2,122.367,0,0\n2028-01-03,SKU-M-BV002,2,95.503,0,0\n2028-01-03,SKU-M-BV003,2,125.45,0,0\n2028-01-03,SKU-M-BV004,2,99.111,0,0\n2028-01-03,SKU-M-BV005,2,87.367,0,0\n2028-01-03,SKU-M-DS001,2,9.889,0,0\n2028-01-03,SKU-M-DS002,2,9.84,0,0\n2028-01-03,SKU-M-DS003,2,9.934,0,0\n2028-01-03,SKU-M-DS004,2,6.91,0,0\n2028-01-03,SKU-M-PS001,2,53.942,0,0\n2028-01-03,SKU-M-PS002,2,48.977,0,0\n2028-01-03,SKU-M-PS003,2,49.93,0,0\n2028-01-03,SKU-M-SD001,2,12.438,0,0\n2028-01-03,SKU-M-SD002,2,12.389,0,0\n2028-01-03,SKU-M-SD003,2,13.182,0,0\n2028-01-03,SKU-M-SD004,2,12.625,0,0\n2028-01-03,SKU-M-SD005,2,9.468,0,0\n2028-01-03,SKU-M-SL001,2,9.482,0,0\n2028-01-03,SKU-M-SL002,2,10.103,0,0\n2028-01-03,SKU-M-SL003,2,9.801,0,0\n2028-01-03,SKU-M-ST001,2,40.085,0,0\n2028-01-03,SKU-M-ST002,2,47.017,0,0\n2028-01-03,SKU-M-ST003,2,44.644,0,0\n2028-01-03,SKU-M-ST004,2,32.931,0,0\n2028-01-03,SKU-M-ST005,2,38.117,0,0\n2028-01-03,SKU-M-ST006,2,33.811,0,0\n2028-01-03,SKU-M-ST007,2,31.999,0,0\n2028-01-03,SKU-M-ST008,2,48.551,0,0\n2028-01-03,SKU-M-ST009,2,28.895,0,0\n2028-01-03,SKU-M-ST010,2,19.199,0,0\n2028-01-10,SKU-A-BC001,3,11.501,0,0\n2028-01-10,SKU-A-CH001,3,11.138,0,0\n2028-01-10,SKU-A-LC001,3,9.553,0,0\n2028-01-10,SKU-M-AP001,3,10.743,0,0\n2028-01-10,SKU-M-AP002,3,10.828,0,0\n2028-01-10,SKU-M-AP003,3,11.771,0,0\n2028-01-10,SKU-M-AP004,3,11.257,0,0\n2028-01-10,SKU-M-BG001,3,56.191,0,0\n2028-01-10,SKU-M-BG002,3,41.251,0,0\n2028-01-10,SKU-M-BG003,3,44.619,0,0\n2028-01-10,SKU-M-BG004,3,42.184,0,0\n2028-01-10,SKU-M-BG005,3,40.592,0,0\n2028-01-10,SKU-M-BG006,3,25.245,0,0\n2028-01-10,SKU-M-BV001,3,123.332,0,0\n2028-01-10,SKU-M-BV002,3,95.854,0,0\n2028-01-10,SKU-M-BV003,3,126.44,0,0\n2028-01-10,SKU-M-BV004,3,93.649,0,0\n2028-01-10,SKU-M-BV005,3,90.111,0,0\n2028-01-10,SKU-M-DS001,3,11.108,0,0\n2028-01-10,SKU-M-DS002,3,10.863,0,0\n2028-01-10,SKU-M-DS003,3,10.379,0,0\n2028-01-10,SKU-M-DS004,3,10.629,0,0\n2028-01-10,SKU-M-PS001,3,59.598,0,0\n2028-01-10,SKU-M-PS002,3,49.586,0,0\n2028-01-10,SKU-M-PS003,3,53.867,0,0\n2028-01-10,SKU-M-SD001,3,13.428,0,0\n2028-01-10,SKU-M-SD002,3,13.7,0,0\n2028-01-10,SKU-M-SD003,3,15.34,0,0\n2028-01-10,SKU-M-SD004,3,14.733,0,0\n2028-01-10,SKU-M-SD005,3,11.138,0,0\n2028-01-10,SKU-M-SL001,3,9.577,0,0\n2028-01-10,SKU-M-SL002,3,11.411,0,0\n2028-01-10,SKU-M-SL003,3,11.3,0,0\n2028-01-10,SKU-M-ST001,3,36.04,0,0\n2028-01-10,SKU-M-ST002,3,48.669,0,0\n2028-01-10,SKU-M-ST003,3,45.976,0,0\n2028-01-10,SKU-M-ST004,3,33.275,0,0\n2028-01-10,SKU-M-ST005,3,43.021,0,0\n2028-01-10,SKU-M-ST006,3,32.265,0,0\n2028-01-10,SKU-M-ST007,3,33.545,0,0\n2028-01-10,SKU-M-ST008,3,54.604,0,0\n2028-01-10,SKU-M-ST009,3,25.825,0,0\n2028-01-10,SKU-M-ST010,3,19.694,0,0\n2028-01-17,SKU-A-BC001,4,11.815,0,0\n2028-01-17,SKU-A-CH001,4,12.579,0,0\n2028-01-17,SKU-A-LC001,4,10.775,0,0\n2028-01-17,SKU-M-AP001,4,10.958,0,0\n2028-01-17,SKU-M-AP002,4,11.059,0,0\n2028-01-17,SKU-M-AP003,4,12.969,0,0\n2028-01-17,SKU-M-AP004,4,11.749,0,0\n2028-01-17,SKU-M-BG001,4,57.532,0,0\n2028-01-17,SKU-M-BG002,4,33.535,0,0\n2028-01-17,SKU-M-BG003,4,42.355,0,0\n2028-01-17,SKU-M-BG004,4,29.775,0,0\n2028-01-17,SKU-M-BG005,4,40.241,0,0\n2028-01-17,SKU-M-BG006,4,21.237,0,0\n2028-01-17,SKU-M-BV001,4,124.599,0,0\n2028-01-17,SKU-M-BV002,4,97.845,0,0\n2028-01-17,SKU-M-BV003,4,132.126,0,0\n2028-01-17,SKU-M-BV004,4,88.777,0,0\n2028-01-17,SKU-M-BV005,4,88.602,0,0\n2028-01-17,SKU-M-DS001,4,11.953,0,0\n2028-01-17,SKU-M-DS002,4,11.458,0,0\n2028-01-17,SKU-M-DS003,4,11.085,0,0\n2028-01-17,SKU-M-DS004,4,11.991,0,0\n2028-01-17,SKU-M-PS001,4,64.039,0,0\n2028-01-17,SKU-M-PS002,4,50.794,0,0\n2028-01-17,SKU-M-PS003,4,52.216,0,0\n2028-01-17,SKU-M-SD001,4,12.09,0,0\n2028-01-17,SKU-M-SD002,4,12.045,0,0\n2028-01-17,SKU-M-SD003,4,15.788,0,0\n2028-01-17,SKU-M-SD004,4,14.182,0,0\n2028-01-17,SKU-M-SD005,4,10.972,0,0\n2028-01-17,SKU-M-SL001,4,10.694,0,0\n2028-01-17,SKU-M-SL002,4,12.128,0,0\n2028-01-17,SKU-M-SL003,4,11.537,0,0\n2028-01-17,SKU-M-ST001,4,28.436,0,0\n2028-01-17,SKU-M-ST002,4,52.895,0,0\n2028-01-17,SKU-M-ST003,4,42.414,0,0\n2028-01-17,SKU-M-ST004,4,22.818,0,0\n2028-01-17,SKU-M-ST005,4,42.178,0,0\n2028-01-17,SKU-M-ST006,4,22.643,0,0\n2028-01-17,SKU-M-ST007,4,22.82,0,0\n2028-01-17,SKU-M-ST008,4,49.448,0,0\n2028-01-17,SKU-M-ST009,4,21.516,0,0\n2028-01-17,SKU-M-ST010,4,18.17,0,0\n"
+}
